@@ -31,7 +31,8 @@ private:
     static constexpr int historySize = 240;
     std::array<float, historySize> inHistory {}, wetHistory {};
     int historyPos = 0;
-    float animPhase = 0.0f;
+    float animPhase = 0.0f, lastSnapshot = -1.0f;
+    int quietTicks = 0;
     juce::Random random;
     juce::Image pixelGrid;   // cached LCD matrix + vignette overlay
 };
@@ -45,7 +46,13 @@ public:
     void paint (juce::Graphics&) override;
 
 private:
+    static constexpr int segments = 48;
+    static float norm (float gain);
+    static int segmentsLit (float gain);
+
     SkverbAudioProcessor& proc;
+    juce::Image unlit;   // scale, labels and dark segments, cached per size
+    std::array<int, 7> lastShown { -1, -1, -1, -1, -1, -1, -1 };
     float in = 0.0f, wet = 0.0f, out = 0.0f, duck = 1.0f;
     float inHold = 0.0f, wetHold = 0.0f, outHold = 0.0f;
 };

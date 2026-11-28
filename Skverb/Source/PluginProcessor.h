@@ -35,6 +35,7 @@ namespace ParamIDs
     inline constexpr auto fltCutoff    = "FLTCUT";
     inline constexpr auto fltReso      = "FLTRES";
     inline constexpr auto fltEnv       = "FLTENV";
+    inline constexpr auto spread       = "SPREAD";   // tail-only stereo spread (added in 1.2)
 }
 
 namespace TailFilter

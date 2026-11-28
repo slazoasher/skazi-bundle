@@ -16,6 +16,7 @@ namespace
         float revAmount = 0.0f, revTime = 0.8f;
         int fltType = 0;
         float fltCutoff = 2000.0f, fltReso = 20.0f, fltEnv = 0.0f;
+        float spread = 0.0f;
     };
 
     //       name                      mode       decay  pre   fb  size  locut  hicut   damp bass diff early width rate depth pitch shim duck drive mix
@@ -76,8 +77,8 @@ namespace
         { "DRUMS: Hat Sparkle",        plate,      1.2f,  15,   0,  45,  800, 18000,  15, 0.5f, 90,  0, 160, 1.2f, 30,  12,   0,   0,  0, 25 },
         { "FX: Endless Pad",           hall,      30.0f,  50,   0, 100,  150, 11000,  35, 1.0f, 95, 10, 170, 0.2f, 50,  12,   0,   0,  0, 60 },
         { "FX: Dub Echo Verb",         chamber,    3.0f, 375,  65,  65,  250,  5000,  55, 0.8f, 70, 30, 140, 0.4f, 25,  12,   0,  30, 25, 45 },
-        { "FX: Robot Comb",            room,       1.5f,   3,  85,  30,  200,  9000,  30, 0.8f, 40, 40, 100, 3.0f, 60,  12,   0,   0, 20, 40 },
-        { "FX: Warp Drive",            blackhole,  6.0f,  30,  40,  80,  200, 12000,  40, 0.8f, 90,  0, 200, 4.0f, 100, 12,   0,   0, 40, 50 },
+        { "FX: Robot Comb",            room,       1.5f,   3,  35,  30,  200,  9000,  30, 0.8f, 40, 40, 100, 3.0f, 60,  12,   0,   0, 20, 40 },
+        { "FX: Warp Drive",            blackhole,  6.0f,  30,  30,  80,  200, 12000,  40, 0.8f, 90,  0, 200, 4.0f, 100, 12,   0,   0, 40, 50 },
         { "FX: Riser Wash",            shimmer,   15.0f,   0,   0, 100,  400, 16000,  20, 0.6f, 95,  0, 200, 0.3f, 60,  24,  70,   0,  0, 70 },
         { "FX: Lo-Fi Radio Room",      room,       1.0f,  15,  20,  40,  600,  3500,  60, 0.6f, 70, 70,  60, 0.5f, 20,  12,   0,   0, 60, 35 },
         { "FX: Haunted Reverse",       reverse,    4.0f,  50,  30,  90,  200,  8000,  50, 1.0f, 95, 20, 180, 0.3f, 50, -12,  25,   0,  0, 60 },
@@ -170,6 +171,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SkverbAudioProcessor::create
     addFloat (ParamIDs::fltReso, "Tail Resonance", { 0.0f, 100.0f, 0.1f }, 20.0f, percent);
     addFloat (ParamIDs::fltEnv, "Tail Envelope", { -100.0f, 100.0f, 0.1f }, 0.0f,
               [] (float v, int) { const int e = roundToInt (v); return (e > 0 ? "+" : "") + String (e) + "%"; });
+    addFloat (ParamIDs::spread, "Tail Spread", { 0.0f, 100.0f, 0.1f }, 0.0f, percent);
 
     return layout;
 }
@@ -250,6 +252,7 @@ void SkverbAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     s.filterCutoff  = get (ParamIDs::fltCutoff);
     s.filterReso    = get (ParamIDs::fltReso) * 0.01f;
     s.filterEnv     = get (ParamIDs::fltEnv) * 0.01f;
+    s.spread        = get (ParamIDs::spread) * 0.01f;
 
     auto* left = buffer.getWritePointer (0);
     auto* right = buffer.getWritePointer (1);
@@ -342,6 +345,7 @@ void SkverbAudioProcessor::randomise()
     set (ParamIDs::fltCutoff, logRange (300.0f, 8000.0f));
     set (ParamIDs::fltReso, r.nextFloat() * 70.0f);
     set (ParamIDs::fltEnv, chance (0.4f) ? 0.0f : r.nextFloat() * 160.0f - 80.0f);
+    set (ParamIDs::spread, chance (0.5f) ? 0.0f : r.nextFloat() * 100.0f);
 
     randomised = true;
 }
@@ -387,6 +391,7 @@ void SkverbAudioProcessor::setCurrentProgram (int index)
     set (ParamIDs::fltCutoff, p.fltCutoff);
     set (ParamIDs::fltReso, p.fltReso);
     set (ParamIDs::fltEnv, p.fltEnv);
+    set (ParamIDs::spread, p.spread);
     set (ParamIDs::sync, 0.0f);
     set (ParamIDs::freeze, 0.0f);
     set (ParamIDs::killDry, 0.0f);
