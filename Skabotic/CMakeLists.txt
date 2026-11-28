@@ -30,6 +30,7 @@ juce_add_plugin(Skabotic
     PLUGIN_CODE              Skbt
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKABOTIC"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skabotic.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

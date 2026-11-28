@@ -27,6 +27,7 @@ juce_add_plugin(Subich
     PLUGIN_CODE              Subi
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SUBICH"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Subich.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

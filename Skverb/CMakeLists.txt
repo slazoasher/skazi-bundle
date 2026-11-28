@@ -30,6 +30,7 @@ juce_add_plugin(Skverb
     PLUGIN_CODE              Skvb
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKAZI REVERB"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skverb.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

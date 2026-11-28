@@ -27,6 +27,7 @@ juce_add_plugin(Salat
     PLUGIN_CODE              Slat
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SALAT"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Salat.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

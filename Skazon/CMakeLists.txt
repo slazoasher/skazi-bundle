@@ -30,6 +30,7 @@ juce_add_plugin(Skazon
     PLUGIN_CODE              Skzn
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKAZON"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skazon.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

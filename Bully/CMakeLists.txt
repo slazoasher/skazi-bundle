@@ -27,6 +27,7 @@ juce_add_plugin(Bully
     PLUGIN_CODE              Buly
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "BULLY"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Bully.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

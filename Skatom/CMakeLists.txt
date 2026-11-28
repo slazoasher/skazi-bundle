@@ -32,6 +32,7 @@ juce_add_plugin(Skatom
     PLUGIN_CODE              Sktm
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKATOM"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skatom.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

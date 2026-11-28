@@ -84,6 +84,16 @@ export CARGO_TARGET_DIR="$BUILD/t33"
 cp -R "$CARGO_TARGET_DIR/plugins/VST3/STB33.vst3" "$STAGE/VST3/SKAZI/"
 cp -R "$CARGO_TARGET_DIR/plugins/AU/STB33.component" "$STAGE/Components/"
 cp -R "$CARGO_TARGET_DIR/plugins/Standalone/DW-303.app" "$STAGE/Applications/SKAZI/STB33.app"
+# STB33 is not a JUCE build, so its app gets the SKAZI icon by hand (JUCE apps get it from ICON_BIG)
+ICS="$BUILD/stb33.iconset"; APP33="$STAGE/Applications/SKAZI/STB33.app/Contents"
+mkdir -p "$ICS" "$APP33/Resources"
+for s in 16 32 128 256 512; do
+    sips -z $s $s "$ROOT/Resources/icons/STB33.png" --out "$ICS/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s*2)) $((s*2)) "$ROOT/Resources/icons/STB33.png" --out "$ICS/icon_${s}x${s}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICS" -o "$APP33/Resources/STB33.icns"
+/usr/libexec/PlistBuddy -c "Delete :CFBundleIconFile" "$APP33/Info.plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string STB33" "$APP33/Info.plist"
 unset CARGO_TARGET_DIR
 
 cp "$ROOT/mac/Uninstall SKAZI Bundle.command" "$STAGE/Applications/SKAZI/"

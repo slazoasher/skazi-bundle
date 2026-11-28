@@ -30,6 +30,7 @@ juce_add_plugin(Skilter
     PLUGIN_CODE              Lpf1
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKILTER"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skilter.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

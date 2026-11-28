@@ -27,6 +27,7 @@ juce_add_plugin(PitaPump
     PLUGIN_CODE              Pita
     FORMATS                  ${PUMP_FORMATS}
     PRODUCT_NAME             "PITA PUMP"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/PitaPump.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

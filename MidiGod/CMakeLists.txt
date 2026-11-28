@@ -28,6 +28,7 @@ juce_add_plugin(MidiGod
     PLUGIN_CODE              Mgod
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "MIDI GOD"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/MidiGod.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        TRUE

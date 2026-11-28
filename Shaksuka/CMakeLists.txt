@@ -27,6 +27,7 @@ juce_add_plugin(Shaksuka
     PLUGIN_CODE              Shak
     FORMATS                  ${SHAK_FORMATS}
     PRODUCT_NAME             "SHAKSUKA"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Shaksuka.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

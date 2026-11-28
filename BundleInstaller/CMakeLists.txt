@@ -15,6 +15,7 @@ FetchContent_MakeAvailable(JUCE)
 # The plugins are not compiled in: build_bundle.ps1 appends them to the finished exe as a zip.
 juce_add_gui_app(SkaziBundleSetup
     PRODUCT_NAME "SKAZI Bundle Setup"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/BundleInstaller.png"
     COMPANY_NAME "SKAZI"
     VERSION      1.0.0)
 target_sources(SkaziBundleSetup PRIVATE SetupMain.cpp)

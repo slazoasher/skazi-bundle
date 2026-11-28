@@ -32,6 +32,7 @@ juce_add_plugin(Skyz
     PLUGIN_CODE              Skyz
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKY Z"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skyz.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

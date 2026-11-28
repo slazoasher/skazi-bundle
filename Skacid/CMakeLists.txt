@@ -28,6 +28,7 @@ juce_add_plugin(Skacid
     PLUGIN_CODE              Skac
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKACID"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skacid.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

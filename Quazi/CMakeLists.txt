@@ -27,6 +27,7 @@ juce_add_plugin(Quazi
     PLUGIN_CODE              Quaz
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "QUAZI"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Quazi.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

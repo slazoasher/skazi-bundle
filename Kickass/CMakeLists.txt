@@ -30,6 +30,7 @@ juce_add_plugin(Kickass
     BUNDLE_ID                com.asherswissa.kickass
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "KICKASS"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Kickass.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

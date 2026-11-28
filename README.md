@@ -39,6 +39,8 @@ Plugin IDs (manufacturer + plugin codes) are unchanged, so existing DAW projects
 ## Adding a new plugin (one click for everyone)
 
 1. Put the plugin folder here with bundle-style CMake (JUCE 8.0.4, vendor "SKAZI", AU on Mac).
+   Give it an app icon: `python Resources/icons/make_icon.py Resources/icons/skazi_A.png Resources/icons/<Folder>.png "<NAME>"`
+   and add `ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/<Folder>.png"` to `juce_add_plugin` (no icon = blank white app on Mac).
 2. Add it to `build_bundle.ps1`, `mac/build_mac.sh`, `mac/welcome.html`, `mac/Uninstall SKAZI Bundle.command`,
    `BundleInstaller/SetupMain.cpp` and a row at the end of the table above.
 3. On the download page (`docs/index.html`), add its card **at the bottom of the list** (the newest plugin is always last;

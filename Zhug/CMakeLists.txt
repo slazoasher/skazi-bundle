@@ -27,6 +27,7 @@ juce_add_plugin(Zhug
     PLUGIN_CODE              Zhug
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "ZHUG"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Zhug.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

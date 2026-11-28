@@ -32,6 +32,7 @@ juce_add_plugin(Skazilayzer
     PLUGIN_CODE              Skzl
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKAZILAYZER"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skazilayzer.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE
