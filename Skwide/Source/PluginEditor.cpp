@@ -68,7 +68,7 @@ SkwideAudioProcessorEditor::SkwideAudioProcessorEditor (SkwideAudioProcessor& p)
     getConstrainer()->setFixedAspectRatio ((double) designWidth / (double) designHeight);
     setSize (juce::roundToInt ((float) designWidth * initialScale), juce::roundToInt ((float) designHeight * initialScale));
 
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 SkwideAudioProcessorEditor::~SkwideAudioProcessorEditor()
@@ -100,18 +100,22 @@ void SkwideAudioProcessorEditor::stepPreset (int delta)
 
 void SkwideAudioProcessorEditor::timerCallback()
 {
-    header.tick();
-    imager.tick();
-    scope.tick();
-    phaseWheel.tick();
-    depthView.tick();
-    spreadMeter.tick();
-    haasView.tick();
+    // Two 60 Hz animation steps per 30 fps frame: the same speeds, half the painting (it kept the host's UI thread busy).
+    for (int step = 0; step < 2; ++step)
+    {
+        header.tick();
+        imager.tick();
+        scope.tick();
+        phaseWheel.tick();
+        depthView.tick();
+        spreadMeter.tick();
+        haasView.tick();
+    }
 
     for (auto* b : { &prevPreset, &nextPreset, &randomButton })
         if (b->flash > 0.0f)
         {
-            b->flash = juce::jmax (0.0f, b->flash - 0.06f);
+            b->flash = juce::jmax (0.0f, b->flash - 0.12f);
             b->repaint();
         }
 
