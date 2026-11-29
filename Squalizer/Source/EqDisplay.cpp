@@ -892,7 +892,7 @@ void ScopePanel::tick()
     // Goniometer with persistence: fade the old trace, then plot side across, mid up.
     const int side = 236;
     if (! trace.isValid())
-        trace = juce::Image (juce::Image::ARGB, side, side, true);
+        trace = juce::Image (juce::Image::ARGB, side, side, true, juce::SoftwareImageType());   // redrawn every frame: a GPU image stalls on readback each time
     juce::Graphics g (trace);
     g.setColour (Theme::glass.withAlpha (0.3f));
     g.fillAll();

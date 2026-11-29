@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "../../Common/SafeInput.h"
 #include "PluginEditor.h"
 #include "../../Common/UpdateNotice.h"
 
@@ -290,6 +291,7 @@ namespace
 void SkaboticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
+    skazi::scrubNonFinite (buffer);   // one bad sample would otherwise break it until reload
     const int n = buffer.getNumSamples();
     const int chans = juce::jmin (buffer.getNumChannels(), 2);
     if (n == 0 || chans == 0)

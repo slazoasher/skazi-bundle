@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "../../Common/SafeInput.h"
 #include "PluginEditor.h"
 #include "../../Common/UpdateNotice.h"
 
@@ -310,6 +311,7 @@ void SkatomProcessor::control (double beats, double blockBeats, bool advance, co
 
 void SkatomProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
+    skazi::scrubNonFinite (buffer);   // a NaN from upstream got stuck in the state and later crashed it
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
 
@@ -581,8 +583,10 @@ void SkatomProcessor::process (float* L, float* R, int n, double ppq, double bpm
         for (int i = 0; i < m; ++i)
         {
             const float f = (float) i / m, go = gOut.at (f);
-            l[i] = (l[i] * gWet.at (f) + dryCopy.getSample (0, i) * gDry.at (f)) * go;
-            r[i] = (r[i] * gWet.at (f) + dryCopy.getSample (1, i) * gDry.at (f)) * go;
+            // Safety net only: some knob combinations ran away to +50 dBFS. Nothing below +12 dBFS is touched.
+            auto safe = [] (float x) { return std::isfinite (x) ? juce::jlimit (-4.0f, 4.0f, x) : 0.0f; };
+            l[i] = safe ((l[i] * gWet.at (f) + dryCopy.getSample (0, i) * gDry.at (f)) * go);
+            r[i] = safe ((r[i] * gWet.at (f) + dryCopy.getSample (1, i) * gDry.at (f)) * go);
             rmsAcc += (0.5f * (l[i] * l[i] + r[i] * r[i]) - rmsAcc) * 0.0005f;
             scope[sw] = 0.5f * (l[i] + r[i]); sw = (sw + 1) % scopeSize;
         }

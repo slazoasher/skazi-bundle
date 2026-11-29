@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "../../Common/SafeInput.h"
 #include "PluginEditor.h"
 #include "../../Common/UpdateNotice.h"
 
@@ -281,6 +282,7 @@ void SqualizerAudioProcessor::rebuildLinearPhase()
 void SqualizerAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    skazi::scrubNonFinite (buffer);   // one bad sample would otherwise break it until reload
     const int n = buffer.getNumSamples();
     if (buffer.getNumChannels() < 2 || n == 0)
         return;

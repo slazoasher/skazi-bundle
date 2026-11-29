@@ -101,7 +101,7 @@ SqualizerAudioProcessorEditor::SqualizerAudioProcessorEditor (SqualizerAudioProc
     getConstrainer()->setFixedAspectRatio ((double) designWidth / (double) designHeight);
     setSize (juce::roundToInt ((float) designWidth * initialScale), juce::roundToInt ((float) designHeight * initialScale));
 
-    startTimerHz (60);
+    startTimerHz (30);   // the EQ display and scope cost ~4 ms a frame; 60 fps kept the host UI thread too busy
 }
 
 SqualizerAudioProcessorEditor::~SqualizerAudioProcessorEditor()
@@ -143,8 +143,11 @@ void SqualizerAudioProcessorEditor::stepPreset (int delta)
 
 void SqualizerAudioProcessorEditor::timerCallback()
 {
-    display.tick();
-    scope.tick();
+    for (int step = 0; step < 2; ++step)   // two 60 Hz animation steps per 30 fps frame: same speeds as before
+    {
+        display.tick();
+        scope.tick();
+    }
     for (auto& s : strips)
         s->refresh();
 
@@ -179,7 +182,7 @@ void SqualizerAudioProcessorEditor::timerCallback()
         autoGain.setButtonText (autoText);
 
     // Monitor warning: blinks about twice a second while mono/side/polarity/swap is on.
-    blink = (blink + 1) % 60;
+    blink = (blink + 2) % 60;
     const float level = proc.monitorActive() ? (blink < 30 ? 1.0f : 0.35f) : 0.0f;
     if (std::abs (level - monitorWarning.level) > 0.01f)
     {

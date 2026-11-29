@@ -104,7 +104,7 @@ LowpassAudioProcessorEditor::LowpassAudioProcessorEditor (LowpassAudioProcessor&
     getConstrainer()->setFixedAspectRatio ((double) designWidth / (double) designHeight);
     setSize (juce::roundToInt ((float) designWidth * initialScale), juce::roundToInt ((float) designHeight * initialScale));
 
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 LowpassAudioProcessorEditor::~LowpassAudioProcessorEditor()
@@ -131,14 +131,19 @@ void LowpassAudioProcessorEditor::attach (NeonKnob& knob, const char* paramID, s
 
 void LowpassAudioProcessorEditor::timerCallback()
 {
-    header.tick();
-    display.tick();
-    scope.tick();
-    meters.tick();
-    lfoPreview.tick();
-    envHistory.tick();
-    sequencer.tick();
-    presetBar.tick();
+    // Painting everything takes ~20 ms, so 60 fps kept the host's UI thread busy all the time and the DAW felt frozen.
+    // Draw at 30 fps but advance the animations two 60 Hz steps, so everything still moves at the same speed.
+    for (int step = 0; step < 2; ++step)
+    {
+        header.tick();
+        display.tick();
+        scope.tick();
+        meters.tick();
+        lfoPreview.tick();
+        envHistory.tick();
+        sequencer.tick();
+        presetBar.tick();
+    }
 
     for (auto* knob : { &cutoff, &resonance, &morph, &drive, &mix })
         knob->repaint();

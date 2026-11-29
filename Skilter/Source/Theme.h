@@ -34,7 +34,8 @@ namespace Theme
         for (int i = 0; i < 3; ++i)
         {
             g.setColour (c.withAlpha (alpha[i] * intensity));
-            g.strokePath (p, juce::PathStrokeType (width + extra[i], juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            // Beveled joints: a soft halo looks the same, and curved joints on wide strokes cost a lot every frame.
+            g.strokePath (p, juce::PathStrokeType (width + extra[i], juce::PathStrokeType::beveled, juce::PathStrokeType::rounded));
         }
         g.setColour (c.brighter (0.35f).withAlpha (juce::jmin (1.0f, intensity)));
         g.strokePath (p, juce::PathStrokeType (width, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
