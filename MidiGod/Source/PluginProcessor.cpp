@@ -13,6 +13,7 @@ namespace
                                               "rbStyle", "rbSync", "rbKick", "rbOct", "rbDip", "rbVar", "rbEvolve", "rbGlide", "rbGroove" };
     const std::vector<const char*> kFinish = { "a2mQuant", "a2mSnap", "key", "scale", "octave" };
     const std::vector<const char*> kAnalysis = { "a2mMode", "a2mSens" };
+    const std::vector<const char*> kQuant = { "quant", "qSwing" };
     const juce::String dot = juce::String::fromUTF8 (" \xc2\xb7 ");
 }
 
@@ -219,6 +220,7 @@ void MidiGodProcessor::rememberWatched()
     lastShape = watched (kShape);
     lastFinish = watched (kFinish);
     lastAnalysis = watched (kAnalysis);
+    lastQuant = watched (kQuant);
 }
 
 void MidiGodProcessor::timerCallback()
@@ -238,17 +240,27 @@ void MidiGodProcessor::timerCallback()
         lastAnalysis = analysis;
         convertAudio (audioFile); // new mode or sensitivity: analyse the same file again
     }
+    if (changed) edited = false; // a new loop: hand edits belonged to the old one
+    const auto quant = watched (kQuant);
+    if (quant != lastQuant) changed = true; // QUANTIZE keeps the edits and applies on top
     lastIdentity = identity;
     lastShape = shape;
     lastFinish = finish;
     lastAnalysis = analysis;
+    lastQuant = quant;
     if (changed) regenerate();
 }
 
 void MidiGodProcessor::regenerate()
 {
     std::shared_ptr<Pattern> p;
-    if (fromAudio)
+    if (edited && editBase != nullptr)
+    {
+        p = std::make_shared<Pattern> (*editBase);
+        p->notes = editNotes;
+        if (! p->title.endsWith ("EDITED")) p->title << dot << "EDITED";
+    }
+    else if (fromAudio)
     {
         p = std::make_shared<Pattern>();
         p->notes = audioNotes;
@@ -268,6 +280,11 @@ void MidiGodProcessor::regenerate()
     }
     else
         p = std::make_shared<Pattern> (generate (settings()));
+
+    if (const double grid = gridBeats ((int) v ("quant")); grid > 0.0)
+        quantizeNotes (p->notes, p->lengthBeats, grid, swingAmount ((int) v ("qSwing")));
+    if (edited || gridBeats ((int) v ("quant")) > 0.0)
+        p->bends = dipBends (p->notes); // dips follow the notes that moved
 
     // the audio thread may still hold the last two loops for a block: they are freed here, never there
     retired[0] = retired[1];
@@ -308,6 +325,7 @@ void MidiGodProcessor::backToGenerator()
 {
     if (! fromAudio) return;
     fromAudio = false;
+    edited = false;
     audioStatus = "BACK TO THE GENERATOR" + dot + "DROP AUDIO TO CONVERT AGAIN";
     regenerate();
 }
@@ -341,6 +359,7 @@ void MidiGodProcessor::installAudio (ConvertResult res, const juce::File& file, 
 {
     if (res.error == "CANCELLED") return; // a newer analysis replaced this one
     analysing = false;
+    edited = false; // a new file: edits of the old loop are gone
     if (res.notes.empty())
     {
         audioStatus = (res.error.isNotEmpty() ? res.error : juce::String ("NO NOTES FOUND")) + dot + "TRY ANOTHER MODE OR MORE SENSITIVITY";
@@ -380,6 +399,53 @@ bool MidiGodProcessor::saveMidiFile (const juce::File& target) const
 }
 
 //==============================================================================
+bool MidiGodProcessor::beginEdit()
+{
+    if (! edited)
+    {
+        // start from exactly what is on screen (quantized and finished)
+        auto now = pattern();
+        if (now == nullptr) return false;
+        editBase = now;
+        editNotes = now->notes;
+        edited = true;
+    }
+    return true;
+}
+
+double MidiGodProcessor::editGrid() const
+{
+    if (const double g = gridBeats ((int) v ("quant")); g > 0.0) return g;
+    return (int) v ("grid") == 1 && ! fromAudio ? 1.0 / 6.0 : 0.25;
+}
+
+bool MidiGodProcessor::moveNote (int pitch, double start, double newStart, int newPitch)
+{
+    if (! beginEdit()) return false;
+    for (auto& n : editNotes)
+        if (n.pitch == pitch && std::abs (n.start - start) < 1.0e-4)
+        {
+            const double L = editBase->lengthBeats;
+            n.start = juce::jlimit (0.0, L - 1.0e-3, newStart);
+            n.pitch = juce::jlimit (0, 127, newPitch);
+            n.length = juce::jmin (n.length, L - n.start);
+            tidy (editNotes, L);
+            regenerate();
+            return true;
+        }
+    return false;
+}
+
+bool MidiGodProcessor::deleteNote (int pitch, double start)
+{
+    if (! beginEdit()) return false;
+    const auto before = editNotes.size();
+    editNotes.erase (std::remove_if (editNotes.begin(), editNotes.end(), [&] (const Note& n)
+                     { return n.pitch == pitch && std::abs (n.start - start) < 1.0e-4; }), editNotes.end());
+    regenerate();
+    return editNotes.size() != before;
+}
+
 void MidiGodProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
@@ -402,6 +468,27 @@ void MidiGodProcessor::getStateInformation (juce::MemoryBlock& destData)
         }
         state.appendChild (a, nullptr);
     }
+    if (edited && editBase != nullptr)
+    {
+        juce::ValueTree e ("EDIT");
+        e.setProperty ("length", editBase->lengthBeats, nullptr);
+        e.setProperty ("drums", editBase->drums, nullptr);
+        e.setProperty ("title", editBase->title, nullptr);
+        e.setProperty ("detail", editBase->detail, nullptr);
+        e.setProperty ("stem", editBase->fileStem, nullptr);
+        for (auto& note : editNotes)
+        {
+            juce::ValueTree t ("N");
+            t.setProperty ("p", note.pitch, nullptr);
+            t.setProperty ("s", note.start, nullptr);
+            t.setProperty ("l", note.length, nullptr);
+            t.setProperty ("v", note.velocity, nullptr);
+            t.setProperty ("d", note.dip, nullptr);
+            t.setProperty ("g", note.slide, nullptr);
+            e.appendChild (t, nullptr);
+        }
+        state.appendChild (e, nullptr);
+    }
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -423,6 +510,27 @@ void MidiGodProcessor::setStateInformation (const void* data, int sizeInBytes)
             audioNotes.push_back ({ (int) t.getProperty ("p"), (double) t.getProperty ("s"), (double) t.getProperty ("l"), (int) t.getProperty ("v") });
         audioStatus = juce::String ((int) audioNotes.size()) + " NOTES FROM " + audioName.toUpperCase() + " (SAVED WITH THE PROJECT)";
         apvts.state.removeChild (a, nullptr);
+    }
+    const auto e = apvts.state.getChildWithName ("EDIT");
+    edited = e.isValid();
+    if (edited)
+    {
+        auto base = std::make_shared<Pattern>();
+        base->lengthBeats = (double) e.getProperty ("length", 16.0);
+        base->drums = (bool) e.getProperty ("drums", false);
+        base->title = e.getProperty ("title").toString();
+        base->detail = e.getProperty ("detail").toString();
+        base->fileStem = e.getProperty ("stem", "MIDI GOD").toString();
+        editBase = base;
+        editNotes.clear();
+        for (const auto& t : e)
+        {
+            Note n { (int) t.getProperty ("p"), (double) t.getProperty ("s"), (double) t.getProperty ("l"), (int) t.getProperty ("v") };
+            n.dip = (float) t.getProperty ("d", 0.0f);
+            n.slide = (bool) t.getProperty ("g", false);
+            editNotes.push_back (n);
+        }
+        apvts.state.removeChild (e, nullptr);
     }
     rememberWatched();
     regenerate();

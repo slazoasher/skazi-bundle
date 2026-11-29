@@ -109,6 +109,12 @@ struct Finish { double quantize = 0.0; bool snap = false; int key = 0, scale = M
 double quantizeBeats (int choice); // a2mQuant choice -> grid in beats (0 = off)
 void finishNotes (std::vector<Note>&, double lengthBeats, const Finish&);
 
+// QUANTIZE above the piano roll: AUTO (0) leaves the loop as it is, otherwise note starts snap to the grid.
+// swing 0.5..0.75 pushes every second grid step late (0.667 = triplet feel)
+double gridBeats (int choice);
+float swingAmount (int choice);
+void quantizeNotes (std::vector<Note>&, double lengthBeats, double grid, float swing);
+
 // Pitch wheel moves for the dipped notes: a ramp down over the note's tail, back to centre when it ends
 std::vector<Bend> dipBends (const std::vector<Note>&);
 int bendTo14Bit (float value); // -1..1 -> MIDI pitch wheel

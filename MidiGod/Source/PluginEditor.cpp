@@ -50,12 +50,14 @@ void PianoRoll::paint (Graphics& g)
 {
     auto in = screen (g, getLocalBounds().toFloat());
     const auto pat = proc.pattern();
+    shown = pat;
     const double L = pat->lengthBeats;
-    auto area = in.reduced (8.0f, 0.0f).withTrimmedTop (30.0f).withTrimmedBottom (8.0f);
+    length = L;
+    area = in.reduced (8.0f, 0.0f).withTrimmedTop (30.0f).withTrimmedBottom (8.0f);
     auto keys = area.removeFromLeft (40.0f);
 
     // rows: every pitch from lowest to highest, or one row per drum sound
-    std::vector<int> rows;
+    rows.clear();
     if (pat->drums)
     {
         for (auto& n : pat->notes) if (std::find (rows.begin(), rows.end(), n.pitch) == rows.end()) rows.push_back (n.pitch);
@@ -78,7 +80,7 @@ void PianoRoll::paint (Graphics& g)
         return;
     }
 
-    const float rowH = area.getHeight() / (float) rows.size();
+    rowH = area.getHeight() / (float) rows.size();
     for (size_t r = 0; r < rows.size(); ++r)
     {
         const int p = rows[r];
@@ -156,6 +158,11 @@ void PianoRoll::paint (Graphics& g)
         g.fillRoundedRectangle (r, 2.0f);
         g.setColour (Colour (0xffff8a7a).withAlpha (a));
         g.drawRoundedRectangle (r, 2.0f, 0.8f);
+        if (hasSel && n.pitch == selPitch && std::abs (n.start - selStart) < jmax (0.02, proc.editGrid() * 0.5))
+        {
+            g.setColour (Colours::white);
+            g.drawRoundedRectangle (r.expanded (1.0f), 2.5f, 1.6f);
+        }
     }
 
     const double beat = proc.uiBeat.load();
@@ -169,8 +176,105 @@ void PianoRoll::paint (Graphics& g)
     tag (g, in, pat->title);
     g.setFont (skin::font (10.0f));
     g.setColour (skin::textDim);
-    g.drawText ((pat->detail.isNotEmpty() ? pat->detail + dot : String()) + String ((int) pat->notes.size()) + " NOTES" + dot + String (roundToInt (proc.tempo())) + " BPM",
+    const String hint = hasSel ? (pat->drums ? drumName (selPitch) : noteName (selPitch)) + " @ " + String (selStart + 1.0, 2) + dot + "ARROWS MOVE" + dot + "DEL REMOVES" + dot
+                               : String ("CLICK A NOTE TO MOVE IT") + dot;
+    g.drawText (hint + (pat->detail.isNotEmpty() ? pat->detail + dot : String()) + String ((int) pat->notes.size()) + " NOTES" + dot + String (roundToInt (proc.tempo())) + " BPM",
                 in.withTrimmedRight (12.0f).withHeight (28.0f).toNearestInt(), Justification::centredRight);
+}
+
+const Note* PianoRoll::noteAt (Point<float> p) const
+{
+    if (shown == nullptr || rows.empty() || ! area.contains (p)) return nullptr;
+    const int row = (int) ((p.y - area.getY()) / rowH);
+    if (! isPositiveAndBelow (row, (int) rows.size())) return nullptr;
+    const double beat = beatAt (p.x), slop = length * 3.0 / jmax (1.0f, area.getWidth()); // 3 px of grace for short notes
+    for (auto& n : shown->notes)
+        if (n.pitch == rows[(size_t) row] && beat >= n.start - slop && beat <= n.start + n.length + slop)
+            return &n;
+    return nullptr;
+}
+
+int PianoRoll::pitchStep (int pitch, int rowsDown) const
+{
+    // drum rows are separate sounds, so moving means the next sound; melodic rows are semitones
+    if (shown != nullptr && shown->drums)
+    {
+        const auto it = std::find (rows.begin(), rows.end(), pitch);
+        if (it == rows.end()) return pitch;
+        return rows[(size_t) jlimit (0, (int) rows.size() - 1, (int) (it - rows.begin()) + rowsDown)];
+    }
+    return jlimit (0, 127, pitch - rowsDown);
+}
+
+bool PianoRoll::moveSelected (double newStart, int newPitch)
+{
+    if (! hasSel) return false;
+    newStart = jlimit (0.0, length - proc.editGrid(), newStart);
+    if (newPitch == selPitch && std::abs (newStart - selStart) < 1.0e-6) return true;
+    if (! proc.moveNote (selPitch, selStart, newStart, newPitch))
+    {
+        hasSel = false; // it merged into another note
+        return false;
+    }
+    selPitch = newPitch;
+    selStart = newStart;
+    repaint();
+    return true;
+}
+
+void PianoRoll::mouseDown (const MouseEvent& e)
+{
+    grabKeyboardFocus();
+    if (auto* n = noteAt (e.position))
+    {
+        hasSel = true;
+        dragging = true;
+        selPitch = downPitch = n->pitch;
+        selStart = downStart = n->start;
+        downPos = e.position;
+    }
+    else
+        hasSel = false;
+    repaint();
+}
+
+void PianoRoll::mouseDrag (const MouseEvent& e)
+{
+    if (! hasSel || ! dragging) return;
+    const double grid = proc.editGrid();
+    // ALT moves freely; otherwise the start snaps to the grid
+    double start = downStart + (e.position.x - downPos.x) / jmax (1.0f, area.getWidth()) * length;
+    if (! e.mods.isAltDown()) start = std::round (start / grid) * grid;
+    const int rowsDown = roundToInt ((e.position.y - downPos.y) / rowH);
+    moveSelected (start, pitchStep (downPitch, rowsDown));
+}
+
+void PianoRoll::mouseMove (const MouseEvent& e)
+{
+    setMouseCursor (noteAt (e.position) != nullptr ? MouseCursor::DraggingHandCursor : MouseCursor::NormalCursor);
+}
+
+bool PianoRoll::keyPressed (const KeyPress& key)
+{
+    if (! hasSel) return false;
+    const double grid = proc.editGrid();
+    const int code = key.getKeyCode();
+    const bool drums = shown != nullptr && shown->drums;
+    const int jump = key.getModifiers().isShiftDown() && ! drums ? 12 : 1;
+    const double snapped = std::round (selStart / grid) * grid;
+    if (code == KeyPress::leftKey)  { moveSelected (snapped - grid, selPitch); return true; }
+    if (code == KeyPress::rightKey) { moveSelected (snapped + grid, selPitch); return true; }
+    if (code == KeyPress::upKey)    { moveSelected (selStart, pitchStep (selPitch, -jump)); return true; }
+    if (code == KeyPress::downKey)  { moveSelected (selStart, pitchStep (selPitch, jump)); return true; }
+    if (code == KeyPress::deleteKey || code == KeyPress::backspaceKey)
+    {
+        proc.deleteNote (selPitch, selStart);
+        hasSel = false;
+        repaint();
+        return true;
+    }
+    if (code == KeyPress::escapeKey) { hasSel = false; repaint(); return true; }
+    return false;
 }
 
 //==============================================================================
@@ -289,7 +393,7 @@ void DropZone::paint (Graphics& g)
 //==============================================================================
 MidiGodEditor::MidiGodEditor (MidiGodProcessor& p)
     : EditorBase (p, "MIDI ", "GOD", String::fromUTF8 ("MIDI ARCHITECT + AUDIO TO MIDI  \xc2\xb7  BY ASHER SWISSA"),
-                  String::fromUTF8 ("MIDI GOD v1.1  \xc2\xb7  ROLL BASS \xc2\xb7 AUDIO TO MIDI  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT + MIDI OUT")),
+                  String::fromUTF8 ("MIDI GOD v1.2  \xc2\xb7  QUANTIZE + NOTE EDIT \xc2\xb7  ROLL BASS \xc2\xb7 AUDIO TO MIDI  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT + MIDI OUT")),
       mp (p), roll (p), dragTile (p), dropZone (p)
 {
     setSubtitleSize (15.0f);
@@ -313,7 +417,7 @@ MidiGodEditor::MidiGodEditor (MidiGodProcessor& p)
     genBtn.onClick = [this] { mp.backToGenerator(); };
 
     addAndMakeVisible (dropZone);
-    dropZone.setTooltip ("Drop a WAV, MP3, FLAC, AIFF or OGG file, or click to browse. Uses the project tempo");
+    dropZone.setTooltip ("Drag an audio clip straight from your DAW project, drop a WAV / MP3 / FLAC / AIFF / OGG file, or click to browse. Uses the project tempo");
     dropZone.onClick = [this] { browseAudio(); };
 
     const auto red = skin::red2, amber = Colour (0xffffb000), green = Colour (0xff22e3a5), blue = Colour (0xff7aa2ff);
@@ -348,7 +452,10 @@ MidiGodEditor::MidiGodEditor (MidiGodProcessor& p)
     rbEvolve = &addKnob ("rbEvolve", "EVOLVE", pink, "%", 56);
 
     modeRow = &addChoiceRow ("a2mMode", {}, green);
-    quantRow = &addChoiceRow ("a2mQuant", {}, green);
+    // QUANTIZE works on whatever is in the piano roll (generated, converted or edited). AUTO leaves the generator's
+    // own grid and gives converted audio the old audio quantize (1/16 unless a saved project says otherwise).
+    quantRow = &addChoiceRow ("quant", {}, blue);
+    swingRow = &addChoiceRow ("qSwing", {}, blue);
     snap = &addToggle ("a2mSnap", "SNAP TO KEY");
     snap->setTooltip ("Moves converted notes onto the key and scale picked above");
     sens = &addKnob ("a2mSens", "SENSITIVITY", green, "%", 34);
@@ -365,7 +472,11 @@ MidiGodEditor::MidiGodEditor (MidiGodProcessor& p)
 
 void MidiGodEditor::layout()
 {
-    roll.setBounds (20, 68, 870, 250);
+    roll.setBounds (20, 68, 870, 222);
+    label ({ 24, 297, 70, 20 }, "QUANTIZE");
+    quantRow->setBounds (92, 296, 520, 22);
+    label ({ 624, 297, 50, 20 }, "SWING");
+    swingRow->setBounds (670, 296, 220, 22);
     godBtn.setBounds (898, 68, 282, 110);
     dragTile.setBounds (898, 186, 282, 84);
     saveBtn.setBounds (898, 278, 137, 40);
@@ -403,8 +514,7 @@ void MidiGodEditor::layout()
     dropZone.setBounds (30, y + 30, 420, 106);
     label ({ 466, y + 32, 50, 20 }, "MODE");
     modeRow->setBounds (530, y + 30, 340, 24);
-    label ({ 466, y + 64, 60, 20 }, "QUANTIZE");
-    quantRow->setBounds (530, y + 62, 340, 24);
+    label ({ 466, y + 66, 400, 16 }, "QUANTIZE + SWING: UNDER THE PIANO ROLL");
     snap->setBounds (466, y + 102, 110, 24);
     put (*sens, 640, y + 88, 30, 90);
     label ({ 742, y + 98, 140, 14 }, "USES THE PROJECT TEMPO");
@@ -453,8 +563,25 @@ void MidiGodEditor::tick()
 //==============================================================================
 bool MidiGodEditor::isInterestedInFileDrag (const StringArray& files)
 {
-    for (auto& f : files) if (isAudioFile (f)) return true;
+    // DAW clips arrive as files too (Cubase, Ableton, FL, Studio One, Reaper drag the clip's audio file)
+    for (auto& f : files) if (isAudioFile (f) || File (f).existsAsFile()) return true;
     return false;
+}
+
+File MidiGodEditor::droppedFile (const String& text)
+{
+    auto t = text.trim().unquoted();
+    if (t.containsChar ('\n')) t = t.upToFirstOccurrenceOf ("\n", false, false).trim();
+    if (t.startsWithIgnoreCase ("file:")) t = URL (t).getLocalFile().getFullPathName();
+    if (! File::isAbsolutePath (t)) return {};
+    return File (t);
+}
+
+void MidiGodEditor::textDropped (const String& text, int, int)
+{
+    dropZone.hover = false;
+    const auto f = droppedFile (text);
+    if (f.existsAsFile()) mp.convertAudio (f);
 }
 
 void MidiGodEditor::filesDropped (const StringArray& files, int, int)
@@ -462,6 +589,8 @@ void MidiGodEditor::filesDropped (const StringArray& files, int, int)
     dropZone.hover = false;
     for (auto& f : files)
         if (isAudioFile (f)) { mp.convertAudio (File (f)); return; }
+    for (auto& f : files) // no known extension: let the reader decide (it says so if it can't read it)
+        if (File (f).existsAsFile()) { mp.convertAudio (File (f)); return; }
 }
 
 void MidiGodEditor::browseAudio()

@@ -114,6 +114,8 @@ std::vector<ParamDef> paramDefs()
         { "rbMut",    "Mutation",       ParamDef::Int,    0, 999, 0, "", 1 },
         { "rbGlide",  "Glide",          ParamDef::Float,  0, 100, 0, "%", 1 },
         { "rbGroove", "Groove",         ParamDef::Float,  0, 100, 0, "%", 1 },
+        { "quant",    "Quantize",       ParamDef::Choice, 0, 11, 0, "", 1, 1, { "AUTO", "1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2T", "1/4T", "1/8T", "1/16T", "1/32T" } },
+        { "qSwing",   "Quantize Swing", ParamDef::Choice, 0, 6, 0, "", 1, 1, { "50%", "54%", "58%", "62%", "66%", "70%", "75%" } },
     };
 }
 
@@ -1022,6 +1024,38 @@ void finishNotes (std::vector<Note>& notes, double lengthBeats, const Finish& f)
             n.pitch = best;
         }
         n.pitch = juce::jlimit (0, 127, n.pitch + 12 * f.octave);
+    }
+    tidy (notes, lengthBeats);
+}
+
+double gridBeats (int choice)
+{
+    static const double q[] = { 0.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125 };
+    if (choice <= 0) return 0.0;
+    if (choice <= 6) return q[choice];
+    return q[juce::jlimit (2, 6, choice - 5)] * 2.0 / 3.0; // 1/2T .. 1/32T
+}
+
+float swingAmount (int choice)
+{
+    static const float s[] = { 0.5f, 0.54f, 0.58f, 0.62f, 0.66f, 0.70f, 0.75f };
+    return s[juce::jlimit (0, 6, choice)];
+}
+
+void quantizeNotes (std::vector<Note>& notes, double lengthBeats, double grid, float swing)
+{
+    if (grid <= 0.0) return;
+    // where grid step k lands: odd steps are pushed late by the swing
+    const double late = (juce::jlimit (0.5f, 0.75f, swing) - 0.5) * 2.0 * grid;
+    auto at = [&] (long long k) { return (double) k * grid + ((k & 1) != 0 ? late : 0.0); };
+    for (auto& n : notes)
+    {
+        const long long k = (long long) std::floor (n.start / grid);
+        double best = at (k);
+        for (long long c = k - 1; c <= k + 2; ++c)
+            if (std::abs (at (c) - n.start) < std::abs (best - n.start)) best = at (c);
+        // lengths stay (like a DAW's quantize), but a note never starts past the loop end
+        n.start = best >= lengthBeats - 1.0e-6 ? std::fmod (best, lengthBeats) : best;
     }
     tidy (notes, lengthBeats);
 }
