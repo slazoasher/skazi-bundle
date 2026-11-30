@@ -67,6 +67,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
 #flame.on b{color:var(--yel)}
 #flame.on svg{animation:fl .18s infinite alternate ease-in-out;transform-origin:50% 95%;filter:drop-shadow(0 0 6px #ff7a00)}
 @keyframes fl{from{transform:scale(1,1)}to{transform:scale(.96,1.06) skewX(-2deg)}}
+#lib{left:12px;top:228px;width:1176px;height:472px;display:none;z-index:5}
+#libBody{position:absolute;left:14px;right:14px;top:30px;bottom:12px;overflow-y:auto}
+.libSec{font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--yel);margin:10px 0 6px}
+.libGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.libGrid .btn{height:30px;font-size:10px;padding:0 6px;white-space:nowrap;overflow:hidden}
+#libClose{position:absolute;right:12px;top:6px;height:22px}
 #credit{position:absolute;right:12px;bottom:8px;font-size:9px;color:var(--dim);letter-spacing:.12em}
 #seqName{position:absolute;left:760px;top:11px;width:300px;text-align:right;font:700 13px Consolas,monospace;color:var(--yel)}
 #bar{position:absolute;left:12px;top:708px;width:1176px;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px}
@@ -107,7 +113,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
   <div class="panel" style="left:12px;top:228px;width:340px;height:162px"><h3>FX</h3><div class="row" id="fx" style="left:12px;top:36px"></div></div>
   <div class="panel" style="left:360px;top:228px;width:330px;height:162px"><h3>PATTERNS</h3>
     <div style="position:absolute;left:16px;top:34px"><div id="letters"></div><div id="bank"></div></div>
-    <div style="position:absolute;left:16px;top:118px;font-size:10px;color:var(--dim)">A1–D6: 30 ready sequences · D7, D8: empty</div></div>
+    <div style="position:absolute;left:16px;top:116px;display:flex;gap:10px;align-items:center"><div class="btn" id="libBtn" title="Load a classic acid line or a factory sequence into this slot">SEQ LIBRARY</div><span style="font-size:10px;color:var(--dim)">classic acid lines + factory</span></div></div>
   <div class="panel" style="left:698px;top:228px;width:490px;height:162px"><h3>SEQUENCER</h3>
     <div style="position:absolute;left:14px;top:32px">
       <div class="mini">MODE</div><div class="seg" id="mode"></div>
@@ -144,6 +150,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
     <span class="t">TRANSPOSE</span><div class="btn dark" id="trD">&minus;</div><div class="btn dark" id="trU">+</div><div class="sep"></div>
     <div class="btn" id="pRand">RANDOM PATTERN</div><div class="btn dark" id="pClear">CLEAR</div>
   </div>
+  <div class="panel" id="lib"><h3>SEQ LIBRARY · LOADS INTO THE CURRENT SLOT</h3><div class="btn dark" id="libClose">CLOSE</div><div id="libBody"></div></div>
   <div id="status"></div>
 </div>
 <svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx=".35" cy=".3"><stop offset="0" stop-color="#b5281c"/><stop offset="1" stop-color="#3a0604"/></radialGradient>
@@ -363,6 +370,27 @@ function drawGrid() {
 }
 function drawLamps() { for (let i = 0; i < 16; i++) rows.lamp[i].classList.toggle('on', tele.step === page * 16 + i); }
 
+// ---- sequence library: sections from the host, a click loads one into the current slot ----
+let library = [];
+const openLib = on => { $('lib').style.display = on ? 'block' : 'none'; };
+function drawLib() {
+  const body = $('libBody'); body.innerHTML = '';
+  library.forEach(sec => {
+    const h = document.createElement('div'); h.className = 'libSec'; h.textContent = sec.title; body.appendChild(h);
+    const g = document.createElement('div'); g.className = 'libGrid';
+    sec.items.forEach(it => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = it.name.toUpperCase(); b.onclick = () => loadSeq(it); g.appendChild(b); });
+    body.appendChild(g);
+  });
+}
+function loadSeq(it) {
+  const p = cur();
+  p.steps = Array.from({ length: 64 }, (_, i) => i < it.steps.length ? unpack(it.steps[i]) : emptyStep());
+  p.len = it.steps.length; p.name = it.name; page = 0;
+  send('pattern', { slot: slotOf(), steps: p.steps.map(pack), len: p.len, name: p.name });
+  drawGrid(); openLib(false);
+}
+$('libBtn').onclick = () => openLib(true); $('libClose').onclick = () => openLib(false);
+
 // steps length
 const setLen = d => { const p = cur(); p.len = Math.min(64, Math.max(1, p.len + d)); commit(); };
 $('stMinus').onclick = () => setLen(-1); $('stPlus').onclick = () => setLen(1);
@@ -408,6 +436,7 @@ if (host) {
     Object.entries(o.params || {}).forEach(([id, x]) => { P[id] = x; redraw(id); });
     loadPatterns(o.patterns || []);
     sounds = o.sounds || []; soundIdx = o.sound; showSound(o.soundName);
+    library = o.library || []; drawLib();
   });
   host.addEventListener('params', o => Object.entries(o).forEach(([id, x]) => { P[id] = x; redraw(id); }));
   host.addEventListener('patterns', o => loadPatterns(o.list || []));

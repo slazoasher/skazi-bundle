@@ -39,7 +39,7 @@ public:
     // UI actions (message thread)
     juce::String soundName() const;
     void randomSound();
-    void setPattern (int slot, const juce::Array<juce::var>& steps, int length);
+    void setPattern (int slot, const juce::Array<juce::var>& steps, int length, const juce::String& name = {});
     juce::var patternsVar() const;
     void run (bool on) { engine.requestRun (on); }
     void panic() { panicRequest = true; }
@@ -60,6 +60,7 @@ private:
     stb33::Engine engine;
     std::atomic<bool> panicRequest { false };
     int soundIndex = 0; // -1 = RANDOM / edited
+    std::array<juce::String, stb33::NumPatterns> patNames; // message thread; saved with the project
     juce::Random rng;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Stb33Processor)

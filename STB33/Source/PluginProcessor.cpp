@@ -34,6 +34,7 @@ void Stb33Processor::loadFactoryBank()
         for (int s = 0; s < NumSteps; ++s)
             bank.steps[(size_t) p][(size_t) s] = (uint16_t) (p < (int) std::size (seqPresets) && s < 16 ? seqPresets[p].steps[s] : Step {}.pack());
         bank.length[(size_t) p] = 16;
+        patNames[(size_t) p] = p < (int) std::size (seqPresets) ? seqPresets[p].name : "EMPTY";
     }
 }
 
@@ -89,9 +90,10 @@ void Stb33Processor::randomSound()
     soundIndex = -1;
 }
 
-void Stb33Processor::setPattern (int slot, const juce::Array<juce::var>& steps, int length)
+void Stb33Processor::setPattern (int slot, const juce::Array<juce::var>& steps, int length, const juce::String& name)
 {
     if (! juce::isPositiveAndBelow (slot, NumPatterns)) return;
+    if (name.isNotEmpty()) patNames[(size_t) slot] = name.substring (0, 40);
     for (int s = 0; s < NumSteps; ++s)
         bank.steps[(size_t) slot][(size_t) s] = (uint16_t) juce::jlimit (0, 511, s < steps.size() ? (int) steps[s] : Step {}.pack());
     bank.length[(size_t) slot] = (uint8_t) juce::jlimit (1, NumSteps, length);
@@ -107,7 +109,7 @@ juce::var Stb33Processor::patternsVar() const
         for (int s = 0; s < NumSteps; ++s) steps.add ((int) bank.steps[(size_t) p][(size_t) s].load());
         o->setProperty ("steps", steps);
         o->setProperty ("len", bank.len (p));
-        o->setProperty ("name", p < (int) std::size (seqPresets) ? juce::String (seqPresets[p].name) : juce::String ("EMPTY"));
+        o->setProperty ("name", patNames[(size_t) p]);
         list.add (juce::var (o));
     }
     return list;
@@ -176,6 +178,7 @@ void Stb33Processor::getStateInformation (juce::MemoryBlock& dest)
         for (int i = 0; i < NumSteps; ++i) s.add (juce::String (bank.steps[(size_t) p][(size_t) i].load()));
         pats.setProperty ("p" + juce::String (p), s.joinIntoString (","), nullptr);
         pats.setProperty ("l" + juce::String (p), bank.len (p), nullptr);
+        pats.setProperty ("n" + juce::String (p), patNames[(size_t) p], nullptr);
     }
     state.removeChild (state.getChildWithName ("PATTERNS"), nullptr);
     state.appendChild (pats, nullptr);
@@ -195,7 +198,7 @@ void Stb33Processor::setStateInformation (const void* data, int size)
             s.addTokens (pats.getProperty ("p" + juce::String (p)).toString(), ",", "");
             juce::Array<juce::var> steps;
             for (auto& x : s) steps.add (x.getIntValue());
-            if (steps.size() == NumSteps) setPattern (p, steps, pats.getProperty ("l" + juce::String (p), 16));
+            if (steps.size() == NumSteps) setPattern (p, steps, pats.getProperty ("l" + juce::String (p), 16), pats.getProperty ("n" + juce::String (p)).toString());
         }
     state.removeChild (state.getChildWithName ("PATTERNS"), nullptr);
     apvts.replaceState (state);

@@ -302,6 +302,27 @@ int main()
         std::printf ("      after MIDI NOTE mode: %d crossings, fresh: %d\n", za, zb);
         check (std::abs (za - zb) < zb / 10, "leaving MIDI NOTE mode: pattern back at its written pitch");
     }
+    { // CLASSIC ACID library: every line plays, and a loaded name survives a project save
+        Head h; bool ok = true;
+        for (auto& c : classicSeqs)
+        {
+            auto p = fresh (h);
+            juce::Array<juce::var> st; int notes = 0;
+            for (int x : c.steps) { st.add (x); ok = ok && x >= 0 && x <= 511; notes += Step::unpack (x).on; }
+            p->setPattern (0, st, 16, c.name); p->run (true);
+            const double lvl = maxOf (render (*p, h, 2.0, none));
+            if (lvl < 0.02 || notes < 4) { ok = false; std::printf ("      quiet or empty: %s\n", c.name); }
+        }
+        check (ok, "classics: all 24 lines valid and audible");
+        auto p = fresh (h);
+        juce::Array<juce::var> st; for (int x : classicSeqs[3].steps) st.add (x);
+        p->setPattern (7, st, 16, classicSeqs[3].name);
+        juce::MemoryBlock mb; p->getStateInformation (mb);
+        auto q = fresh (h); q->setStateInformation (mb.getData(), (int) mb.getSize());
+        auto list = q->patternsVar();
+        check (list[7]["name"].toString() == classicSeqs[3].name && list[0]["name"].toString() == seqPresets[0].name,
+               "classics: slot name saved with the project");
+    }
     { // state round trip keeps patterns, lengths and params
         Head h; auto p = fresh (h);
         juce::Array<juce::var> steps; for (int i = 0; i < NumSteps; ++i) steps.add (Step { i % 12, i % 3, i % 2 == 0, i % 5 == 0, i % 4 != 3 }.pack());

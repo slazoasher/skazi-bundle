@@ -75,6 +75,26 @@ void Stb33Editor::sendInit()
     o->setProperty ("patterns", proc.patternsVar());
     juce::Array<juce::var> list; for (auto& s : soundPresets) list.add (juce::String (s.name));
     o->setProperty ("sounds", list);
+    // sequence library: sections of 16-step lines the panel can load into any slot
+    juce::Array<juce::var> library;
+    auto addSection = [&library] (const char* title, const auto& seqs) {
+        auto* sec = new juce::DynamicObject();
+        sec->setProperty ("title", title);
+        juce::Array<juce::var> items;
+        for (auto& s : seqs)
+        {
+            auto* it = new juce::DynamicObject();
+            it->setProperty ("name", juce::String (s.name));
+            juce::Array<juce::var> st; for (int x : s.steps) st.add (x);
+            it->setProperty ("steps", st);
+            items.add (juce::var (it));
+        }
+        sec->setProperty ("items", items);
+        library.add (juce::var (sec));
+    };
+    addSection ("CLASSIC ACID", classicSeqs);
+    addSection ("FACTORY", seqPresets);
+    o->setProperty ("library", library);
     o->setProperty ("sound", proc.getCurrentProgram());
     o->setProperty ("soundName", proc.soundName());
     web.emitEventIfBrowserIsVisible ("init", juce::var (o));
@@ -123,7 +143,7 @@ void Stb33Editor::onEvent (const juce::String& type, const juce::var& v)
     if (type == "random") { proc.randomSound(); sendSound(); return; }
     if (type == "pattern")
     {
-        if (auto* steps = v["steps"].getArray()) proc.setPattern ((int) v["slot"], *steps, (int) v["len"]);
+        if (auto* steps = v["steps"].getArray()) proc.setPattern ((int) v["slot"], *steps, (int) v["len"], v["name"].toString());
         return;
     }
     if (type == "run") { proc.run ((bool) v["on"]); return; }
