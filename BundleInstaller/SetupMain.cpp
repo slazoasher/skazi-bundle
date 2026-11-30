@@ -336,6 +336,23 @@ public:
     static constexpr int kRowH = 40;
     int colW() const { return (panel.getWidth() - 40) / 2; }
 
+    // A DAW with a plugin loaded (or a running app) locks its files. Deleting first and failing halfway
+    // left 18 empty plugin folders on 2026-11-30, so every file is checked before anything is touched.
+    // Opening for write without writing changes nothing, but fails while Windows has the file loaded.
+    static String firstInUse (const StringArray& names)
+    {
+        for (auto& n : names)
+        {
+            Array<File> files { appDir().getChildFile (n + ".exe") };
+            files.addArray (vst3Dir().getChildFile (n + ".vst3").findChildFiles (File::findFiles, true));
+            files.addArray (vst3Root().getChildFile (n + ".vst3").findChildFiles (File::findFiles, true)); // older loose install
+            for (auto& f : files)
+                if (f.existsAsFile() && FileOutputStream (f).failedToOpen())
+                    return n;
+        }
+        return {};
+    }
+
     bool install()
     {
         if (payload.zip == nullptr)
@@ -347,6 +364,9 @@ public:
                 chosen.add (payload.products[i]);
         if (chosen.isEmpty())
             return fail ("Tick at least one plugin.");
+
+        if (const auto busy = firstInUse (chosen); busy.isNotEmpty())
+            return fail (busy + " is in use. Close your DAW and any SKAZI app, then click INSTALL again. Nothing was changed.");
 
         removeLegacy (chosen);
 
@@ -428,6 +448,9 @@ public:
         names.addArray (payload.products);
         names.removeEmptyStrings();
         names.removeDuplicates (true);
+
+        if (const auto busy = firstInUse (names); busy.isNotEmpty())
+            return fail (busy + " is in use. Close your DAW and any SKAZI app, then uninstall again. Nothing was changed.");
 
         bool ok = true;
         for (auto& n : names)
