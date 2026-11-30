@@ -88,13 +88,15 @@ public:
         if (mode != ModeKey && keyRunning) { keyRunning = false; if (! running) stopSequence(); }
 
         const double stepsPerSample = t.bpm / 60.0 * 4.0 / sr;
-        if (locked && (running || keyRunning)) pos = t.ppq * 4.0;
+        // RUN / DAW play follow the bar; a MIDI note's pattern counts from the note's own start
+        if (locked && running) pos = t.ppq * 4.0;
+        else if (locked && keyRunning && keyOrigin > -1.0e8) pos = t.ppq * 4.0 - keyOrigin;
 
         auto it = midi.begin();
         for (int i = 0; i < n; ++i)
         {
             for (; it != midi.end() && (*it).samplePosition <= i; ++it)
-                handleMidi ((*it).getMessage(), mode);
+                handleMidi ((*it).getMessage(), mode, locked ? t.ppq * 4.0 + i * stepsPerSample : -1.0e9);
 
             if (running || keyRunning)
             {
@@ -237,7 +239,8 @@ private:
         else voice.noteOn (note, acc, slide);
     }
 
-    void handleMidi (const juce::MidiMessage& m, int mode)
+    // hostStep: the DAW position (in steps) of this message, or < -1e8 when the DAW is not playing
+    void handleMidi (const juce::MidiMessage& m, int mode, double hostStep)
     {
         if (m.isAllNotesOff() || m.isAllSoundOff()) { keys.clear(); if (midiHeld) voice.noteOff(); midiHeld = false; return; }
         if (! m.isNoteOnOrOff()) return;
@@ -248,11 +251,12 @@ private:
 
         if (mode == ModeKey)
         {
-            // a held key runs the pattern, transposed from C3 (MIDI 60)
+            // a held note runs the pattern from step 1, transposed from C3 (MIDI 60);
+            // a note that overlaps the last one only changes the key (legato)
             if (! keys.empty())
             {
                 transpose = keys.back() - 60;
-                if (! keyRunning) { stopSequence(); keyRunning = true; pos = 0; }
+                if (! keyRunning) { stopSequence(); keyRunning = true; pos = 0; keyOrigin = hostStep; }
             }
             else if (keyRunning) { keyRunning = false; stopSequence(); }
             return;
@@ -290,7 +294,7 @@ private:
 
     std::atomic<int> runRequest { -1 };
     bool running = false, keyRunning = false, hostWasPlaying = false;
-    double pos = 0, swing = 0, gateFrac = 0.55, gateOff = 0;
+    double pos = 0, swing = 0, gateFrac = 0.55, gateOff = 0, keyOrigin = -1.0e9;
     long long lastAbs = LLONG_MIN;
     int shownStep = -1, transpose = 0, pglideSemis = 0;
     bool seqNote = false, slideOn = false;

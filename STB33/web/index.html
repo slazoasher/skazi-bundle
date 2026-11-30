@@ -259,8 +259,10 @@ $('scD').onclick = () => stepScale(-1); $('scU').onclick = () => stepScale(1);
 });
 
 // ---- mode, tempo, transport ----
-const MODE_TIPS = ['RUN (or DAW play) plays the grid in time', 'Hold a MIDI note to play the pattern transposed', 'Play STB33 from MIDI'];
-['PATTERN','KEY','SYNTH'].forEach((n, i) => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = n; b.title = MODE_TIPS[i]; b.onclick = () => setP('mode', i / 2); $('mode').appendChild(b); });
+const MODE_TIPS = ['RUN (or DAW play) plays the grid in time',
+  'Write notes in the piano roll: each note plays the pattern from step 1 for as long as it lasts. C3 plays it as written, other notes transpose it',
+  'Play STB33 from MIDI like a normal synth'];
+['PATTERN','MIDI NOTE','SYNTH'].forEach((n, i) => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = n; b.title = MODE_TIPS[i]; b.onclick = () => setP('mode', i / 2); $('mode').appendChild(b); });
 $('sync').onclick = () => setP('sync', P.sync > .5 ? 0 : 1);
 $('dawstart').onclick = () => setP('dawstart', P.dawstart > .5 ? 0 : 1);
 let tele = { step: -1, running: false, bpm: 130, hostTempo: false };

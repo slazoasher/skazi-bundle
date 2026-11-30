@@ -132,6 +132,17 @@ int main()
         check (maxOf (m, 2, 14) > 0.02, "KEY: held key plays the pattern");
         check (maxOf (m, 18) < 1e-3, "KEY: release stops it");
     }
+    { // KEY from the piano roll: a note written mid-bar starts at step 1 and stays in time with the DAW
+        Head h; auto p = fresh (h);
+        set (*p, "mode", ModeKey); set (*p, "dawstart", 0);
+        h.playing = true; h.ppq = 10.3; // 120 bpm: one step = 1/8 s, one 10 ms block = 0.08 steps
+        render (*p, h, 0.01, [] (int b, juce::MidiBuffer& mb) { if (b == 0) mb.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0); });
+        const int first = p->step.load();
+        render (*p, h, 0.26, none); // 2.08 steps later
+        const int later = p->step.load();
+        std::printf ("      piano-roll note: first step %d, 0.26 s later step %d\n", first, later);
+        check (first == 0 && later == 2, "KEY: a piano-roll note starts the pattern at step 1, in time");
+    }
     { // PANIC stops everything at once, including the reverb tail
         Head h; auto p = fresh (h);
         set (*p, "reverb", 1); set (*p, "delay", 1);
