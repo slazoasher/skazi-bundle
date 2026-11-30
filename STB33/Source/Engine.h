@@ -86,6 +86,7 @@ public:
         }
         if (mode == ModeSynth && running) { running = false; stopSequence(); }
         if (mode != ModeKey && keyRunning) { keyRunning = false; if (! running) stopSequence(); }
+        if (mode != ModeKey) transpose = 0; // leaving MIDI NOTE mode drops the last note's transpose
 
         const double stepsPerSample = t.bpm / 60.0 * 4.0 / sr;
         // RUN / DAW play follow the bar; a MIDI note's pattern counts from the note's own start
@@ -261,7 +262,6 @@ private:
             else if (keyRunning) { keyRunning = false; stopSequence(); }
             return;
         }
-        transpose = 0;
         if (running) return; // the pattern owns the voice while it runs
 
         // SYNTH (and PATTERN while stopped): mono, last note wins, overlapping notes slide

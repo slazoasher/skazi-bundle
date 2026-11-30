@@ -151,7 +151,10 @@ void Stb33Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
             const int m = juce::jmin (512, n - done);
             juce::MidiBuffer part;
             part.addEvents (midi, done, m, -done);
-            engine.process (l + done, scratch, m, part, t, bank, vals);
+            // each chunk starts where it really sits in the song, or the pattern jumps back every chunk
+            Transport tc = t;
+            if (tc.ppq >= 0) tc.ppq += done / getSampleRate() * t.bpm / 60.0;
+            engine.process (l + done, scratch, m, part, tc, bank, vals);
             for (int i = 0; i < m; ++i) l[done + i] = 0.5f * (l[done + i] + scratch[i]);
             done += m;
         }
