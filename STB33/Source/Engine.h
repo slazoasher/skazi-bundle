@@ -39,6 +39,7 @@ public:
         sr = sampleRate;
         voice.prepare (sr);
         ott.prepare (sr);
+        burnDist.prepare (sr);
         delay.prepare (sr);
         reverb.setSampleRate (sr);
         haas.assign ((size_t) juce::jmax (1, (int) (0.013 * sr)), 0.0f);
@@ -50,6 +51,7 @@ public:
     {
         voice.reset();
         ott.reset();
+        burnDist.reset();
         delay.reset();
         reverb.reset();
         std::fill (haas.begin(), haas.end(), 0.0f);
@@ -144,6 +146,9 @@ private:
         swing = v[P_swing] * 0.5;  // odd steps start up to half a step late
         gateFrac = 0.1 + 0.85 * v[P_gate];
         delaySec = 60.0 / juce::jmax (20.0, bpm) * 0.75; // dotted eighth
+        root = (int) v[P_root];
+        scale = (int) v[P_scale];
+        burn = v[P_burnon] > 0.5f ? v[P_burn] : 0.0f;
         const float vol = v[P_volume];
         outGain = vol < 0.001f ? 0.0f : juce::Decibels::decibelsToGain (40.0f * vol - 30.0f);
     }
@@ -151,7 +156,11 @@ private:
     void renderSample (float& l, float& r)
     {
         float x = voice.render (vp) * driveTrim;
-        if (knobOtt > 0.0001f) x = ott.process (x, knobOtt, 0.3f) * (1.0f - 0.4f * knobOtt);
+        // BURN: super distortion blended in, then OTT pushed up with it (more OTT pumps the level down)
+        const float w = std::min (1.0f, 2.0f * burn); // fully in by half way; above that only the grit grows
+        if (w > 0.0001f)
+            x += w * (burnDist.process (x, s303::DistType::SuperDist, 0.35f + 0.65f * burn) * kBurnLevel - x);
+        if (const float o = std::max (knobOtt, 0.4f * w); o > 0.0001f) x = ott.process (x, o, 0.3f) * (1.0f - 0.4f * o);
 
         // width: the side signal is a 13 ms copy, high-passed so the bass stays mono
         const float delayed = haas[(size_t) haasPos];
@@ -209,7 +218,7 @@ private:
             seqNote = false; slideOn = false;
             return;
         }
-        const int note = juce::jlimit (0, 127, 36 + transpose + (s.oct - 1) * 12 + s.note);
+        const int note = juce::jlimit (0, 127, 36 + transpose + snapToScale ((s.oct - 1) * 12 + s.note, root, scale));
         play (note, s.acc, seqNote && slideOn);
         seqNote = true;
         slideOn = s.sld;
@@ -273,7 +282,10 @@ private:
     std::vector<float> haas;
     int haasPos = 0;
     float sideLp = 0;
-    float knobOtt = 0, knobWidth = 0, knobDelay = 0, knobReverb = 0, driveTrim = 1, outGain = 1;
+    float knobOtt = 0, knobWidth = 0, knobDelay = 0, knobReverb = 0, driveTrim = 1, outGain = 1, burn = 0;
+    s303::Distortion burnDist;
+    static constexpr float kBurnLevel = 0.45f; // set by Stb33Test so BURN is louder but not a jump
+    int root = 0, scale = 0;
     double delaySec = 0.3;
 
     std::atomic<int> runRequest { -1 };

@@ -177,6 +177,41 @@ int main()
         check (ok, "RANDOM: finite, peak < 2");
         check (quiet > 0.01, "RANDOM: never silent");
     }
+    { // scale lock: nearest scale note, ties go down, any root and octave
+        bool ok = snapToScale (1, 0, 1) == 0      // C# in C minor -> C
+               && snapToScale (4, 0, 1) == 3      // E -> D#
+               && snapToScale (6, 0, 1) == 5      // F# (tie F/G) -> F
+               && snapToScale (11, 0, 1) == 10    // B -> A#
+               && snapToScale (-1, 0, 1) == -2    // B below -> A#
+               && snapToScale (1, 9, 1) == 0      // C# in A minor -> C
+               && snapToScale (4, 0, 6) == 3      // E in C penta -> D#
+               && snapToScale (8, 0, 6) == 7;     // G# (tie G/A#) -> G
+        for (int n = -12; n < 24; ++n) ok = ok && snapToScale (n, 5, 0) == n; // OFF changes nothing
+        for (int r = 0; r < 12; ++r)
+            for (int s = 1; s < NumScales; ++s)
+                for (int n = -12; n < 24; ++n)
+                {
+                    const int q = snapToScale (n, r, s);
+                    ok = ok && std::abs (q - n) <= 2 && (scaleMasks[s] >> (((q - r) % 12 + 12) % 12) & 1);
+                }
+        check (ok, "scale: notes snap into the key");
+    }
+    { // BURN: louder and thicker but no jump, finite; off = no change
+        Head h; double lv[3] {}; bool finite = true; float peak = 0;
+        for (int k = 0; k < 3; ++k)
+        {
+            auto p = fresh (h);
+            if (k > 0) { set (*p, "burnon", 1); set (*p, "burn", k == 1 ? 0.6f : 1.0f); }
+            p->run (true);
+            auto a = render (*p, h, 3.0, none, &finite, &peak);
+            double s = 0; for (size_t i = 5; i < a.size(); ++i) s += a[i];
+            lv[k] = s / (double) (a.size() - 5);
+        }
+        std::printf ("      burn level: off %.3f, 60%% %.3f (%+.1f dB), 100%% %.3f (%+.1f dB), peak %.2f\n",
+                     lv[0], lv[1], 20 * std::log10 (lv[1] / lv[0]), lv[2], 20 * std::log10 (lv[2] / lv[0]), peak);
+        check (finite && peak < 1.5f, "BURN: finite, peak < 1.5");
+        check (lv[1] > lv[0] * 1.12 && lv[2] > lv[0] * 1.12 && lv[2] < lv[0] * 2.0, "BURN: +1 to +6 dB louder");
+    }
     { // state round trip keeps patterns, lengths and params
         Head h; auto p = fresh (h);
         juce::Array<juce::var> steps; for (int i = 0; i < NumSteps; ++i) steps.add (Step { i % 12, i % 3, i % 2 == 0, i % 5 == 0, i % 4 != 3 }.pack());

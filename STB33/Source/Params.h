@@ -11,6 +11,7 @@ enum ParamIndex
     P_attack, P_ampdecay, P_sustain, P_release, P_glide, P_pglide,
     P_drive, P_ott, P_delay, P_reverb, P_width,
     P_mode, P_swing, P_gate, P_pattern, P_bpm, P_sync, P_dawstart,
+    P_root, P_scale, P_burnon, P_burn,
     NUM_PARAMS
 };
 
@@ -52,9 +53,40 @@ inline const std::array<ParamDef, NUM_PARAMS> paramDefs { {
     { "bpm",      "Tempo",           40, 240, 130, 201 },
     { "sync",     "DAW Tempo",       0, 1, 1,     2 },
     { "dawstart", "DAW Play Starts", 0, 1, 1,     2 },
+    { "root",     "Root",            0, 11, 0,    12 }, // C..B
+    { "scale",    "Scale",           0, 6, 0,     7 },  // see scaleMasks
+    { "burnon",   "Burn",            0, 1, 0,     2 },
+    { "burn",     "Burn Amount",     0, 1, 0.6f,  0 },
 } };
 
 constexpr int NumSteps = 64, NumPatterns = 32;
+
+// Scale lock: bit n set = n semitones above the root is in the scale. OFF lets every note through.
+constexpr int NumScales = 7;
+inline const char* const scaleNames[NumScales] { "OFF", "MINOR", "MAJOR", "PHRYGIAN", "HARMONIC", "DORIAN", "PENTA" };
+constexpr int scaleMasks[NumScales] {
+    0xFFF,
+    1 << 0 | 1 << 2 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8 | 1 << 10, // natural minor
+    1 << 0 | 1 << 2 | 1 << 4 | 1 << 5 | 1 << 7 | 1 << 9 | 1 << 11, // major
+    1 << 0 | 1 << 1 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8 | 1 << 10, // phrygian
+    1 << 0 | 1 << 2 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8 | 1 << 11, // harmonic minor
+    1 << 0 | 1 << 2 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 9 | 1 << 10, // dorian
+    1 << 0 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 10,                   // minor pentatonic
+};
+
+// Moves a semitone value (any octave) to the nearest note of the scale; a tie goes down.
+// web/index.html has the same table and rule, keep them in step.
+inline int snapToScale (int semis, int root, int scale)
+{
+    const int mask = scaleMasks[scale < 0 || scale >= NumScales ? 0 : scale];
+    const auto in = [&] (int s) { return (mask >> ((((s - root) % 12) + 12) % 12) & 1) != 0; };
+    for (int d = 0; d < 12; ++d)
+    {
+        if (in (semis - d)) return semis - d;
+        if (in (semis + d)) return semis + d;
+    }
+    return semis;
+}
 
 // One step packed in 16 bits: note 0..11 | octave 0..2 (-1, 0, +1) << 4 | accent << 6 | slide << 7 | on << 8
 struct Step

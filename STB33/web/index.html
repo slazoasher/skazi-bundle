@@ -1,11 +1,12 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>STB33</title>
 <style>
-:root{--bg:#1a0303;--panel:#2a0606;--line:#5c1414;--red:#e3120b;--yel:#ffd21a;--yel2:#ffe866;--txt:#f6e9e2;--dim:#b88a80}
+:root{--bg:#2a0202;--panel:#7a0e08;--line:#c0261a;--red:#ff1a0d;--yel:#ffd21a;--yel2:#ffe866;--txt:#fff3ec;--dim:#f0b4a6}
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:"Segoe UI",Arial,sans-serif;color:var(--txt)}
-#app{position:absolute;left:0;top:0;width:1200px;height:760px;transform-origin:0 0;background:radial-gradient(1200px 500px at 50% -10%,#4a0b0b 0,var(--bg) 60%)}
-.panel{position:absolute;background:linear-gradient(#3a0a0a,#250505);border:1px solid var(--line);border-radius:10px;box-shadow:inset 0 1px 0 #6e1d1d,0 6px 18px #0008}
+#app{position:absolute;left:0;top:0;width:1200px;height:760px;transform-origin:0 0;background:radial-gradient(1300px 560px at 50% -12%,#c4140a 0,#6a0604 48%,var(--bg) 100%)}
+.panel{position:absolute;background:linear-gradient(#9c160d,#5c0805);border:1px solid var(--line);border-radius:10px;box-shadow:inset 0 1px 0 #ff6a5a55,0 6px 18px #000a}
+.panel::before{content:'';position:absolute;left:12px;right:12px;top:-1px;height:3px;border-radius:0 0 3px 3px;background:var(--yel);box-shadow:0 0 8px #ffd21a99}
 .panel h3{position:absolute;left:12px;top:7px;font-size:11px;letter-spacing:.2em;color:var(--yel);font-weight:800}
 .row{position:absolute;display:flex;gap:4px;align-items:flex-start}
 .knob{width:62px;display:flex;flex-direction:column;align-items:center;cursor:ns-resize}
@@ -34,13 +35,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
 .gl{position:absolute;left:10px;width:70px;height:26px;display:flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--yel)}
 .cells{position:absolute;left:84px;display:grid;grid-template-columns:repeat(16,1fr);gap:5px;width:980px}
 .cell{height:26px;border-radius:5px;border:1px solid #000;cursor:pointer;display:flex;align-items:center;justify-content:center;font:700 12px Consolas,monospace}
-.cell.tg{background:#4a1111;box-shadow:inset 0 1px 0 #ffffff14}
+.cell.tg{background:#3a0604;box-shadow:inset 0 1px 0 #ffffff14}
 .cell.tg.acc.on{background:linear-gradient(#ff5148,#c40d06);box-shadow:0 0 8px #ff3b2f99}
 .cell.tg.sld.on{background:linear-gradient(#7fd3ff,#1f8fd6);box-shadow:0 0 8px #38b6ff99}
 .cell.tg.gate{height:40px}
 .cell.tg.gate.on{background:linear-gradient(var(--yel2),#f0a500);box-shadow:0 0 8px #ffd21a77}
 .cell.txt{background:#f3ebe7;color:#2a0606;cursor:ns-resize}
 .cell.txt.off{opacity:.45}
+.cell.txt.root{background:linear-gradient(var(--yel2),var(--yel))}
 .cell.out{opacity:.25}
 .cell.beat{outline:1px solid #ffd21a44}
 .lamp{height:8px;border-radius:4px;background:#2b0808}
@@ -49,7 +51,24 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
 .side .btn{height:22px;padding:0 6px;font-size:9px}
 #pages{position:absolute;left:84px;top:8px;display:flex;gap:6px}
 #pages .btn{height:22px;font-size:10px}
-#seqName{position:absolute;left:600px;top:11px;width:460px;text-align:right;font:700 13px Consolas,monospace;color:var(--yel)}
+#keyBox{position:absolute;left:400px;top:6px;display:flex;gap:5px;align-items:center}
+#keyBox .btn{height:22px;padding:0 7px;font-size:10px}
+#keyBox .t{font-size:10px;color:var(--yel);font-weight:800;letter-spacing:.12em;margin:0 2px 0 8px}
+.win{min-width:40px;height:22px;padding:0 6px;border-radius:5px;background:#0c0101;border:1px solid #000;box-shadow:inset 0 0 8px #000;color:var(--yel);font:700 13px Consolas,monospace;display:flex;align-items:center;justify-content:center;cursor:ns-resize}
+.win.wide{min-width:88px}
+#flame{position:absolute;left:16px;top:30px;width:112px;height:108px;border-radius:10px;background:#1a0202;border:1px solid #000;box-shadow:inset 0 0 14px #000;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#flame svg{width:66px;height:74px}
+#flame .o{fill:#4e0b06;stroke:#000;stroke-width:2}
+#flame .i{fill:#2a0403}
+#flame b{font-size:11px;letter-spacing:.2em;color:var(--dim);margin-top:2px}
+#flame.on{border-color:var(--yel);box-shadow:inset 0 0 18px #ff4a0a88,0 0 16px #ffb00099}
+#flame.on .o{fill:url(#fl);stroke:#ffd21a}
+#flame.on .i{fill:var(--yel2)}
+#flame.on b{color:var(--yel)}
+#flame.on svg{animation:fl .18s infinite alternate ease-in-out;transform-origin:50% 95%;filter:drop-shadow(0 0 6px #ff7a00)}
+@keyframes fl{from{transform:scale(1,1)}to{transform:scale(.96,1.06) skewX(-2deg)}}
+#credit{position:absolute;right:12px;bottom:8px;font-size:9px;color:var(--dim);letter-spacing:.12em}
+#seqName{position:absolute;left:760px;top:11px;width:300px;text-align:right;font:700 13px Consolas,monospace;color:var(--yel)}
 #bar{position:absolute;left:12px;top:708px;width:1176px;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px}
 #bar .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
 #bar span.t{font-size:10px;color:var(--dim);letter-spacing:.1em;font-weight:700}
@@ -78,8 +97,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
   <div class="panel" style="left:12px;top:70px;width:470px;height:150px"><h3>VOICE</h3><div class="row" id="voice" style="left:12px;top:32px"></div></div>
   <div class="panel" style="left:490px;top:70px;width:282px;height:150px"><h3>AMP ENVELOPE</h3><div class="row" id="amp" style="left:12px;top:32px"></div></div>
   <div class="panel" style="left:780px;top:70px;width:150px;height:150px"><h3>GLIDE</h3><div class="row" id="glide" style="left:10px;top:32px"></div></div>
-  <div class="panel" style="left:938px;top:70px;width:250px;height:150px"><h3>STB33 · BY ASHER SWISSA</h3>
-    <div style="position:absolute;left:14px;top:32px;right:14px;font-size:11px;line-height:1.55;color:var(--dim)">Acid bass line synth.<br><b style="color:var(--yel)">PATTERN</b>: RUN (or DAW play) plays the grid in time.<br><b style="color:var(--yel)">KEY</b>: hold a MIDI note to play it transposed.<br><b style="color:var(--yel)">SYNTH</b>: play it from MIDI.</div></div>
+  <div class="panel" style="left:938px;top:70px;width:250px;height:150px"><h3>BURN</h3>
+    <div id="flame" title="BURN: super distortion + OTT in one button">
+      <svg viewBox="0 0 100 110"><path class="o" d="M50 4C58 26 82 38 82 66C82 90 66 106 50 106C34 106 18 92 18 70C18 52 30 44 34 30C38 44 44 48 48 50C44 34 46 18 50 4Z"/>
+      <path class="i" d="M50 50C56 62 66 68 66 82C66 96 58 102 50 102C42 102 34 96 34 84C34 74 42 70 44 60C46 68 50 70 52 72C50 64 49 58 50 50Z"/></svg><b id="flameTxt">OFF</b></div>
+    <div class="row" id="burnK" style="left:150px;top:40px"></div>
+    <div id="credit">STB33 · BY ASHER SWISSA</div></div>
 
   <div class="panel" style="left:12px;top:228px;width:340px;height:162px"><h3>FX</h3><div class="row" id="fx" style="left:12px;top:36px"></div></div>
   <div class="panel" style="left:360px;top:228px;width:330px;height:162px"><h3>PATTERNS</h3>
@@ -96,7 +119,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
     <div class="row" id="seqKnobs" style="left:300px;top:36px"></div></div>
 
   <div class="panel" id="grid">
-    <div id="pages"></div><div id="seqName"></div>
+    <div id="pages"></div>
+    <div id="keyBox" title="Every step plays in this key: notes outside the scale move to the nearest scale note">
+      <span class="t">ROOT</span><div class="btn dark" id="rtD">&#9664;</div><div class="win" id="rootV">C</div><div class="btn dark" id="rtU">&#9654;</div>
+      <span class="t">SCALE</span><div class="btn dark" id="scD">&#9664;</div><div class="win wide" id="scaleV">OFF</div><div class="btn dark" id="scU">&#9654;</div></div>
+    <div id="seqName"></div>
     <div class="gl" style="top:34px">STEP</div><div class="cells" id="r_lamp" style="top:43px"></div>
     <div class="gl" style="top:60px">ACCENT</div><div class="cells" id="r_acc" style="top:60px"></div>
     <div class="gl" style="top:94px">SLIDE</div><div class="cells" id="r_sld" style="top:94px"></div>
@@ -119,7 +146,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
   </div>
   <div id="status"></div>
 </div>
-<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx=".35" cy=".3"><stop offset="0" stop-color="#7a2020"/><stop offset="1" stop-color="#2a0606"/></radialGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx=".35" cy=".3"><stop offset="0" stop-color="#b5281c"/><stop offset="1" stop-color="#3a0604"/></radialGradient>
+<linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff2a0a"/><stop offset=".6" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffd21a"/></linearGradient></defs></svg>
 <script>
 'use strict';
 const host = window.__JUCE__ ? window.__JUCE__.backend : null;
@@ -129,7 +157,7 @@ const LETTERS = ['A','B','C','D'];
 
 // ---- params: normalised 0..1, the same as the host sees them ----
 const DEF = { volume:.75,tune:.5,wave:0,cutoff:.38,reso:.75,envmod:.6,decay:.45,accent:.65,attack:0,ampdecay:.5,sustain:1,release:0,glide:.35,pglide:0,
-  drive:0,ott:0,delay:0,reverb:0,width:0,mode:0,swing:0,gate:.55,pattern:0,bpm:.45,sync:1,dawstart:1 };
+  drive:0,ott:0,delay:0,reverb:0,width:0,mode:0,swing:0,gate:.55,pattern:0,bpm:.45,sync:1,dawstart:1,root:0,scale:0,burnon:0,burn:.6 };
 const P = { ...DEF };
 let dirty = {}, flush = null;
 function setP(id, x) {
@@ -145,6 +173,20 @@ function gesture(id, on) {
 }
 const send = (t, o) => { if (host) host.emitEvent(t, o || {}); };
 const slotOf = () => Math.round(P.pattern * 31);
+
+// ---- scale lock: same table and rule as snapToScale in Source/Params.h ----
+const SCALES = ['OFF', 'MINOR', 'MAJOR', 'PHRYGIAN', 'HARMONIC', 'DORIAN', 'PENTA'];
+const MASKS = [[0,1,2,3,4,5,6,7,8,9,10,11], [0,2,3,5,7,8,10], [0,2,4,5,7,9,11], [0,1,3,5,7,8,10], [0,2,3,5,7,8,11], [0,2,3,5,7,9,10], [0,3,5,7,10]];
+const rootOf = () => Math.round(P.root * 11), scaleOf = () => Math.round(P.scale * 6);
+const inKey = n => MASKS[scaleOf()].includes((((n - rootOf()) % 12) + 12) % 12);
+const snap = n => { for (let d = 0; d < 12; d++) { if (inKey(n - d)) return n - d; if (inKey(n + d)) return n + d; } return n; };
+const shownAbs = s => snap((s.oct - 1) * 12 + s.note);           // what the engine plays, -12..23
+const shownNote = s => ((shownAbs(s) % 12) + 12) % 12;
+// d scale steps up/down inside one octave (0..11), stopping at the edge
+function noteStep(n, d) {
+  for (let k = 0; k < Math.abs(d); k++) { let t = n; do t += Math.sign(d); while (t >= 0 && t <= 11 && !inKey(t)); if (t < 0 || t > 11) break; n = t; }
+  return n;
+}
 
 // ---- knobs ----
 const knobs = {};
@@ -190,6 +232,8 @@ function redraw(id) {
   if (id === 'pattern') drawGrid();
   if (id === 'bpm' || id === 'sync') showTempo();
   if (id === 'sync') $('sync').classList.toggle('on', P.sync > .5);
+  if (id === 'root' || id === 'scale') { $('rootV').textContent = NOTES[rootOf()]; $('scaleV').textContent = SCALES[scaleOf()]; drawGrid(); }
+  if (id === 'burnon') { $('flame').classList.toggle('on', P.burnon > .5); $('flameTxt').textContent = P.burnon > .5 ? 'BURN!' : 'OFF'; }
   if (id === 'dawstart') { $('dawstart').classList.toggle('on', P.dawstart > .5); $('dawstart').textContent = P.dawstart > .5 ? 'ON' : 'OFF'; }
 }
 
@@ -199,9 +243,24 @@ function redraw(id) {
 [['drive','DRIVE'],['ott','OTT'],['delay','DELAY'],['reverb','REVERB'],['width','WIDTH']].forEach(([i, l]) => knob('fx', i, l));
 [['swing','SWING'],['gate','GATE']].forEach(([i, l]) => knob('seqKnobs', i, l, true));
 knob('volume', 'volume', 'VOLUME');
+knob('burnK', 'burn', 'AMOUNT', true);
+$('flame').onclick = () => setP('burnon', P.burnon > .5 ? 0 : 1);
+// root / scale pickers: arrows, wheel or drag on the window
+const stepRoot = d => setP('root', ((rootOf() + d + 12) % 12) / 11);
+const stepScale = d => setP('scale', ((scaleOf() + d + 7) % 7) / 6);
+$('rtD').onclick = () => stepRoot(-1); $('rtU').onclick = () => stepRoot(1);
+$('scD').onclick = () => stepScale(-1); $('scU').onclick = () => stepScale(1);
+[['rootV', stepRoot], ['scaleV', stepScale]].forEach(([id, f]) => {
+  const el = $(id); let y0 = 0;
+  el.addEventListener('wheel', e => { e.preventDefault(); f(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; });
+  el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; const d = Math.trunc((y0 - e.clientY) / 14); if (d) { y0 -= d * 14; f(d); } });
+  el.addEventListener('pointerup', e => el.releasePointerCapture(e.pointerId));
+});
 
 // ---- mode, tempo, transport ----
-['PATTERN','KEY','SYNTH'].forEach((n, i) => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = n; b.onclick = () => setP('mode', i / 2); $('mode').appendChild(b); });
+const MODE_TIPS = ['RUN (or DAW play) plays the grid in time', 'Hold a MIDI note to play the pattern transposed', 'Play STB33 from MIDI'];
+['PATTERN','KEY','SYNTH'].forEach((n, i) => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = n; b.title = MODE_TIPS[i]; b.onclick = () => setP('mode', i / 2); $('mode').appendChild(b); });
 $('sync').onclick = () => setP('sync', P.sync > .5 ? 0 : 1);
 $('dawstart').onclick = () => setP('dawstart', P.dawstart > .5 ? 0 : 1);
 let tele = { step: -1, running: false, bpm: 130, hostTempo: false };
@@ -260,18 +319,21 @@ function cellFor(row, i) {
   if (row === 'note' || row === 'oct') {
     const max = row === 'note' ? 11 : 2;
     const put = v => { const s = step(); v = Math.min(max, Math.max(0, v)); if (v !== s[row] || !s.on) { s[row] = v; s.on = 1; commit(); } };
+    // NOTE moves through the scale's notes only (all 12 when the scale is OFF)
+    const base = () => row === 'note' ? shownNote(step()) : step()[row];
+    const bump = (from, d) => row === 'note' ? noteStep(from, d) : from + d;
     let y0 = 0, start = 0, moved = false;
-    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); y0 = e.clientY; start = step()[row]; moved = false; });
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); y0 = e.clientY; start = base(); moved = false; });
     c.addEventListener('pointermove', e => {
       if (!c.hasPointerCapture(e.pointerId)) return;
-      const d = Math.round((y0 - e.clientY) / (row === 'note' ? 8 : 18));
-      if (d) { moved = true; put(start + d); }
+      const d = Math.round((y0 - e.clientY) / (row === 'note' ? 10 : 18));
+      if (d) { moved = true; put(bump(start, d)); }
     });
     c.addEventListener('pointerup', e => {
       c.releasePointerCapture(e.pointerId);
-      if (!moved) { const r = c.getBoundingClientRect(); put(step()[row] + (e.clientY < r.top + r.height / 2 ? 1 : -1)); }
+      if (!moved) { const r = c.getBoundingClientRect(); put(bump(base(), e.clientY < r.top + r.height / 2 ? 1 : -1)); }
     });
-    c.addEventListener('wheel', e => { e.preventDefault(); put(step()[row] + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+    c.addEventListener('wheel', e => { e.preventDefault(); put(bump(base(), e.deltaY < 0 ? 1 : -1)); }, { passive: false });
   }
 }
 window.addEventListener('pointerup', () => paint = null);
@@ -285,7 +347,9 @@ function drawGrid() {
   for (let i = 0; i < 16; i++) {
     const n = page * 16 + i, s = p.steps[n], out = n >= p.len;
     rows.acc[i].classList.toggle('on', !!s.acc); rows.sld[i].classList.toggle('on', !!s.sld); rows.on[i].classList.toggle('on', !!s.on);
-    rows.note[i].textContent = NOTES[s.note]; rows.oct[i].textContent = ['-1', '0', '+1'][s.oct];
+    const abs = shownAbs(s), oct = Math.min(2, Math.max(0, Math.floor(abs / 12) + 1));
+    rows.note[i].textContent = NOTES[((abs % 12) + 12) % 12]; rows.oct[i].textContent = ['-1', '0', '+1'][oct];
+    rows.note[i].classList.toggle('root', !!s.on && (((abs - rootOf()) % 12) + 12) % 12 === 0);
     rows.note[i].classList.toggle('off', !s.on); rows.oct[i].classList.toggle('off', !s.on);
     ['acc', 'sld', 'note', 'oct', 'on'].forEach(r => rows[r][i].classList.toggle('out', out));
   }
@@ -302,16 +366,15 @@ const setLen = d => { const p = cur(); p.len = Math.min(64, Math.max(1, p.len + 
 $('stMinus').onclick = () => setLen(-1); $('stPlus').onclick = () => setLen(1);
 $('steps').addEventListener('wheel', e => { e.preventDefault(); setLen(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 
-// row random / clear (random notes stay in a minor scale, roots weighted)
+// row random / clear (random notes stay in the chosen scale, minor when it is OFF; the root weighted)
 const rnd = n => Math.floor(Math.random() * n);
-const SCALE = [0, 2, 3, 5, 7, 8, 10];
 function randomRow(row) {
-  const p = cur();
+  const p = cur(), pool = MASKS[scaleOf() || 1].map(x => (x + rootOf()) % 12);
   for (let i = 0; i < p.len; i++) {
     const s = p.steps[i];
     if (row === 'acc') s.acc = Math.random() < (i % 4 === 0 ? .5 : .2) ? 1 : 0;
     if (row === 'sld') s.sld = Math.random() < .22 ? 1 : 0;
-    if (row === 'note') s.note = Math.random() < .45 ? 0 : SCALE[rnd(SCALE.length)];
+    if (row === 'note') s.note = Math.random() < .45 ? rootOf() : pool[rnd(pool.length)];
     if (row === 'oct') s.oct = [0, 1, 1, 1, 1, 2, 2][rnd(7)];
     if (row === 'on') s.on = Math.random() < .78 ? 1 : 0;
   }
@@ -327,8 +390,9 @@ $('copy').onclick = () => { const p = cur(); clip = { steps: p.steps.map(s => ({
 $('paste').onclick = () => { if (!clip) return; const p = cur(); p.steps = clip.steps.map(s => ({ ...s })); p.len = clip.len; commit(); };
 function shift(d) { const p = cur(), part = p.steps.slice(0, p.len); p.steps.splice(0, p.len, ...part.map((_, i) => part[(i - d + p.len) % p.len])); commit(); }
 $('shL').onclick = () => shift(-1); $('shR').onclick = () => shift(1);
+// with a scale on, transpose walks the scale (stays in key); OFF moves by semitones
 function transpose(d) {
-  const p = cur(), all = p.steps.slice(0, p.len).map(s => (s.oct - 1) * 12 + s.note + d);
+  const p = cur(), all = p.steps.slice(0, p.len).map(s => { let v = shownAbs(s); if (scaleOf()) do v += d; while (!inKey(v)); else v += d; return v; });
   if (all.some(v => v < -12 || v > 23)) return; // keep the pattern in shape: stop at the range edge
   p.steps.slice(0, p.len).forEach((s, i) => { s.oct = Math.floor(all[i] / 12) + 1; s.note = ((all[i] % 12) + 12) % 12; });
   commit();
