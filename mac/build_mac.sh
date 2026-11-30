@@ -70,31 +70,8 @@ build Skyz        Skyz       "SKY Z"          FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skatom      Skatom     "SKATOM"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skazilayzer Skazilayzer "SKAZILAYZER"  FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skabotic    Skabotic   "SKABOTIC"       FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build STB33       Stb33      "STB33"          FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 
-# STB33 is Rust + C++ (not JUCE): its own script builds universal VST3, AU and app
-# against the VST3 SDK and Apple's AudioUnitSDK under one sdk root.
-echo "== Building STB33"
-SDK33="$BUILD/sdk33"
-[ -f "$SDK33/vst3/CMakeLists.txt" ] || git clone -q --depth 1 --recursive --branch v3.8.0_build_66 https://github.com/steinbergmedia/vst3sdk.git "$SDK33/vst3"
-[ -d "$SDK33/AudioUnitSDK/include" ] || git clone -q --depth 1 https://github.com/apple/AudioUnitSDK.git "$SDK33/AudioUnitSDK"
-command -v ninja >/dev/null || brew install ninja
-rustup target add aarch64-apple-darwin x86_64-apple-darwin
-export CARGO_TARGET_DIR="$BUILD/t33"
-(cd "$ROOT/STB33" && cargo fetch && python3 scripts/bundle-plugins.py --universal --sdk-root "$SDK33")
-cp -R "$CARGO_TARGET_DIR/plugins/VST3/STB33.vst3" "$STAGE/VST3/SKAZI/"
-cp -R "$CARGO_TARGET_DIR/plugins/AU/STB33.component" "$STAGE/Components/"
-cp -R "$CARGO_TARGET_DIR/plugins/Standalone/DW-303.app" "$STAGE/Applications/SKAZI/STB33.app"
-# STB33 is not a JUCE build, so its app gets the SKAZI icon by hand (JUCE apps get it from ICON_BIG)
-ICS="$BUILD/stb33.iconset"; APP33="$STAGE/Applications/SKAZI/STB33.app/Contents"
-mkdir -p "$ICS" "$APP33/Resources"
-for s in 16 32 128 256 512; do
-    sips -z $s $s "$ROOT/Resources/icons/STB33.png" --out "$ICS/icon_${s}x${s}.png" >/dev/null
-    sips -z $((s*2)) $((s*2)) "$ROOT/Resources/icons/STB33.png" --out "$ICS/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$ICS" -o "$APP33/Resources/STB33.icns"
-/usr/libexec/PlistBuddy -c "Delete :CFBundleIconFile" "$APP33/Info.plist" 2>/dev/null || true
-/usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string STB33" "$APP33/Info.plist"
-unset CARGO_TARGET_DIR
 
 cp "$ROOT/mac/Uninstall SKAZI Bundle.command" "$STAGE/Applications/SKAZI/"
 chmod +x "$STAGE/Applications/SKAZI/Uninstall SKAZI Bundle.command"

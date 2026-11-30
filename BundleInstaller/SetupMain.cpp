@@ -56,7 +56,7 @@ namespace
         if (name == "SKATOM")         return "Kinetic reactor filter + multi-FX, risers";
         if (name == "SKAZILAYZER")    return "Analyser: spectrum notes, meters, loudness";
         if (name == "SKABOTIC")       return "Robot voice: vocoder, talk box, MIDI, sci-fi FX";
-        if (name == "STB33")          return "Acid bass line synth: 303 circuit model + sequencer, PANIC";
+        if (name == "STB33")          return "Acid bass line synth: 64-step grid sequencer, PANIC";
         return "Plugin";
     }
 

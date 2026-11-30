@@ -1,0 +1,195 @@
+// STB33 offline test: drives the processor like a host and checks what comes out.
+//   Stb33Test            run every check (exit code 1 on failure)
+#include "../Source/PluginProcessor.h"
+#include "../Source/Presets.h"
+#include <cstdio>
+
+using namespace stb33;
+
+namespace
+{
+constexpr double SR = 48000;
+constexpr int BLOCK = 480; // 10 ms
+
+struct Head : juce::AudioPlayHead
+{
+    bool playing = false; double ppq = 0, bpm = 120;
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo p; p.setBpm (bpm); p.setIsPlaying (playing);
+        if (playing) p.setPpqPosition (ppq);
+        return p;
+    }
+};
+
+int failures = 0;
+void check (bool ok, const char* what)
+{
+    std::printf ("%s  %s\n", ok ? "ok  " : "FAIL", what);
+    if (! ok) ++failures;
+}
+
+void set (Stb33Processor& p, const char* id, float real)
+{
+    auto* prm = p.apvts.getParameter (id);
+    prm->setValueNotifyingHost (prm->convertTo0to1 (real));
+}
+
+// Renders `seconds`, calling events(block) for MIDI; returns RMS per 100 ms window.
+template <typename Ev>
+std::vector<double> render (Stb33Processor& p, Head& h, double seconds, Ev events, bool* finite = nullptr, float* peakOut = nullptr)
+{
+    std::vector<double> rms;
+    juce::AudioBuffer<float> buf (2, BLOCK);
+    double acc = 0; float peak = 0;
+    const int blocks = (int) (seconds * SR / BLOCK);
+    for (int b = 0; b < blocks; ++b)
+    {
+        juce::MidiBuffer midi;
+        events (b, midi);
+        p.processBlock (buf, midi);
+        if (h.playing) h.ppq += BLOCK / SR * h.bpm / 60.0;
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < BLOCK; ++i)
+            {
+                const float x = buf.getSample (c, i);
+                if (finite && ! std::isfinite (x)) *finite = false;
+                acc += (double) x * x; peak = std::max (peak, std::abs (x));
+            }
+        if (b % 10 == 9) { rms.push_back (std::sqrt (acc / (20.0 * BLOCK))); acc = 0; }
+    }
+    if (peakOut) *peakOut = peak;
+    return rms;
+}
+auto none = [] (int, juce::MidiBuffer&) {};
+
+std::unique_ptr<Stb33Processor> fresh (Head& h)
+{
+    auto p = std::make_unique<Stb33Processor>();
+    p->setPlayHead (&h);
+    p->setRateAndBufferSizeDetails (SR, BLOCK);
+    p->prepareToPlay (SR, BLOCK);
+    return p;
+}
+double maxOf (const std::vector<double>& v, size_t from = 0, size_t to = SIZE_MAX)
+{
+    double m = 0;
+    for (size_t i = from; i < std::min (to, v.size()); ++i) m = std::max (m, v[i]);
+    return m;
+}
+}
+
+int main()
+{
+    juce::ScopedJuceInitialiser_GUI init;
+
+    { // nothing pressed: silence, with the host stopped and with it playing (DAW START off)
+        Head h; auto p = fresh (h);
+        check (maxOf (render (*p, h, 1.0, none)) < 1e-5, "idle, host stopped: silent");
+        set (*p, "dawstart", 0); h.playing = true;
+        check (maxOf (render (*p, h, 1.0, none)) < 1e-5, "host playing, DAW START off: silent");
+    }
+    { // RUN plays the pattern, stopping it goes quiet
+        Head h; auto p = fresh (h);
+        p->run (true);
+        auto a = render (*p, h, 2.0, none);
+        check (maxOf (a) > 0.02, "RUN: pattern plays");
+        check (p->step.load() >= 0, "RUN: playhead moves");
+        p->run (false);
+        auto b = render (*p, h, 2.0, none);
+        check (maxOf (b, 10) < 1e-3, "RUN off: silent within 1 s");
+    }
+    { // DAW play starts the pattern (DAW START on), DAW stop stops it, MIDI still works after
+        Head h; auto p = fresh (h);
+        h.playing = true;
+        check (maxOf (render (*p, h, 1.5, none)) > 0.02, "DAW play starts the pattern");
+        h.playing = false;
+        check (maxOf (render (*p, h, 2.0, none), 10) < 1e-3, "DAW stop stops it");
+        auto m = render (*p, h, 1.5, [] (int b, juce::MidiBuffer& mb) {
+            if (b == 10) mb.addEvent (juce::MidiMessage::noteOn (1, 48, (juce::uint8) 100), 0);
+            if (b == 60) mb.addEvent (juce::MidiMessage::noteOff (1, 48), 0); });
+        check (maxOf (m, 2, 5) > 0.02 && maxOf (m, 12) < 1e-3, "after stop: MIDI note plays and ends");
+    }
+    { // SYNTH mode: notes play, overlapping notes slide, nothing hangs
+        Head h; auto p = fresh (h);
+        set (*p, "mode", ModeSynth);
+        auto m = render (*p, h, 3.0, [] (int b, juce::MidiBuffer& mb) {
+            if (b == 10) mb.addEvent (juce::MidiMessage::noteOn (1, 48, (juce::uint8) 100), 0);
+            if (b == 40) mb.addEvent (juce::MidiMessage::noteOn (1, 55, (juce::uint8) 120), 0);
+            if (b == 60) mb.addEvent (juce::MidiMessage::noteOff (1, 48), 0);
+            if (b == 80) mb.addEvent (juce::MidiMessage::noteOff (1, 55), 0); });
+        check (maxOf (m, 2, 8) > 0.02, "SYNTH: notes play");
+        check (maxOf (m, 10) < 1e-3, "SYNTH: silent after the last note off");
+        p->run (true);
+        check (maxOf (render (*p, h, 1.0, none)) < 1e-3, "SYNTH: RUN does not start the pattern");
+    }
+    { // KEY mode: a held key runs the pattern, releasing it stops
+        Head h; auto p = fresh (h);
+        set (*p, "mode", ModeKey);
+        auto m = render (*p, h, 3.0, [] (int b, juce::MidiBuffer& mb) {
+            if (b == 10) mb.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0);
+            if (b == 150) mb.addEvent (juce::MidiMessage::noteOff (1, 60), 0); });
+        check (maxOf (m, 2, 14) > 0.02, "KEY: held key plays the pattern");
+        check (maxOf (m, 18) < 1e-3, "KEY: release stops it");
+    }
+    { // PANIC stops everything at once, including the reverb tail
+        Head h; auto p = fresh (h);
+        set (*p, "reverb", 1); set (*p, "delay", 1);
+        p->run (true);
+        render (*p, h, 1.0, none);
+        p->panic();
+        auto a = render (*p, h, 0.5, none);
+        check (maxOf (a) < 1e-4, "PANIC: instant silence");
+    }
+    { // every sound on every sequence: finite, audible, no overload; print the level table
+        Head h;
+        double lo = 1e9, hi = 0;
+        bool allFinite = true;
+        for (int s = 0; s < (int) std::size (soundPresets); ++s)
+        {
+            auto p = fresh (h);
+            p->setCurrentProgram (s);
+            set (*p, "pattern", (float) s);
+            p->run (true);
+            bool finite = true; float peak = 0;
+            auto a = render (*p, h, 4.0, none, &finite, &peak);
+            double sum = 0; for (size_t i = 5; i < a.size(); ++i) sum += a[i];
+            const double level = sum / (double) (a.size() - 5);
+            lo = std::min (lo, level); hi = std::max (hi, level);
+            allFinite = allFinite && finite && peak < 2.0f;
+            std::printf ("      %-18s on %-18s rms %.3f peak %.2f\n", soundPresets[s].name, seqPresets[s].name, level, peak);
+        }
+        check (allFinite, "presets: finite, peak < 2");
+        check (lo > 0.01, "presets: none silent");
+        std::printf ("      level spread %.1f dB\n", 20 * std::log10 (hi / lo));
+    }
+    { // RANDOM: 60 sounds, always audible and finite
+        Head h; bool ok = true; double quiet = 1;
+        for (int i = 0; i < 60; ++i)
+        {
+            auto p = fresh (h);
+            p->randomSound(); p->run (true);
+            bool finite = true; float peak = 0;
+            auto a = render (*p, h, 2.0, none, &finite, &peak);
+            ok = ok && finite && peak < 2.0f;
+            quiet = std::min (quiet, maxOf (a));
+        }
+        check (ok, "RANDOM: finite, peak < 2");
+        check (quiet > 0.01, "RANDOM: never silent");
+    }
+    { // state round trip keeps patterns, lengths and params
+        Head h; auto p = fresh (h);
+        juce::Array<juce::var> steps; for (int i = 0; i < NumSteps; ++i) steps.add (Step { i % 12, i % 3, i % 2 == 0, i % 5 == 0, i % 4 != 3 }.pack());
+        p->setPattern (31, steps, 37);
+        set (*p, "cutoff", 0.123f);
+        juce::MemoryBlock mb; p->getStateInformation (mb);
+        auto q = fresh (h); q->setStateInformation (mb.getData(), (int) mb.getSize());
+        bool same = q->bank.len (31) == 37;
+        for (int i = 0; i < NumSteps; ++i) same = same && q->bank.get (31, i).pack() == (int) steps[i];
+        check (same, "state: pattern + length restored");
+        check (std::abs (q->apvts.getRawParameterValue ("cutoff")->load() - 0.123f) < 1e-4, "state: params restored");
+    }
+
+    std::printf ("\n%s (%d failures)\n", failures == 0 ? "ALL PASSED" : "FAILED", failures);
+    return failures == 0 ? 0 : 1;
+}

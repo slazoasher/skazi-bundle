@@ -1,0 +1,366 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>STB33</title>
+<style>
+:root{--bg:#1a0303;--panel:#2a0606;--line:#5c1414;--red:#e3120b;--yel:#ffd21a;--yel2:#ffe866;--txt:#f6e9e2;--dim:#b88a80}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:"Segoe UI",Arial,sans-serif;color:var(--txt)}
+#app{position:absolute;left:0;top:0;width:1200px;height:760px;transform-origin:0 0;background:radial-gradient(1200px 500px at 50% -10%,#4a0b0b 0,var(--bg) 60%)}
+.panel{position:absolute;background:linear-gradient(#3a0a0a,#250505);border:1px solid var(--line);border-radius:10px;box-shadow:inset 0 1px 0 #6e1d1d,0 6px 18px #0008}
+.panel h3{position:absolute;left:12px;top:7px;font-size:11px;letter-spacing:.2em;color:var(--yel);font-weight:800}
+.row{position:absolute;display:flex;gap:4px;align-items:flex-start}
+.knob{width:62px;display:flex;flex-direction:column;align-items:center;cursor:ns-resize}
+.knob svg{width:50px;height:50px}
+.knob .lbl{font-size:10px;font-weight:700;letter-spacing:.06em;margin-top:2px;text-align:center;white-space:nowrap}
+.knob .val{font-size:9px;color:var(--dim);height:11px;white-space:nowrap}
+.knob.big svg{width:58px;height:58px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;color:#2a0606;background:linear-gradient(#f1e6e2,#bdaaa4);border:1px solid #000;box-shadow:0 2px 0 #000a}
+.btn:active{transform:translateY(1px)}
+.btn.on{background:linear-gradient(var(--yel2),var(--yel));color:#2a0606;box-shadow:0 0 10px #ffd21a88,0 2px 0 #000a}
+.btn.red{background:linear-gradient(#ff5148,#b40c06);color:#fff}
+.btn.dark{background:linear-gradient(#4a1010,#2b0707);color:var(--txt)}
+.btn.dark.on{background:linear-gradient(var(--yel2),var(--yel));color:#2a0606}
+#logo{position:absolute;left:16px;top:12px;height:44px}
+#title{position:absolute;left:150px;top:4px;width:200px;height:64px}
+#sound{position:absolute;left:370px;top:14px;width:340px;height:42px;display:flex;align-items:center;gap:6px}
+#soundName{flex:1;height:34px;border-radius:6px;background:#0c0101;border:1px solid #000;box-shadow:inset 0 0 12px #000;display:flex;align-items:center;justify-content:center;font:700 14px Consolas,monospace;color:var(--yel);letter-spacing:.05em;cursor:pointer}
+#bpmBox{position:absolute;left:724px;top:6px;display:flex;align-items:flex-end;gap:6px}
+#bpm{width:78px;height:34px;border-radius:6px;background:#0c0101;border:1px solid #000;box-shadow:inset 0 0 12px #000;font:700 22px Consolas,monospace;color:var(--yel);display:flex;align-items:center;justify-content:center;cursor:ns-resize}
+#bpmBox small{font-size:9px;color:var(--dim);letter-spacing:.15em;display:block;margin-bottom:2px}
+#run{position:absolute;left:930px;top:12px;width:92px;height:40px;font-size:15px}
+#panic{position:absolute;left:1032px;top:12px;width:76px;height:40px;font-size:12px}
+#volume{position:absolute;left:1124px;top:2px}
+#volume .knob .val{display:none}
+#grid{left:12px;top:398px;width:1176px;height:302px}
+.gl{position:absolute;left:10px;width:70px;height:26px;display:flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--yel)}
+.cells{position:absolute;left:84px;display:grid;grid-template-columns:repeat(16,1fr);gap:5px;width:980px}
+.cell{height:26px;border-radius:5px;border:1px solid #000;cursor:pointer;display:flex;align-items:center;justify-content:center;font:700 12px Consolas,monospace}
+.cell.tg{background:#4a1111;box-shadow:inset 0 1px 0 #ffffff14}
+.cell.tg.acc.on{background:linear-gradient(#ff5148,#c40d06);box-shadow:0 0 8px #ff3b2f99}
+.cell.tg.sld.on{background:linear-gradient(#7fd3ff,#1f8fd6);box-shadow:0 0 8px #38b6ff99}
+.cell.tg.gate{height:40px}
+.cell.tg.gate.on{background:linear-gradient(var(--yel2),#f0a500);box-shadow:0 0 8px #ffd21a77}
+.cell.txt{background:#f3ebe7;color:#2a0606;cursor:ns-resize}
+.cell.txt.off{opacity:.45}
+.cell.out{opacity:.25}
+.cell.beat{outline:1px solid #ffd21a44}
+.lamp{height:8px;border-radius:4px;background:#2b0808}
+.lamp.on{background:var(--yel);box-shadow:0 0 10px var(--yel)}
+.side{position:absolute;left:1076px;display:flex;gap:5px}
+.side .btn{height:22px;padding:0 6px;font-size:9px}
+#pages{position:absolute;left:84px;top:8px;display:flex;gap:6px}
+#pages .btn{height:22px;font-size:10px}
+#seqName{position:absolute;left:600px;top:11px;width:460px;text-align:right;font:700 13px Consolas,monospace;color:var(--yel)}
+#bar{position:absolute;left:12px;top:708px;width:1176px;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px}
+#bar .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+#bar span.t{font-size:10px;color:var(--dim);letter-spacing:.1em;font-weight:700}
+#bank{display:grid;grid-template-columns:repeat(8,32px);gap:5px}
+#bank .btn,#letters .btn{width:32px;padding:0;height:26px}
+#letters{display:flex;gap:5px;margin-bottom:6px}
+.seg{display:flex;gap:4px}
+.seg .btn{height:24px;padding:0 8px;font-size:10px}
+.mini{font-size:10px;color:var(--dim);letter-spacing:.12em;font-weight:700;margin:0 0 4px}
+#steps{width:44px;height:24px;border-radius:5px;background:#0c0101;border:1px solid #000;color:var(--yel);font:700 14px Consolas,monospace;display:flex;align-items:center;justify-content:center;cursor:ns-resize}
+#status{position:absolute;right:16px;bottom:2px;font-size:9px;color:#7a4a44;letter-spacing:.1em}
+#help{position:absolute;left:84px;top:256px;font-size:10px;color:var(--dim);letter-spacing:.04em}
+</style></head>
+<body><div id="app">
+  <img id="logo" src="skazi_logo.png" alt="SKAZI">
+  <svg id="title" viewBox="0 0 200 64" aria-label="STB33">
+    <polygon points="118,0 70,30 98,32 64,64 136,24 106,22 140,0" fill="#ffd21a" stroke="#1a0303" stroke-width="3" stroke-linejoin="round"/>
+    <text x="100" y="45" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="40" fill="#fff" stroke="#1a0303" stroke-width="5" paint-order="stroke" letter-spacing="2">STB33</text>
+  </svg>
+  <div id="sound"><div class="btn dark" id="sPrev" title="Previous sound">&#9664;</div><div id="soundName" title="Sound preset: click for the next one">CLASSIC SQUELCH</div><div class="btn dark" id="sNext" title="Next sound">&#9654;</div><div class="btn" id="sRand">RANDOM</div></div>
+  <div id="bpmBox"><div><small>TEMPO</small><div id="bpm">130</div></div><div class="btn dark" id="sync" title="Follow the DAW tempo">DAW</div></div>
+  <div class="btn dark" id="run">&#9654; RUN</div>
+  <div class="btn red" id="panic" title="Stop every note, the pattern and all FX tails">PANIC</div>
+  <div id="volume"></div>
+
+  <div class="panel" style="left:12px;top:70px;width:470px;height:150px"><h3>VOICE</h3><div class="row" id="voice" style="left:12px;top:32px"></div></div>
+  <div class="panel" style="left:490px;top:70px;width:282px;height:150px"><h3>AMP ENVELOPE</h3><div class="row" id="amp" style="left:12px;top:32px"></div></div>
+  <div class="panel" style="left:780px;top:70px;width:150px;height:150px"><h3>GLIDE</h3><div class="row" id="glide" style="left:10px;top:32px"></div></div>
+  <div class="panel" style="left:938px;top:70px;width:250px;height:150px"><h3>STB33 · BY ASHER SWISSA</h3>
+    <div style="position:absolute;left:14px;top:32px;right:14px;font-size:11px;line-height:1.55;color:var(--dim)">Acid bass line synth.<br><b style="color:var(--yel)">PATTERN</b>: RUN (or DAW play) plays the grid in time.<br><b style="color:var(--yel)">KEY</b>: hold a MIDI note to play it transposed.<br><b style="color:var(--yel)">SYNTH</b>: play it from MIDI.</div></div>
+
+  <div class="panel" style="left:12px;top:228px;width:340px;height:162px"><h3>FX</h3><div class="row" id="fx" style="left:12px;top:36px"></div></div>
+  <div class="panel" style="left:360px;top:228px;width:330px;height:162px"><h3>PATTERNS</h3>
+    <div style="position:absolute;left:16px;top:34px"><div id="letters"></div><div id="bank"></div></div>
+    <div style="position:absolute;left:16px;top:118px;font-size:10px;color:var(--dim)">A1–D6: 30 ready sequences · D7, D8: empty</div></div>
+  <div class="panel" style="left:698px;top:228px;width:490px;height:162px"><h3>SEQUENCER</h3>
+    <div style="position:absolute;left:14px;top:32px">
+      <div class="mini">MODE</div><div class="seg" id="mode"></div>
+      <div style="display:flex;gap:22px;margin-top:12px">
+        <div><div class="mini">STEPS</div><div style="display:flex;gap:6px;align-items:center"><div class="btn dark" id="stMinus">&minus;</div><div id="steps">16</div><div class="btn dark" id="stPlus">+</div></div></div>
+        <div><div class="mini">DAW PLAY STARTS</div><div class="btn dark" id="dawstart">ON</div></div>
+      </div>
+    </div>
+    <div class="row" id="seqKnobs" style="left:300px;top:36px"></div></div>
+
+  <div class="panel" id="grid">
+    <div id="pages"></div><div id="seqName"></div>
+    <div class="gl" style="top:34px">STEP</div><div class="cells" id="r_lamp" style="top:43px"></div>
+    <div class="gl" style="top:60px">ACCENT</div><div class="cells" id="r_acc" style="top:60px"></div>
+    <div class="gl" style="top:94px">SLIDE</div><div class="cells" id="r_sld" style="top:94px"></div>
+    <div class="gl" style="top:128px">NOTE</div><div class="cells" id="r_note" style="top:128px"></div>
+    <div class="gl" style="top:162px">OCTAVE</div><div class="cells" id="r_oct" style="top:162px"></div>
+    <div class="gl" style="top:203px">ON / OFF</div><div class="cells" id="r_on" style="top:196px"></div>
+    <div class="side" style="top:62px"><div class="btn dark" data-rr="acc">RND</div><div class="btn dark" data-rc="acc">CLR</div></div>
+    <div class="side" style="top:96px"><div class="btn dark" data-rr="sld">RND</div><div class="btn dark" data-rc="sld">CLR</div></div>
+    <div class="side" style="top:130px"><div class="btn dark" data-rr="note">RND</div><div class="btn dark" data-rc="note">CLR</div></div>
+    <div class="side" style="top:164px"><div class="btn dark" data-rr="oct">RND</div><div class="btn dark" data-rc="oct">CLR</div></div>
+    <div class="side" style="top:205px"><div class="btn dark" data-rr="on">RND</div><div class="btn dark" data-rc="on">CLR</div></div>
+    <div id="help">Click to switch · drag across to paint · NOTE / OCTAVE: click top half = up, bottom half = down, or drag / mouse wheel</div>
+  </div>
+
+  <div class="panel" id="bar">
+    <div class="btn dark" id="copy">COPY</div><div class="btn dark" id="paste">PASTE</div><div class="sep"></div>
+    <span class="t">STEP SHIFT</span><div class="btn dark" id="shL">&#9664;</div><div class="btn dark" id="shR">&#9654;</div><div class="sep"></div>
+    <span class="t">TRANSPOSE</span><div class="btn dark" id="trD">&minus;</div><div class="btn dark" id="trU">+</div><div class="sep"></div>
+    <div class="btn" id="pRand">RANDOM PATTERN</div><div class="btn dark" id="pClear">CLEAR</div>
+  </div>
+  <div id="status"></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="kg" cx=".35" cy=".3"><stop offset="0" stop-color="#7a2020"/><stop offset="1" stop-color="#2a0606"/></radialGradient></defs></svg>
+<script>
+'use strict';
+const host = window.__JUCE__ ? window.__JUCE__.backend : null;
+const $ = id => document.getElementById(id);
+const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const LETTERS = ['A','B','C','D'];
+
+// ---- params: normalised 0..1, the same as the host sees them ----
+const DEF = { volume:.75,tune:.5,wave:0,cutoff:.38,reso:.75,envmod:.6,decay:.45,accent:.65,attack:0,ampdecay:.5,sustain:1,release:0,glide:.35,pglide:0,
+  drive:0,ott:0,delay:0,reverb:0,width:0,mode:0,swing:0,gate:.55,pattern:0,bpm:.45,sync:1,dawstart:1 };
+const P = { ...DEF };
+let dirty = {}, flush = null;
+function setP(id, x) {
+  P[id] = Math.min(1, Math.max(0, x)); redraw(id);
+  if (!host) return;
+  dirty[id] = P[id];
+  if (!flush) flush = setTimeout(() => { host.emitEvent('set', dirty); dirty = {}; flush = null; }, 15);
+}
+function gesture(id, on) {
+  if (!host) return;
+  if (flush) { clearTimeout(flush); host.emitEvent('set', dirty); dirty = {}; flush = null; }
+  host.emitEvent('gesture', { id, on });
+}
+const send = (t, o) => { if (host) host.emitEvent(t, o || {}); };
+const slotOf = () => Math.round(P.pattern * 31);
+
+// ---- knobs ----
+const knobs = {};
+const pct = x => Math.round(x * 100) + '%';
+const secs = (x, lo, hi) => { const s = lo * Math.pow(hi / lo, x); return s < 1 ? Math.round(s * 1000) + ' ms' : s.toFixed(2) + ' s'; };
+const SHOW = {
+  tune: x => { const s = Math.round((x - .5) * 24); return (s > 0 ? '+' : '') + s + ' st'; },
+  wave: x => x < .05 ? 'SAW' : x > .95 ? 'SQUARE' : pct(x),
+  cutoff: x => { const h = 40 * Math.pow(200, x); return h < 1000 ? Math.round(h) + ' Hz' : (h / 1000).toFixed(1) + ' kHz'; },
+  decay: x => secs(x, .05, 2.5), attack: x => x < .005 ? 'SNAP' : secs(x, .001, 2), ampdecay: x => secs(x, .05, 5),
+  release: x => x < .005 ? 'SHORT' : secs(x, .005, 5), glide: x => secs(x, .01, .5),
+  pglide: x => { const s = Math.round(x * 12); return s ? '-' + s + ' st' : 'OFF'; },
+  swing: x => Math.round(50 + x * 25) + '%',
+};
+function arcPath(a0, a1) {
+  const p = a => [25 + 20 * Math.sin(a), 25 - 20 * Math.cos(a)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A20 20 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function knob(parent, id, label, big) {
+  const el = document.createElement('div'); el.className = 'knob' + (big ? ' big' : '');
+  el.innerHTML = `<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="22" fill="#120202" stroke="#000" stroke-width="1.5"/>
+    <path d="${arcPath(-2.36, 2.36)}" fill="none" stroke="#4a1010" stroke-width="4" stroke-linecap="round"/><path class="arc" fill="none" stroke="#ffd21a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="25" cy="25" r="14" fill="url(#kg)" stroke="#000"/><line class="ptr" x1="25" y1="25" x2="25" y2="14" stroke="#ffd21a" stroke-width="3" stroke-linecap="round"/></svg>
+    <div class="lbl">${label}</div><div class="val"></div>`;
+  $(parent).appendChild(el); knobs[id] = el;
+  let y0 = 0, v0 = 0;
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = P[id]; gesture(id, true); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) setP(id, v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 160)); });
+  el.addEventListener('pointerup', e => { el.releasePointerCapture(e.pointerId); gesture(id, false); });
+  el.addEventListener('dblclick', () => { gesture(id, true); setP(id, DEF[id]); gesture(id, false); });
+  el.addEventListener('wheel', e => { e.preventDefault(); setP(id, P[id] - Math.sign(e.deltaY) * .02); }, { passive: false });
+}
+function redraw(id) {
+  const k = knobs[id];
+  if (k) {
+    const a0 = -2.36, a = a0 + 4.72 * P[id];
+    k.querySelector('.arc').setAttribute('d', P[id] > .003 ? arcPath(a0, a) : '');
+    const ptr = k.querySelector('.ptr'); ptr.setAttribute('x2', (25 + 11 * Math.sin(a)).toFixed(2)); ptr.setAttribute('y2', (25 - 11 * Math.cos(a)).toFixed(2));
+    k.querySelector('.val').textContent = (SHOW[id] || pct)(P[id]);
+  }
+  if (id === 'mode') document.querySelectorAll('#mode .btn').forEach((b, i) => b.classList.toggle('on', i === Math.round(P.mode * 2)));
+  if (id === 'pattern') drawGrid();
+  if (id === 'bpm' || id === 'sync') showTempo();
+  if (id === 'sync') $('sync').classList.toggle('on', P.sync > .5);
+  if (id === 'dawstart') { $('dawstart').classList.toggle('on', P.dawstart > .5); $('dawstart').textContent = P.dawstart > .5 ? 'ON' : 'OFF'; }
+}
+
+[['wave','WAVE'],['tune','TUNE'],['cutoff','CUTOFF'],['reso','RESO'],['envmod','ENV MOD'],['decay','DECAY'],['accent','ACCENT']].forEach(([i, l]) => knob('voice', i, l));
+[['attack','ATTACK'],['ampdecay','DECAY'],['sustain','SUSTAIN'],['release','RELEASE']].forEach(([i, l]) => knob('amp', i, l));
+[['glide','GLIDE'],['pglide','PITCH']].forEach(([i, l]) => knob('glide', i, l));
+[['drive','DRIVE'],['ott','OTT'],['delay','DELAY'],['reverb','REVERB'],['width','WIDTH']].forEach(([i, l]) => knob('fx', i, l));
+[['swing','SWING'],['gate','GATE']].forEach(([i, l]) => knob('seqKnobs', i, l, true));
+knob('volume', 'volume', 'VOLUME');
+
+// ---- mode, tempo, transport ----
+['PATTERN','KEY','SYNTH'].forEach((n, i) => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = n; b.onclick = () => setP('mode', i / 2); $('mode').appendChild(b); });
+$('sync').onclick = () => setP('sync', P.sync > .5 ? 0 : 1);
+$('dawstart').onclick = () => setP('dawstart', P.dawstart > .5 ? 0 : 1);
+let tele = { step: -1, running: false, bpm: 130, hostTempo: false };
+function showTempo() {
+  const own = Math.round(40 + P.bpm * 200);
+  $('bpm').textContent = tele.hostTempo ? Math.round(tele.bpm) : own;
+  $('bpm').style.color = tele.hostTempo ? 'var(--yel)' : '#ff8a3a';
+  $('bpm').title = tele.hostTempo ? 'Tempo from your DAW' : 'Own tempo: drag up or down';
+}
+{ const el = $('bpm'); let y0 = 0, v0 = 0;
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = P.bpm; gesture('bpm', true); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) setP('bpm', Math.round((v0 + (y0 - e.clientY) / 400) * 200) / 200); });
+  el.addEventListener('pointerup', e => { el.releasePointerCapture(e.pointerId); gesture('bpm', false); }); }
+let localRun = false;
+function showRun(on) { $('run').classList.toggle('on', on); $('run').innerHTML = on ? '&#9632; STOP' : '&#9654; RUN'; }
+$('run').onclick = () => { const on = !(host ? tele.running : localRun); localRun = on; send('run', { on }); showRun(on); };
+$('panic').onclick = () => { send('panic'); localRun = false; showRun(false); };
+
+// ---- sound presets ----
+let sounds = [], soundIdx = 0;
+const showSound = name => $('soundName').textContent = (name || 'RANDOM').toUpperCase();
+function pickSound(d) { if (!sounds.length) return; soundIdx = ((soundIdx < 0 ? 0 : soundIdx) + d + sounds.length) % sounds.length; send('sound', { index: soundIdx }); showSound(sounds[soundIdx]); }
+$('sPrev').onclick = () => pickSound(-1); $('sNext').onclick = () => pickSound(1); $('soundName').onclick = () => pickSound(1);
+$('sRand').onclick = () => { send('random'); showSound('RANDOM'); soundIdx = -1; };
+
+// ---- patterns: step = note | oct << 4 | acc << 6 | sld << 7 | on << 8 ----
+const unpack = v => ({ note: v & 15, oct: (v >> 4) & 3, acc: (v >> 6) & 1, sld: (v >> 7) & 1, on: (v >> 8) & 1 });
+const pack = s => (s.note % 12) | (Math.min(2, Math.max(0, s.oct)) << 4) | (s.acc << 6) | (s.sld << 7) | (s.on << 8);
+const emptyStep = () => ({ note: 0, oct: 1, acc: 0, sld: 0, on: 0 });
+const pats = Array.from({ length: 32 }, () => ({ steps: Array.from({ length: 64 }, emptyStep), len: 16, name: 'EMPTY' }));
+let page = 0, clip = null;
+const cur = () => pats[slotOf()];
+function commit() { const p = cur(); send('pattern', { slot: slotOf(), steps: p.steps.map(pack), len: p.len }); drawGrid(); }
+function loadPatterns(list) {
+  list.forEach((o, i) => { if (pats[i]) { pats[i].steps = o.steps.map(unpack); pats[i].len = o.len; pats[i].name = o.name || 'EMPTY'; } });
+  drawGrid();
+}
+LETTERS.forEach((L, li) => { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = L; b.onclick = () => setP('pattern', (li * 8 + slotOf() % 8) / 31); $('letters').appendChild(b); });
+for (let n = 0; n < 8; n++) { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = n + 1; b.onclick = () => setP('pattern', (Math.floor(slotOf() / 8) * 8 + n) / 31); $('bank').appendChild(b); }
+for (let i = 0; i < 4; i++) { const b = document.createElement('div'); b.className = 'btn dark'; b.textContent = `${i * 16 + 1}-${i * 16 + 16}`; b.onclick = () => { page = i; drawGrid(); }; $('pages').appendChild(b); }
+
+// grid cells: 16 per row, showing the current page
+const rows = { lamp: [], acc: [], sld: [], note: [], oct: [], on: [] };
+let paint = null;
+function cellFor(row, i) {
+  const c = document.createElement('div');
+  c.className = row === 'lamp' ? 'lamp' : row === 'note' || row === 'oct' ? 'cell txt' : 'cell tg ' + (row === 'on' ? 'gate' : row);
+  if (row !== 'lamp' && i % 4 === 0) c.classList.add('beat');
+  $('r_' + row).appendChild(c); rows[row].push(c);
+  const step = () => cur().steps[page * 16 + i];
+  if (row === 'acc' || row === 'sld' || row === 'on') {
+    const apply = v => { const s = step(); s[row] = v; if (row !== 'on' && v) s.on = 1; commit(); };
+    c.addEventListener('pointerdown', () => { paint = { row, v: step()[row] ? 0 : 1 }; apply(paint.v); });
+    c.addEventListener('pointerenter', () => { if (paint && paint.row === row && step()[row] !== paint.v) apply(paint.v); });
+  }
+  if (row === 'note' || row === 'oct') {
+    const max = row === 'note' ? 11 : 2;
+    const put = v => { const s = step(); v = Math.min(max, Math.max(0, v)); if (v !== s[row] || !s.on) { s[row] = v; s.on = 1; commit(); } };
+    let y0 = 0, start = 0, moved = false;
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); y0 = e.clientY; start = step()[row]; moved = false; });
+    c.addEventListener('pointermove', e => {
+      if (!c.hasPointerCapture(e.pointerId)) return;
+      const d = Math.round((y0 - e.clientY) / (row === 'note' ? 8 : 18));
+      if (d) { moved = true; put(start + d); }
+    });
+    c.addEventListener('pointerup', e => {
+      c.releasePointerCapture(e.pointerId);
+      if (!moved) { const r = c.getBoundingClientRect(); put(step()[row] + (e.clientY < r.top + r.height / 2 ? 1 : -1)); }
+    });
+    c.addEventListener('wheel', e => { e.preventDefault(); put(step()[row] + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+  }
+}
+window.addEventListener('pointerup', () => paint = null);
+Object.keys(rows).forEach(r => { for (let i = 0; i < 16; i++) cellFor(r, i); });
+
+function drawGrid() {
+  const p = cur();
+  const maxPage = Math.floor((p.len - 1) / 16);
+  if (page > maxPage) page = maxPage;
+  [...$('pages').children].forEach((b, i) => { b.classList.toggle('on', i === page); b.style.opacity = i <= maxPage ? 1 : .35; });
+  for (let i = 0; i < 16; i++) {
+    const n = page * 16 + i, s = p.steps[n], out = n >= p.len;
+    rows.acc[i].classList.toggle('on', !!s.acc); rows.sld[i].classList.toggle('on', !!s.sld); rows.on[i].classList.toggle('on', !!s.on);
+    rows.note[i].textContent = NOTES[s.note]; rows.oct[i].textContent = ['-1', '0', '+1'][s.oct];
+    rows.note[i].classList.toggle('off', !s.on); rows.oct[i].classList.toggle('off', !s.on);
+    ['acc', 'sld', 'note', 'oct', 'on'].forEach(r => rows[r][i].classList.toggle('out', out));
+  }
+  $('steps').textContent = p.len;
+  const slot = slotOf();
+  $('seqName').textContent = LETTERS[Math.floor(slot / 8)] + (slot % 8 + 1) + ' · ' + p.name.toUpperCase();
+  [...$('letters').children].forEach((b, i) => b.classList.toggle('on', i === Math.floor(slot / 8)));
+  [...$('bank').children].forEach((b, i) => b.classList.toggle('on', i === slot % 8));
+}
+function drawLamps() { for (let i = 0; i < 16; i++) rows.lamp[i].classList.toggle('on', tele.step === page * 16 + i); }
+
+// steps length
+const setLen = d => { const p = cur(); p.len = Math.min(64, Math.max(1, p.len + d)); commit(); };
+$('stMinus').onclick = () => setLen(-1); $('stPlus').onclick = () => setLen(1);
+$('steps').addEventListener('wheel', e => { e.preventDefault(); setLen(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+
+// row random / clear (random notes stay in a minor scale, roots weighted)
+const rnd = n => Math.floor(Math.random() * n);
+const SCALE = [0, 2, 3, 5, 7, 8, 10];
+function randomRow(row) {
+  const p = cur();
+  for (let i = 0; i < p.len; i++) {
+    const s = p.steps[i];
+    if (row === 'acc') s.acc = Math.random() < (i % 4 === 0 ? .5 : .2) ? 1 : 0;
+    if (row === 'sld') s.sld = Math.random() < .22 ? 1 : 0;
+    if (row === 'note') s.note = Math.random() < .45 ? 0 : SCALE[rnd(SCALE.length)];
+    if (row === 'oct') s.oct = [0, 1, 1, 1, 1, 2, 2][rnd(7)];
+    if (row === 'on') s.on = Math.random() < .78 ? 1 : 0;
+  }
+}
+function clearRow(row) { for (const s of cur().steps) { if (row === 'note') s.note = 0; else if (row === 'oct') s.oct = 1; else s[row] = 0; } }
+document.querySelectorAll('[data-rr]').forEach(b => b.onclick = () => { randomRow(b.dataset.rr); commit(); });
+document.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { clearRow(b.dataset.rc); commit(); });
+$('pRand').onclick = () => { ['note', 'oct', 'acc', 'sld', 'on'].forEach(randomRow); commit(); };
+$('pClear').onclick = () => { cur().steps.forEach(s => Object.assign(s, emptyStep())); commit(); };
+
+// copy / paste, step shift, transpose
+$('copy').onclick = () => { const p = cur(); clip = { steps: p.steps.map(s => ({ ...s })), len: p.len }; $('paste').classList.add('on'); };
+$('paste').onclick = () => { if (!clip) return; const p = cur(); p.steps = clip.steps.map(s => ({ ...s })); p.len = clip.len; commit(); };
+function shift(d) { const p = cur(), part = p.steps.slice(0, p.len); p.steps.splice(0, p.len, ...part.map((_, i) => part[(i - d + p.len) % p.len])); commit(); }
+$('shL').onclick = () => shift(-1); $('shR').onclick = () => shift(1);
+function transpose(d) {
+  const p = cur(), all = p.steps.slice(0, p.len).map(s => (s.oct - 1) * 12 + s.note + d);
+  if (all.some(v => v < -12 || v > 23)) return; // keep the pattern in shape: stop at the range edge
+  p.steps.slice(0, p.len).forEach((s, i) => { s.oct = Math.floor(all[i] / 12) + 1; s.note = ((all[i] % 12) + 12) % 12; });
+  commit();
+}
+$('trD').onclick = () => transpose(-1); $('trU').onclick = () => transpose(1);
+
+// ---- host link ----
+Object.keys(P).forEach(redraw);
+if (host) {
+  host.addEventListener('init', o => {
+    Object.entries(o.params || {}).forEach(([id, x]) => { P[id] = x; redraw(id); });
+    loadPatterns(o.patterns || []);
+    sounds = o.sounds || []; soundIdx = o.sound; showSound(o.soundName);
+  });
+  host.addEventListener('params', o => Object.entries(o).forEach(([id, x]) => { P[id] = x; redraw(id); }));
+  host.addEventListener('patterns', o => loadPatterns(o.list || []));
+  host.addEventListener('sound', o => { soundIdx = o.index; showSound(o.name); });
+  host.addEventListener('telemetry', o => {
+    if (o.running !== tele.running) showRun(o.running);
+    tele = o; showTempo(); drawLamps();
+  });
+  host.emitEvent('ready', {});
+} else {
+  // preview without a host: one demo pattern and a fake playhead
+  [357, 291, 16, 272, 338, 400, 272, 408, 352, 16, 280, 256, 464, 336, 322, 272].forEach((v, i) => Object.assign(pats[0].steps[i], unpack(v)));
+  pats[0].name = 'Acid Tracks'; sounds = ['Classic Squelch']; showSound(sounds[0]);
+  $('status').textContent = 'PREVIEW (NO HOST)';
+  setInterval(() => { tele.step = localRun ? (tele.step + 1) % cur().len : -1; if (tele.step >= 0) page = Math.floor(tele.step / 16) <= Math.floor((cur().len - 1) / 16) ? page : 0; drawLamps(); }, 115);
+}
+drawGrid(); showRun(false);
+
+// ---- scale the 1200 x 760 panel to the window ----
+function fit() { const s = Math.min(innerWidth / 1200, innerHeight / 760); $('app').style.transform = `scale(${s})`; }
+addEventListener('resize', fit); fit();
+</script></body></html>
