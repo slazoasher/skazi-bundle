@@ -6,7 +6,7 @@
 //   2 = Chrome (brushed aluminium with cyan / magenta / UV-purple neon and bloom).
 //   3 = Robot (gunmetal mech HUD: chamfered plates, LED rings, cyan + signal orange).
 //   4 = Hyper (black + graphite hardware, red LCD displays, red LED buttons, red cheeks).
-//   5 = Bully (the BULLY look: purple-black glass, rainbow frames, silver knobs with neon rings; default).
+//   5 = Bully (the BULLY look: graphite panels, one red accent, silver knobs with red rings; default).
 namespace Acid
 {
     enum Skin { Neon = 0, Vintage = 1, Chrome = 2, Robot = 3, Hyper = 4, Bully = 5 };
@@ -38,11 +38,12 @@ namespace Acid
         }
         else if (s == Bully)
         {
-            bg = juce::Colour (0xff07040f);  panel = juce::Colour (0xff0e0820); panel2 = juce::Colour (0xff150c2c);
-            line = juce::Colour (0xff3a2c66); text = juce::Colour (0xffeee9ff);  dim = juce::Colour (0xff9b90c4);
-            green = juce::Colour (0xff39ff7a); cyan = juce::Colour (0xff00e5ff); orange = juce::Colour (0xffff8a1f);
-            magenta = juce::Colour (0xffff00c8); violet = juce::Colour (0xff9a5bff); yellow = juce::Colour (0xffffe600);
-            screen = juce::Colour (0xff05030c); screenDim = juce::Colour (0xff9b90c4);
+            // graphite + SKAZI red: the same studio look as BULLY and SUBICH, red accent
+            bg = juce::Colour (0xff141416);  panel = juce::Colour (0xff1c1c1f); panel2 = juce::Colour (0xff222226);
+            line = juce::Colour (0xff2a2a2e); text = juce::Colour (0xffececec);  dim = juce::Colour (0xff8a8a90);
+            green = juce::Colour (0xffe0322a); cyan = juce::Colour (0xffd8d8dc); orange = juce::Colour (0xffb8261f);
+            magenta = juce::Colour (0xffe0322a); violet = juce::Colour (0xff9a9aa2); yellow = juce::Colour (0xfff05a4e);
+            screen = juce::Colour (0xff0c0c0e); screenDim = juce::Colour (0xff8a8a90);
         }
         else if (s == Hyper)
         {
@@ -70,14 +71,10 @@ namespace Acid
         }
     }
 
-    // The BULLY rainbow: pink, yellow, green, cyan, violet
+    // BULLY-skin frame colour: one flat graphite rim (kept as a gradient so the call sites stay)
     inline juce::ColourGradient rainbow (float x0, float y0, float x1, float y1)
     {
-        juce::ColourGradient g (juce::Colour (0xffff00c8), x0, y0, juce::Colour (0xff7a2bff), x1, y1, false);
-        g.addColour (0.25, juce::Colour (0xffffe600));
-        g.addColour (0.5, juce::Colour (0xff39ff7a));
-        g.addColour (0.75, juce::Colour (0xff00e5ff));
-        return g;
+        return juce::ColourGradient (juce::Colour (0xff2e2e33), x0, y0, juce::Colour (0xff2e2e33), x1, y1, false);
     }
 
     // Vintage uses one amber lamp colour everywhere for a consistent hardware look
@@ -315,7 +312,7 @@ public:
         auto r = juce::Rectangle<float> (0.f, 0.f, (float) w, (float) h).reduced (1.f);
         if (Acid::skin == Acid::Bully)
         {
-            g.setColour (juce::Colour (0xff120a26));
+            g.setColour (juce::Colour (0xff0f0f11));
             g.fillRoundedRectangle (r, 4.f);
             g.setColour (box.isMouseOver (true) ? Acid::magenta : Acid::line);
             g.drawRoundedRectangle (r, 4.f, 1.f);
@@ -499,7 +496,7 @@ public:
         }
         if (Acid::skin == Acid::Bully)
         {
-            // BULLY buttons: lit = solid neon, off = dark glass with a neon edge on hover
+            // BULLY buttons: lit = solid accent, off = graphite with an accent edge on hover
             if (on)
             {
                 g.setColour (accent.withAlpha (0.3f));
@@ -509,7 +506,7 @@ public:
             }
             else
             {
-                g.setColour (down ? juce::Colour (0xff24183f) : juce::Colour (0xff150c2c));
+                g.setColour (down ? juce::Colour (0xff2a2a2e) : juce::Colour (0xff1f1f23));
                 g.fillRoundedRectangle (r, 4.f);
                 g.setColour (over ? accent : Acid::line);
                 g.drawRoundedRectangle (r, 4.f, 1.f);

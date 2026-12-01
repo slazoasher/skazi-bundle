@@ -312,7 +312,7 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        if (neon) { paintNeon (g); return; }
+        if (pro) { paintPro (g); return; }
         using namespace juce;
         g.drawImageAt (faceplate, 0, 0);
         skin::drawLogoBadge (g, { 40.0f, 12.0f, 150.0f, 46.0f }, logo);
@@ -351,7 +351,7 @@ public:
 
     void resized() override
     {
-        faceplate = neon ? renderNeonBackdrop (getWidth(), getHeight()) : skin::renderBrushedMetal (getWidth(), getHeight());
+        faceplate = pro ? renderProBackdrop (getWidth(), getHeight()) : skin::renderBrushedMetal (getWidth(), getHeight());
         presetBar.setBounds (getWidth() - 600, 22, 566, 26);
         panels.clear();
         labels.clear();
@@ -362,9 +362,9 @@ public:
 
 protected:
     void setSubtitleSize (float size) { subtitleSize = size; repaint(); }
-    // Dark neon skin (BULLY style) instead of the brushed metal: call in the constructor, before setSize
-    void useNeonSkin() { neon = true; lnf.setLitColour (neonPink); }
-    const juce::Colour neonPink { 0xffff2bd6 }, neonCyan { 0xff00f0ff };
+    // Graphite + amber studio skin instead of the brushed metal: call in the constructor, before setSize
+    void useProSkin() { pro = true; lnf.setLitColour (proAccent); }
+    const juce::Colour proAccent { 0xfff2a33a }, proText { 0xffececec }, proDim { 0xff8a8a90 }, proLine { 0xff2a2a2e };
 
     virtual void layout() = 0;           // place components, add panels and labels
     virtual void tick() {}               // 30 times a second
@@ -433,97 +433,69 @@ private:
     struct Panel { juce::Rectangle<int> area; juce::String title; };
     struct Label { juce::Rectangle<int> area; juce::String text; };
 
-    bool neon = false;
+    bool pro = false;
 
-    // a blurred rainbow swirl under a dark veil, with a little star dust and a glass header strip
-    static juce::Image renderNeonBackdrop (int w, int h)
+    // graphite: a flat dark plate with a faint top-down shade and a header strip
+    static juce::Image renderProBackdrop (int w, int h)
     {
         using namespace juce;
-        const int sw = 96, sh = 56;
-        Image small (Image::RGB, sw, sh, false);
-        for (int y = 0; y < sh; ++y)
-            for (int x = 0; x < sw; ++x)
-            {
-                const float dx = (x - sw * 0.5f) / sw, dy = (y - sh * 0.45f) / sh;
-                const float a = std::atan2 (dy, dx) / MathConstants<float>::twoPi + 0.5f;
-                const float swirl = std::fmod (a + std::sqrt (dx * dx + dy * dy) * 0.9f + 1.0f, 1.0f);
-                small.setPixelAt (x, y, Colour::fromHSV (std::fmod (0.83f + swirl, 1.0f), 0.95f, 1.0f, 1.0f));
-            }
         Image img (Image::RGB, jmax (1, w), jmax (1, h), false);
         Graphics g (img);
-        g.setImageResamplingQuality (Graphics::highResamplingQuality);
-        g.drawImage (small, 0, 0, w, h, 0, 0, sw, sh);
-        g.setColour (Colour (0xff07040f).withAlpha (0.78f));
+        g.setGradientFill (ColourGradient (Colour (0xff17171a), 0, 0, Colour (0xff111113), 0, (float) h, false));
         g.fillAll();
-        Random r (7);
-        for (int i = 0; i < 220; ++i)
-        {
-            g.setColour (Colours::white.withAlpha (0.05f + r.nextFloat() * 0.16f));
-            const float s = 0.6f + r.nextFloat() * 1.4f;
-            g.fillEllipse (r.nextFloat() * w, r.nextFloat() * h, s, s);
-        }
-        g.setGradientFill (ColourGradient (Colours::white.withAlpha (0.08f), 0, 0, Colours::white.withAlpha (0.02f), 0, 62, false));
+        g.setColour (Colour (0xff1a1a1d));
         g.fillRect (0, 0, w, 62);
         return img;
     }
 
-    void paintNeon (juce::Graphics& g)
+    void paintPro (juce::Graphics& g)
     {
         using namespace juce;
         g.drawImageAt (faceplate, 0, 0);
         const float W = (float) getWidth();
-        auto rainbow = [W] (float y) { ColourGradient c (Colour (0xffff2bd6), 0, y, Colour (0xff00f0ff), W, y, false); c.addColour (0.5, Colour (0xff8a3bff)); return c; };
-        g.setGradientFill (rainbow (62));
-        g.fillRect (0.0f, 62.0f, W, 2.0f);
+        g.setColour (proLine);
+        g.fillRect (0.0f, 62.0f, W, 1.0f);
 
         skin::drawLogoBadge (g, { 40.0f, 12.0f, 150.0f, 46.0f }, logo);
         const auto tf = skin::titleFont (34.0f);
         const float w1 = GlyphArrangement::getStringWidth (tf, title1);
         g.setFont (tf);
-        g.setColour (Colours::white);
+        g.setColour (proText);
         g.drawText (title1, 204, 8, (int) w1 + 4, 38, Justification::left);
-        const float w2 = GlyphArrangement::getStringWidth (tf, title2);
-        g.setGradientFill (ColourGradient (neonPink, 204 + w1, 0, neonCyan, 204 + w1 + w2, 0, false));
+        g.setColour (proAccent);
         g.drawText (title2, 204 + (int) w1, 8, 200, 38, Justification::left);
-        g.setColour (Colour (0xffa79fcf));
+        g.setColour (proDim);
         g.setFont (skin::font (subtitleSize));
         g.drawText (sub, 205, 42, 420, (int) subtitleSize + 4, Justification::left);
 
         for (auto& p : panels)
         {
             const auto r = p.area.toFloat();
-            // each panel takes its colour from where it sits: pink on the left, violet, cyan on the right
-            const float t = jlimit (0.0f, 1.0f, r.getCentreX() / W);
-            const Colour c = t < 0.5f ? neonPink.interpolatedWith (Colour (0xff8a3bff), t * 2.0f)
-                                      : Colour (0xff8a3bff).interpolatedWith (neonCyan, (t - 0.5f) * 2.0f);
-            g.setColour (c.withAlpha (0.10f));
-            g.fillRoundedRectangle (r.expanded (2.0f), 9.0f);
-            g.setGradientFill (ColourGradient (Colour (0xe0140c2c), r.getX(), r.getY(), Colour (0xd40a0618), r.getX(), r.getBottom(), false));
-            g.fillRoundedRectangle (r, 7.0f);
-            g.setColour (c.withAlpha (0.55f));
-            g.drawRoundedRectangle (r.reduced (0.5f), 7.0f, 1.2f);
+            g.setColour (Colour (0xff1c1c1f));
+            g.fillRoundedRectangle (r, 5.0f);
+            g.setColour (proLine);
+            g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
             if (p.title.isNotEmpty())
             {
-                g.setColour (c);
-                g.fillEllipse (r.getX() + 9, r.getY() + 12, 6, 6);
-                g.setColour (Colours::white);
-                g.setFont (skin::font (12.0f));
-                g.drawText (p.title, p.area.getX() + 20, p.area.getY() + 7, 140, 18, Justification::left);
+                g.setColour (proAccent);
+                g.fillRect (r.getX() + 10, r.getY() + 11, 2.0f, 10.0f);
+                g.setColour (proText);
+                g.setFont (skin::font (11.5f));
+                g.drawText (p.title, p.area.getX() + 18, p.area.getY() + 7, 160, 18, Justification::left);
             }
         }
         for (auto& l : labels)
         {
-            g.setColour (Colour (0xffa79fcf));
+            g.setColour (proDim);
             g.setFont (skin::font (9.5f));
             g.drawText (l.text, l.area, Justification::centredLeft);
         }
         paintExtras (g);
 
         const int fy = getHeight() - 30;
-        g.setColour (Colour (0xffa79fcf));
+        g.setColour (proDim);
         g.setFont (skin::font (10.0f));
         g.drawText (footer, 40, fy, 500, 18, Justification::centredLeft);
-        g.setGradientFill (rainbow ((float) fy));
         g.drawText ("SKAZI", getWidth() - 240, fy, 200, 18, Justification::centredRight);
     }
 

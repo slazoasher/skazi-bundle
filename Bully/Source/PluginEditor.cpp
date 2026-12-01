@@ -13,15 +13,12 @@ Font font (float size, bool bold) { return Font (FontOptions (size, bold ? Font:
 
 namespace
 {
-    const Colour glass { 0xd40a0618 }, glassHi { 0xe0140c2c }, line { 0xff3a2c66 };
+    const Colour glass { 0xff1a1a1d }, glassHi { 0xff1e1e21 }, line { 0xff2a2a2e };
 
     ColourGradient rainbow (float x0, float y0, float x1, float y1)
     {
-        ColourGradient g (Colour (0xffff00c8), x0, y0, Colour (0xff7a2bff), x1, y1, false);
-        g.addColour (0.25, Colour (0xffffe600));
-        g.addColour (0.5, Colour (0xff39ff7a));
-        g.addColour (0.75, Colour (0xff00e5ff));
-        return g;
+        // graphite rim: one flat colour (kept as a gradient so the call sites stay)
+        return ColourGradient (Colour (0xff2e2e33), x0, y0, Colour (0xff2e2e33), x1, y1, false);
     }
 
     String fmt (double v, const String& suffix)
@@ -36,14 +33,13 @@ namespace
 
     void glowPath (Graphics& g, const Path& p, Colour c, float w)
     {
-        g.setColour (c.withAlpha (0.18f)); g.strokePath (p, PathStrokeType (w + 5.0f, PathStrokeType::curved, PathStrokeType::rounded));
-        g.setColour (c.withAlpha (0.35f)); g.strokePath (p, PathStrokeType (w + 2.0f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour (c.withAlpha (0.15f)); g.strokePath (p, PathStrokeType (w + 3.0f, PathStrokeType::curved, PathStrokeType::rounded));
         g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded));
     }
 
     void screen (Graphics& g, Rectangle<float> r)
     {
-        g.setColour (Colour (0xff05030c));
+        g.setColour (Colour (0xff0c0c0e));
         g.fillRoundedRectangle (r, 6.0f);
         g.setColour (Colours::white.withAlpha (0.04f));
         for (int i = 1; i < 8; ++i) g.drawVerticalLine ((int) (r.getX() + r.getWidth() * i / 8), r.getY() + 2, r.getBottom() - 2);
@@ -56,17 +52,17 @@ namespace
 //==============================================================================
 Look::Look()
 {
-    setColour (ComboBox::backgroundColourId, Colour (0xff120a26));
+    setColour (ComboBox::backgroundColourId, Colour (0xff1c1c1f));
     setColour (ComboBox::textColourId, text);
     setColour (ComboBox::arrowColourId, cyan);
     setColour (ComboBox::outlineColourId, line);
-    setColour (PopupMenu::backgroundColourId, Colour (0xff120a26));
+    setColour (PopupMenu::backgroundColourId, Colour (0xff1c1c1f));
     setColour (PopupMenu::textColourId, text);
     setColour (PopupMenu::highlightedBackgroundColourId, pink.withAlpha (0.8f));
     setColour (PopupMenu::highlightedTextColourId, Colours::white);
     setColour (TextButton::textColourOffId, text);
     setColour (TextButton::textColourOnId, Colours::black);
-    setColour (TooltipWindow::backgroundColourId, Colour (0xf0120a26));
+    setColour (TooltipWindow::backgroundColourId, Colour (0xf01c1c1f));
     setColour (MidiKeyboardComponent::whiteNoteColourId, Colour (0xffe9edf2));
     setColour (MidiKeyboardComponent::blackNoteColourId, Colour (0xff151a20));
     setColour (MidiKeyboardComponent::keySeparatorLineColourId, Colour (0xff8a93a0));
@@ -143,7 +139,7 @@ void Look::drawRotarySlider (Graphics& g, int x, int y, int w, int h, float pos,
 void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos, float, float, Slider::SliderStyle, Slider& s)
 {
     auto r = Rectangle<float> ((float) x, y + h * 0.5f - 3.0f, (float) w, 6.0f);
-    g.setColour (Colour (0xff05030c));
+    g.setColour (Colour (0xff0c0c0e));
     g.fillRoundedRectangle (r, 3.0f);
     const float mid = r.getCentreX(), px = jlimit (r.getX(), r.getRight(), pos);
     const auto c = s.findColour (Slider::trackColourId);
@@ -158,7 +154,7 @@ void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos,
 void Look::drawComboBox (Graphics& g, int w, int h, bool, int, int, int, int, ComboBox& box)
 {
     auto r = Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
-    g.setColour (Colour (0xff120a26));
+    g.setColour (Colour (0xff1c1c1f));
     g.fillRoundedRectangle (r, 4.0f);
     g.setColour (box.isMouseOver (true) ? pink : line);
     g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -189,7 +185,7 @@ void Look::drawButtonBackground (Graphics& g, Button& b, const Colour&, bool ove
     }
     else
     {
-        g.setColour (down ? Colour (0xff24183f) : Colour (0xff150c2c));
+        g.setColour (down ? Colour (0xff2a2a2e) : Colour (0xff1f1f23));
         g.fillRoundedRectangle (r, 4.0f);
         g.setColour (over ? c : line);
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -205,7 +201,7 @@ void Look::drawButtonText (Graphics& g, TextButton& b, bool, bool)
 
 void Look::drawTooltip (Graphics& g, const String& t, int w, int h)
 {
-    g.setColour (Colour (0xf0120a26));
+    g.setColour (Colour (0xf01c1c1f));
     g.fillRoundedRectangle (0, 0, (float) w, (float) h, 4.0f);
     g.setColour (pink);
     g.drawRoundedRectangle (0.5f, 0.5f, w - 1.0f, h - 1.0f, 4.0f, 1.0f);
@@ -355,7 +351,7 @@ SourceTag::SourceTag (int src, String l, Colour c) : source (src), label (std::m
 void SourceTag::paint (Graphics& g)
 {
     auto r = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (selected ? colour.withAlpha (0.9f) : Colour (0xff150c2c));
+    g.setColour (selected ? colour.withAlpha (0.9f) : Colour (0xff1f1f23));
     g.fillRoundedRectangle (r, 4.0f);
     g.setColour (selected ? colour : line);
     g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -421,7 +417,7 @@ void ChoiceButtons::paint (Graphics& g)
     {
         auto r = Rectangle<float> (i * (w + gap), 0, w, (float) getHeight()).reduced (0.5f);
         const bool on = i == sel;
-        g.setColour (on ? colour : Colour (0xff150c2c));
+        g.setColour (on ? colour : Colour (0xff1f1f23));
         g.fillRoundedRectangle (r, 4.0f);
         g.setColour (on ? colour : line);
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -478,7 +474,7 @@ void WaveView::paint (Graphics& g)
             if (i == 0) p.startNewSubPath (x0 + x * w, y); else p.lineTo (x0 + x * w, y);
         }
         const float hue = std::fmod (0.83f + t * 0.6f, 1.0f);
-        g.setColour (Colour::fromHSV (hue, 0.9f, 1.0f, 1.0f).withAlpha (on ? 0.22f + 0.3f * (1 - t) : 0.08f));
+        g.setColour (bui::pink.withAlpha (on ? 0.12f + 0.25f * (1 - t) : 0.06f));
         g.strokePath (p, PathStrokeType (1.1f));
     }
     // the playing frame
@@ -490,7 +486,7 @@ void WaveView::paint (Graphics& g)
         const float y = y0 - bank.preview (shownTab, pos, x) * h;
         if (i == 0) p.startNewSubPath (x0 + x * w, y); else p.lineTo (x0 + x * w, y);
     }
-    if (on) glowPath (g, p, Colour::fromHSV (std::fmod (0.83f + pos * 0.6f, 1.0f), 0.8f, 1.0f, 1.0f), 1.8f);
+    if (on) glowPath (g, p, bui::pink, 1.8f);
     g.setColour (on ? Colours::white : dim);
     g.strokePath (p, PathStrokeType (on ? 1.4f : 1.0f));
     g.setFont (font (10.0f));
@@ -681,7 +677,7 @@ void ChaosView::paint (Graphics& g)
         const int a = (head - filled + i - 1 + (int) trail.size()) % (int) trail.size(), c = (a + 1) % (int) trail.size();
         const float t = (float) i / filled;
         auto P = [&] (Point<float> p) { return Point<float> (in.getCentreX() + p.x * in.getWidth() * 0.48f, in.getCentreY() - p.y * in.getHeight() * 0.48f); };
-        g.setColour (Colour::fromHSV (std::fmod (0.5f + t * 0.5f, 1.0f), 0.9f, 1.0f, t));
+        g.setColour (bui::pink.withAlpha (t));
         g.drawLine (Line<float> (P (trail[(size_t) a]), P (trail[(size_t) c])), 1.0f + t);
     }
 }
@@ -736,7 +732,7 @@ void Wheel::refresh()
 void Meter::paint (Graphics& g)
 {
     auto r = getLocalBounds().toFloat();
-    g.setColour (Colour (0xff05030c));
+    g.setColour (Colour (0xff0c0c0e));
     g.fillRoundedRectangle (r, 3.0f);
     const float h = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (shown, -60.0f) + 60.0f) / 60.0f) * (r.getHeight() - 2);
     ColourGradient c (green, 0, r.getBottom(), red, 0, r.getY(), false);
@@ -756,12 +752,12 @@ void Page::paint (Graphics& g)
         for (auto& p : panels)
         {
             auto r = p.r.toFloat();
-            DropShadow (Colours::black.withAlpha (0.6f), 14, { 0, 4 }).drawForRectangle (lg, p.r);
+            DropShadow (Colours::black.withAlpha (0.35f), 8, { 0, 2 }).drawForRectangle (lg, p.r);
             lg.setGradientFill (ColourGradient (glassHi, 0, r.getY(), glass, 0, r.getBottom(), false));
-            lg.fillRoundedRectangle (r, 11.0f);
+            lg.fillRoundedRectangle (r, 6.0f);
             auto rb = rainbow (r.getX(), r.getY(), r.getRight(), r.getBottom());
             lg.setGradientFill (rb);
-            lg.drawRoundedRectangle (r.reduced (0.5f), 11.0f, 1.4f);
+            lg.drawRoundedRectangle (r.reduced (0.5f), 6.0f, 1.0f);
             lg.setColour (Colours::white.withAlpha (0.05f));
             lg.drawHorizontalLine ((int) r.getY() + 2, r.getX() + 10, r.getRight() - 10);
             if (p.title.isNotEmpty())
@@ -1436,37 +1432,16 @@ void BullyEditor::showPage (int i)
 
 void BullyEditor::resized()
 {
-    // trippy backdrop: a blurred rainbow swirl under a dark veil (rendered small, scaled up smooth)
-    const int sw = 96, sh = 56;
-    Image small (Image::RGB, sw, sh, false);
-    for (int y = 0; y < sh; ++y)
-        for (int x = 0; x < sw; ++x)
-        {
-            const float dx = (x - sw * 0.5f) / sw, dy = (y - sh * 0.45f) / sh;
-            const float a = std::atan2 (dy, dx) / MathConstants<float>::twoPi + 0.5f;
-            const float swirl = std::fmod (a + std::sqrt (dx * dx + dy * dy) * 0.9f + 1.0f, 1.0f);
-            small.setPixelAt (x, y, Colour::fromHSV (std::fmod (0.83f + swirl, 1.0f), 0.95f, 1.0f, 1.0f));
-        }
+    // graphite backdrop: flat, a faint top-down shade, a header strip with one hairline
     backdrop = Image (Image::RGB, getWidth(), getHeight(), false);
     {
         Graphics g (backdrop);
-        g.setImageResamplingQuality (Graphics::highResamplingQuality);
-        g.drawImage (small, 0, 0, getWidth(), getHeight(), 0, 0, sw, sh);
-        g.setColour (Colour (0xff07040f).withAlpha (0.74f));
+        g.setGradientFill (ColourGradient (Colour (0xff17171a), 0, 0, Colour (0xff111113), 0, (float) getHeight(), false));
         g.fillAll();
-        Random r (7);
-        for (int i = 0; i < 260; ++i) // a little star dust
-        {
-            g.setColour (Colours::white.withAlpha (0.05f + r.nextFloat() * 0.18f));
-            const float s = 0.6f + r.nextFloat() * 1.4f;
-            g.fillEllipse (r.nextFloat() * getWidth(), r.nextFloat() * getHeight(), s, s);
-        }
-        // glass header strip
-        g.setGradientFill (ColourGradient (Colours::white.withAlpha (0.08f), 0, 0, Colours::white.withAlpha (0.02f), 0, 64, false));
+        g.setColour (Colour (0xff1a1a1d));
         g.fillRect (0, 0, getWidth(), 64);
-        auto rb = bui::rainbow (0, 0, (float) getWidth(), 0);
-        g.setGradientFill (rb);
-        g.fillRect (0, 64, getWidth(), 2);
+        g.setColour (Colour (0xff2a2a2e));
+        g.fillRect (0, 64, getWidth(), 1);
     }
 
     for (int i = 0; i < tabs.size(); ++i) tabs[i]->setBounds (300 + i * 58, 20, 56, 26);
@@ -1485,12 +1460,12 @@ void BullyEditor::resized()
 void BullyEditor::paint (Graphics& g)
 {
     g.drawImageAt (backdrop, 0, 0);
-    // SKAZI logo, then the rainbow BULLY wordmark and byline
+    // SKAZI logo, then the BULLY wordmark and an amber byline
     if (logo.isValid())
     {
         g.setColour (Colours::black);
         g.fillRoundedRectangle (12, 8, 92, 50, 7.0f);
-        g.setGradientFill (bui::rainbow (12, 8, 104, 58));
+        g.setColour (Colour (0xff2a2a2e));
         g.drawRoundedRectangle (12.5f, 8.5f, 91, 49, 7.0f, 1.2f);
         g.drawImage (logo, Rectangle<float> (16, 10, 84, 46), RectanglePlacement::centred);
     }
@@ -1498,14 +1473,13 @@ void BullyEditor::paint (Graphics& g)
     ga.addLineOfText (Font (FontOptions ("Impact", 40.0f, Font::plain)).withExtraKerningFactor (0.08f), "BULLY", 116, 42);
     Path word;
     ga.createPath (word);
-    DropShadow (Colour (0xffff00c8).withAlpha (0.7f), 12, {}).drawForPath (g, word);
-    g.setColour (bui::pink); // one solid colour (the user's choice), the glow stays
+    g.setColour (bui::text); // one solid colour, no glow
     g.fillPath (word);
     GlyphArrangement by;
     by.addLineOfText (bui::font (13.0f).withExtraKerningFactor (0.2f), "BY ASHER SWISSA", 117, 58);
     Path byP;
     by.createPath (byP);
-    g.setGradientFill (bui::rainbow (117, 0, 117 + byP.getBounds().getWidth(), 0));
+    g.setColour (bui::pink);
     g.fillPath (byP);
 }
 

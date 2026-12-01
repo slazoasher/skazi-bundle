@@ -1,14 +1,15 @@
 #pragma once
 
-// BULLY editor: trippy rainbow backdrop, glass panels, polished metal knobs with neon value rings.
+// BULLY editor: graphite backdrop, flat panels, polished metal knobs with amber value rings.
 // Drag any LFO / ENV / CHAOS / MACRO tag onto a knob to modulate it; the white ring shows the range.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
 
 namespace bui
 {
-const juce::Colour pink { 0xffff2bd6 }, cyan { 0xff00f0ff }, green { 0xff39ff14 }, yellow { 0xffffe600 },
-                   orange { 0xffff6a00 }, purple { 0xff8a3bff }, red { 0xffff1f4b }, text { 0xffeeeaff }, dim { 0xffa79fcf };
+// graphite + amber studio palette (names kept from the old neon skin so every call site still reads)
+const juce::Colour pink { 0xfff2a33a }, cyan { 0xffd8d8dc }, green { 0xffb8792a }, yellow { 0xfff5c46b },
+                   orange { 0xffe0812e }, purple { 0xff9a9aa2 }, red { 0xffd9573a }, text { 0xffececec }, dim { 0xff8a8a90 };
 juce::Font font (float size, bool bold = true);
 
 class Look : public juce::LookAndFeel_V4
