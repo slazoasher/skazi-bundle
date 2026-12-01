@@ -22,11 +22,17 @@ namespace
         }
     }
 
+    const Colour neonCyan { 0xff00f0ff }, neonPink { 0xffff2bd6 };
+
+    // a dark glass screen with a thin neon rim
     void darkScreen (Graphics& g, Rectangle<float> b)
     {
-        skin::drawInsetPanel (g, b, 6.0f);
-        g.setColour (Colour (0xff070707));
-        g.fillRoundedRectangle (b.reduced (7.0f), 4.0f);
+        g.setColour (Colour (0xff8a3bff).withAlpha (0.12f));
+        g.fillRoundedRectangle (b, 8.0f);
+        g.setColour (Colour (0xff05030b));
+        g.fillRoundedRectangle (b.reduced (3.0f), 6.0f);
+        g.setColour (Colour (0xff3a2c66));
+        g.drawRoundedRectangle (b.reduced (3.5f), 6.0f, 1.0f);
     }
 
     void infoTag (Graphics& g, Rectangle<float> inner, const String& text)
@@ -35,7 +41,7 @@ namespace
         const float tw = GlyphArrangement::getStringWidth (g.getCurrentFont(), text) + 14.0f;
         g.setColour (Colours::black.withAlpha (0.65f));
         g.fillRoundedRectangle (inner.getX() + 6, inner.getY() + 6, tw, 17, 4);
-        g.setColour (skin::red2);
+        g.setColour (neonCyan);
         g.drawText (text, (int) inner.getX() + 13, (int) inner.getY() + 6, (int) tw, 17, Justification::left);
     }
 }
@@ -76,10 +82,10 @@ void ScopeView::paint (Graphics& g)
     }
     for (int i = 3; i > 0; --i)
     {
-        g.setColour (skin::red2.withAlpha (0.1f));
+        g.setColour (neonCyan.withAlpha (0.1f));
         g.strokePath (p, PathStrokeType (2.0f + i * 3.0f));
     }
-    g.setColour (skin::red2);
+    g.setColour (neonCyan);
     g.strokePath (p, PathStrokeType (2.0f));
 
     static const char* modes[] = { "MONO", "LEGATO", "POLY" };
@@ -128,9 +134,9 @@ void FilterView::paint (Graphics& g)
     }
     fill.lineTo (in.getRight(), in.getBottom());
     fill.closeSubPath();
-    g.setGradientFill (ColourGradient (skin::red2.withAlpha (0.25f), 0, in.getY(), skin::red2.withAlpha (0.02f), 0, in.getBottom(), false));
+    g.setGradientFill (ColourGradient (neonPink.withAlpha (0.25f), 0, in.getY(), neonPink.withAlpha (0.02f), 0, in.getBottom(), false));
     g.fillPath (fill);
-    g.setColour (skin::red2);
+    g.setColour (neonPink);
     g.strokePath (line, PathStrokeType (2.2f));
 
     static const char* types[] = { "LP24", "LP12", "HP12", "BP", "NOTCH", "ACID" };
@@ -192,7 +198,7 @@ void PerfWheel::paint (Graphics& g)
     // position marker (and the centre notch on the pitch wheel)
     const float pos = centred ? 0.5f - value * 0.5f : 1.0f - value;
     const float my = wheel.getY() + pos * wheel.getHeight();
-    g.setColour (skin::red2);
+    g.setColour (neonPink);
     g.fillRect (wheel.getX() + 1, my - 2.0f, wheel.getWidth() - 2, 4.0f);
     if (centred)
     {
@@ -230,7 +236,7 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     namespace ic = skazi::icons;
     const std::vector<skazi::ChoiceRow::Icon> waveIcons { ic::sine, ic::tri, ic::saw, ic::square, ic::pulse, ic::fm, ic::noise };
     const std::vector<skazi::ChoiceRow::Icon> lfoIcons { ic::sine, ic::tri, ic::saw, ic::square, ic::sh };
-    const auto red = skin::red2, orange = Colour (0xffff5a1f), green = Colour (0xff22e3a5), grey = Colour (0xffc0c0c0);
+    const auto red = neonPink, orange = Colour (0xffff5a1f), green = Colour (0xff22e3a5), grey = Colour (0xffc0c0c0);
 
     addAndMakeVisible (scope);
     addAndMakeVisible (filter);
@@ -257,7 +263,7 @@ SubichEditor::SubichEditor (SubichProcessor& p)
 
     f1type = &addCombo ("f1type");
     f2type = &addCombo ("f2type");
-    routing = &addChoiceRow ("routing");
+    routing = &addChoiceRow ("routing", {}, neonPink);
     const char* fn[] = { "cut", "res", "env", "drive", "key" };
     const char* fl[] = { "CUTOFF", "RESO", "ENV", "DRIVE", "KEY" };
     const char* fs[] = { "Hz", "%", "%", "%", "%" };
@@ -285,7 +291,7 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     l1hz->setFormatter ([] (double v) { return String (v, 2) + " Hz"; });
     l2hz->setFormatter ([] (double v) { return String (v, 2) + " Hz"; });
 
-    mode = &addChoiceRow ("mode");
+    mode = &addChoiceRow ("mode", {}, neonPink);
     glide = &addKnob ("glide", "GLIDE", skin::white, "ms", 28); velo = &addKnob ("velo", "VELO", skin::white, "%", 28);
     bend = &addKnob ("bend", "BEND", skin::white, "st", 28);    drive = &addKnob ("drive", "DRIVE", skin::white, "%", 28);
     vol = &addKnob ("vol", "VOL", skin::white, "dB", 30);
@@ -311,8 +317,8 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     keys.setColour (MidiKeyboardComponent::whiteNoteColourId, Colour (0xffe9eaec));
     keys.setColour (MidiKeyboardComponent::blackNoteColourId, Colour (0xff111113));
     keys.setColour (MidiKeyboardComponent::keySeparatorLineColourId, Colour (0xff6b6e73));
-    keys.setColour (MidiKeyboardComponent::keyDownOverlayColourId, skin::red);
-    keys.setColour (MidiKeyboardComponent::mouseOverKeyOverlayColourId, skin::red.withAlpha (0.3f));
+    keys.setColour (MidiKeyboardComponent::keyDownOverlayColourId, neonPink);
+    keys.setColour (MidiKeyboardComponent::mouseOverKeyOverlayColourId, neonCyan.withAlpha (0.3f));
     keys.setColour (MidiKeyboardComponent::shadowColourId, Colours::black.withAlpha (0.3f));
     keys.setColour (MidiKeyboardComponent::upDownButtonBackgroundColourId, skin::panel2);
     addAndMakeVisible (keys);
@@ -336,6 +342,7 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     addAndMakeVisible (panicBtn);
     addAndMakeVisible (randomBtn);
 
+    useNeonSkin();
     setSize (1000, 788);
 }
 
@@ -424,10 +431,10 @@ void SubichEditor::layout()
     superPanel (20, 140, "UNISON", nullptr);       knobRow ({ uni, unidet, uniwid }, 24, ky, 28, 44);
     superPanel (168, 108, "PITCH ENV", nullptr);   knobRow ({ penv, pdec }, 172, ky, 28, 50);
     superPanel (284, 128, "CLEAN SUB", split);     knobRow ({ xover }, 320, ky, 28, 56);
-    superPanel (420, 150, "DIST", dson);           dstype->setBounds (470, y3 + 5, 56, 21); knobRow ({ dsamt, dsmix }, 432, ky, 28, 64);
-    superPanel (578, 160, "FORMANT", fmon);        knobRow ({ vowel, fmres, fmmix }, 584, ky, 28, 50);
-    superPanel (746, 70, "OTT", nullptr);          knobRow ({ ott }, 754, ky, 28, 54);
-    superPanel (824, 156, "PUMP", nullptr);        prate->setBounds (870, y3 + 5, 62, 21); knobRow ({ pump, prel }, 836, ky, 28, 64);
+    superPanel (420, 170, "DIST", dson);           dstype->setBounds (476, y3 + 5, 68, 21); knobRow ({ dsamt, dsmix }, 441, ky, 28, 64);
+    superPanel (598, 150, "FORMANT", fmon);        knobRow ({ vowel, fmres, fmmix }, 602, ky, 28, 47);
+    superPanel (756, 66, "OTT", nullptr);          knobRow ({ ott }, 762, ky, 28, 54);
+    superPanel (830, 150, "PUMP", nullptr);        prate->setBounds (894, y3 + 5, 62, 21); knobRow ({ pump, prel }, 841, ky, 28, 64);
 
     // performance strip: wheels, glide, panic, random, then the keyboard
     const int y4 = 668;

@@ -196,6 +196,17 @@ public:
         setColour (Label::textColourId, textDim);
     }
 
+    // lit buttons and menu highlight (red on the metal skin; the neon skin swaps it)
+    juce::Colour lit = red, litEdge = red2;
+    void setLitColour (juce::Colour c)
+    {
+        lit = c; litEdge = c.brighter (0.3f);
+        setColour (juce::PopupMenu::highlightedBackgroundColourId, c.darker (0.2f));
+        setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff0d0818));
+        setColour (juce::ComboBox::outlineColourId, juce::Colour (0xff3a2c66));
+        setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff0d0818));
+    }
+
     void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos,
                            float a0, float a1, juce::Slider& s) override
     {
@@ -289,12 +300,12 @@ public:
         const bool on = b.getToggleState();
         if (on)
         {
-            g.setColour (red.withAlpha (0.35f));
+            g.setColour (lit.withAlpha (0.35f));
             g.fillRoundedRectangle (r.expanded (2.0f), 6.0f);
         }
-        g.setColour (on ? red : (down ? Colour (0xff26262a) : panel2));
+        g.setColour (on ? lit : (down ? Colour (0xff26262a) : panel2));
         g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (on ? red2 : (over ? textDim : line));
+        g.setColour (on ? litEdge : (over ? textDim : line));
         g.drawRoundedRectangle (r, 5.0f, 1.0f);
     }
 
