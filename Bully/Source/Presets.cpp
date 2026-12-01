@@ -526,6 +526,101 @@ namespace
     }
 
     using Recipe = void (*) (Builder&);
+    //== 2.0 SUPER SYNTH recipes: built on the SUB osc, FILTER 3, STEP SEQ, CHORD MEMORY, SHIMMER, WIDENER and COMP
+    void superLead (Builder& b)
+    {
+        b.osc (0, TSaw, b.rr (85, 100), 0, 0, b.ri (6, 8), b.rr (25, 45), 65);
+        b.osc (1, b.pick ({ TSaw, TPwm, TSync }), b.rr (40, 100), b.pick ({ 0, 1 }), b.pick ({ 0, 7, 12 }), b.ri (4, 7), b.rr (20, 35), 50);
+        b.legato (b.rr (30, 90));
+        b.env (1, b.rr (2, 12), 700, 90, b.rr (250, 600));
+        b.filt (1, b.pick ({ FSharp24, FLp24 }), b.rr (3000, 9000), b.rr (10, 30), b.rr (0, 15), 0, 30);
+        b.set ("f3on", 1); b.set ("f3type", FHp12); b.set ("f3cut", b.rr (180, 350)); b.set ("f3res", 5);
+        b.mod (SModWheel, oscDest (0, OPitch), 1.0f);
+        b.hyper (b.ri (3, 6), b.rr (20, 40), b.rr (15, 30));
+        b.delay (b.pick ({ (int) R1_8D, (int) R1_4 }), b.rr (25, 40), b.rr (15, 25));
+        b.reverb (b.rr (60, 90), b.rr (50, 75), b.rr (20, 32));
+        b.set ("rvshim", b.rr (25, 60));
+        b.set ("wdon", 1); b.set ("wdwid", b.rr (130, 175)); b.set ("wdlow", b.rr (150, 250));
+        b.set ("cpon", 1); b.set ("cpthr", b.rr (-18, -10)); b.set ("cprat", b.rr (3, 6)); b.set ("cpatk", b.rr (5, 20)); b.set ("cprel", b.rr (80, 200));
+        b.set ("vol", -10);
+    }
+
+    void seqBass (Builder& b)
+    {
+        // a rolling psy / techno line from ONE held note: the STEP SEQ plays the notes
+        b.osc (0, b.pick ({ TBasic, TSaw, TAcid }), b.rr (60, 100), -1, 0, 1, 0, 80);
+        b.phase (0, 0, 0);
+        b.mono();
+        b.env (1, 0, b.rr (90, 160), 0, 15);
+        b.env (2, 0, b.rr (60, 140), 0, 40);
+        b.filt (1, b.pick ({ FLp24, FSharp24, FDirty }), b.rr (120, 300), b.rr (15, 45), b.rr (10, 30));
+        b.mod (SEnv1 + 1, DF1Cut, b.rr (30, 50));
+        b.set ("f2on", 0);
+        b.set ("subon", 1); b.set ("subwave", 0); b.set ("suboct", 0); b.set ("sublvl", b.rr (35, 55));
+        b.set ("seqon", 1); b.set ("seqmode", 1); b.set ("seqrate", (float) R1_16); b.set ("seqlen", (float) b.pick ({ 8, 16, 16 }));
+        static const int lines[4][16] = { { 0, 0, 0, 12, 0, 0, 3, 0, 0, 0, 0, 12, 0, 7, 0, 5 },
+                                          { 0, 0, 12, 0, 0, 0, 0, 12, 0, 0, 12, 0, 0, 3, 0, 0 },
+                                          { 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 10, 12 },
+                                          { 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0, 0, 5, 7, 0, 0 } };
+        const int line = b.ri (0, 3);
+        for (int k = 0; k < kSteps; ++k) b.set ("sq" + std::to_string (k + 1), (float) lines[line][k] * 100.0f / 12.0f);
+        b.arp (AUp, R1_16, 1, b.rr (45, 70));   // the ARP retriggers the note every 1/16, the SEQ moves it
+        b.dist (b.pick ({ 0, 3 }), b.rr (8, 20));
+        b.set ("cpon", 1); b.set ("cpthr", -14); b.set ("cprat", 4); b.set ("cpatk", 3); b.set ("cprel", 60);
+        b.set ("drift", 0); b.set ("spread", 0); b.set ("velo", 15);
+        b.set ("vol", -6);
+    }
+
+    void chordStab (Builder& b)
+    {
+        b.osc (0, b.pick ({ TSaw, TPwm, TOrgan }), b.rr (50, 100), 0, 0, b.ri (3, 6), b.rr (15, 30), 70);
+        b.poly();
+        b.env (1, 0, b.rr (180, 400), b.rr (0, 15), b.rr (150, 350));
+        b.env (2, 0, b.rr (80, 200), 0, 100);
+        b.filt (1, b.pick ({ FLp24, FSharp24 }), b.rr (800, 2500), b.rr (15, 40), b.rr (0, 20));
+        b.mod (SEnv1 + 1, DF1Cut, b.rr (30, 50));
+        b.set ("chord", (float) b.pick ({ 4, 4, 8, 5, 6, 3, 10 })); // minor, min7, sus2, sus4, major, add9
+        b.delay (b.pick ({ (int) R1_8D, (int) R1_4D }), b.rr (25, 45), b.rr (15, 30));
+        b.reverb (b.rr (50, 80), b.rr (40, 60), b.rr (15, 28));
+        b.set ("wdon", 1); b.set ("wdwid", b.rr (120, 160));
+        b.set ("cpon", 1); b.set ("cpthr", b.rr (-16, -8)); b.set ("cprat", 3); b.set ("cpatk", 10); b.set ("cprel", 120); b.set ("cpmix", b.rr (60, 100));
+        b.set ("vol", -11);
+    }
+
+    void subBass (Builder& b)
+    {
+        // house / deep / tech: a clean SUB osc for the floor, a filtered top that FILTER 3 keeps off the sub
+        b.osc (0, b.pick ({ TBasic, TOrgan, TPwm, TSaw }), b.rr (10, 60), 0, 0, 1, 0, b.rr (45, 65));
+        b.phase (0, 0, 0);
+        b.legato (b.rr (0, 40));
+        b.env (1, 0, b.rr (250, 700), b.rr (30, 80), b.rr (40, 90));
+        b.env (2, 0, b.rr (90, 220), 0, 60);
+        b.filt (1, b.pick ({ FLp24, FLp12, FSharp24 }), b.rr (300, 900), b.rr (10, 35), b.rr (5, 25), 0, 40);
+        b.mod (SEnv1 + 1, DF1Cut, b.rr (20, 40));
+        b.set ("f2on", 0);
+        b.set ("f3on", 1); b.set ("f3type", FHp12); b.set ("f3cut", b.rr (90, 160)); b.set ("f3res", 0);
+        b.set ("subon", 1); b.set ("subwave", (float) b.pick ({ 0, 0, 1 })); b.set ("suboct", (float) b.pick ({ 0, -1 })); b.set ("sublvl", b.rr (60, 85));
+        b.set ("cpon", 1); b.set ("cpthr", -12); b.set ("cprat", b.rr (3, 5)); b.set ("cpatk", b.rr (5, 15)); b.set ("cprel", 90);
+        b.set ("drift", 0); b.set ("spread", 0);
+        b.set ("vol", -6);
+    }
+
+    void shimmerPad (Builder& b)
+    {
+        b.osc (0, b.pick ({ TVocal, TOrgan, TBasic, TSaw }), b.rr (20, 80), 0, 0, b.ri (4, 8), b.rr (15, 35), 60);
+        b.osc (1, b.pick ({ TBasic, TOrgan }), b.rr (0, 50), 1, b.pick ({ 0, 7 }), b.ri (2, 5), b.rr (10, 25), 40);
+        b.poly();
+        b.env (1, b.rr (300, 1500), 1500, b.rr (70, 100), b.rr (1500, 3500));
+        b.filt (1, b.pick ({ FLp12, FLp24 }), b.rr (1500, 5000), b.rr (5, 20), 0, 0, 20);
+        b.lfoHz (1, LSine, b.rr (0.05f, 0.25f), LFree);
+        b.mod (SLfo1, oscDest (0, OPos), b.rr (15, 35));
+        b.modfx (MChorus, b.rr (0.2f, 0.5f), b.rr (30, 50), 10, b.rr (25, 40));
+        b.reverb (b.rr (80, 100), b.rr (70, 92), b.rr (35, 50), b.rr (20, 50), 30);
+        b.set ("rvshim", b.rr (45, 85));
+        b.set ("wdon", 1); b.set ("wdwid", b.rr (140, 190));
+        b.set ("vol", -12);
+    }
+
     struct Style { const char* name; Recipe fn; int count; float trimDb; Kind kind; }; // trim: rough level match (PresetLevels.h refines it)
 }
 
@@ -553,6 +648,9 @@ const std::vector<skazi::Preset>& presets()
             { "PAD", pad, 30, 4, KPad },                  { "KEYS", keys, 20, 6, KPluck },                    { "BELL", bell, 15, 8, KPluck },
             { "STAB", stab, 20, 6, KPluck },              { "SHIFT METAL", shiftMetal, 15, 6, KFx },          { "FX RISER", fxRiser, 15, 6, KFx },
             { "CHAOS", chaosTexture, 20, 6, KFx },
+            // 2.0 (appended: every 1.x preset keeps its sound and its place)
+            { "SUPER LEAD", superLead, 25, 6, KLead },    { "SEQ BASS", seqBass, 20, 4, KTightBass },       { "CHORD STAB", chordStab, 20, 6, KPluck },
+            { "SUB BASS", subBass, 25, 4, KBass },        { "SHIMMER PAD", shimmerPad, 20, 4, KPad },
         };
         int g = 0;
         for (int s = 0; s < (int) std::size (styles); ++s)

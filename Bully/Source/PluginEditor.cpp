@@ -447,9 +447,10 @@ void WaveView::update()
     const int tab = (int) proc.v (paramDefs()[(size_t) p.tab].id);
     const float w[4] = { proc.v (paramDefs()[(size_t) p.w1t].id), proc.v (paramDefs()[(size_t) p.w1].id),
                          proc.v (paramDefs()[(size_t) p.w2t].id), proc.v (paramDefs()[(size_t) p.on].id) };
-    if (std::abs (pos - lastPos) > 0.2f || tab != lastTab || std::memcmp (w, lastW, sizeof (w)) != 0)
+    const auto* user = proc.engine.userBank[(size_t) o].load();
+    if (std::abs (pos - lastPos) > 0.2f || tab != lastTab || user != lastUser || std::memcmp (w, lastW, sizeof (w)) != 0)
     {
-        lastPos = pos; lastTab = tab; std::memcpy (lastW, w, sizeof (w));
+        lastPos = pos; lastTab = tab; lastUser = user; std::memcpy (lastW, w, sizeof (w));
         repaint();
     }
 }
@@ -459,7 +460,9 @@ void WaveView::paint (Graphics& g)
     auto b = getLocalBounds().toFloat();
     screen (g, b);
     const bool on = lastW[3] > 0.5f;
-    const auto& bank = WaveBank::get();
+    const bool isUser = lastTab >= kUserTable;
+    const auto& bank = isUser && lastUser != nullptr ? *lastUser : WaveBank::get();
+    const int shownTab = isUser ? 0 : jmax (0, lastTab);
     const int frames = 14;
     const float depth = 26.0f, w = b.getWidth() - depth - 16.0f, h = b.getHeight() * 0.32f;
     const float pos = jlimit (0.0f, 1.0f, lastPos * 0.01f);
@@ -471,7 +474,7 @@ void WaveView::paint (Graphics& g)
         for (int i = 0; i <= 64; ++i)
         {
             const float x = i / 64.0f;
-            const float y = y0 - bank.preview (jmax (0, lastTab), t, x) * h;
+            const float y = y0 - bank.preview (shownTab, t, x) * h;
             if (i == 0) p.startNewSubPath (x0 + x * w, y); else p.lineTo (x0 + x * w, y);
         }
         const float hue = std::fmod (0.83f + t * 0.6f, 1.0f);
@@ -484,7 +487,7 @@ void WaveView::paint (Graphics& g)
     for (int i = 0; i <= 128; ++i)
     {
         const float x = i / 128.0f;
-        const float y = y0 - bank.preview (jmax (0, lastTab), pos, x) * h;
+        const float y = y0 - bank.preview (shownTab, pos, x) * h;
         if (i == 0) p.startNewSubPath (x0 + x * w, y); else p.lineTo (x0 + x * w, y);
     }
     if (on) glowPath (g, p, Colour::fromHSV (std::fmod (0.83f + pos * 0.6f, 1.0f), 0.8f, 1.0f, 1.0f), 1.8f);
@@ -493,6 +496,11 @@ void WaveView::paint (Graphics& g)
     g.setFont (font (10.0f));
     g.setColour (on ? yellow : dim);
     g.drawText (on ? "WAVETABLE  " + String (roundToInt (pos * 255)) + " / 256" : "OFF", b.reduced (8, 4).toNearestInt(), Justification::topRight);
+    g.setColour (dim);
+    if (isUser)
+        g.drawText (lastUser != nullptr ? "USER: " + proc.userTableName (o).toUpperCase() : "DROP A WAV HERE", b.reduced (8, 4).toNearestInt(), Justification::topLeft);
+    else
+        g.drawText ("DROP A WAV TO LOAD", b.reduced (8, 4).toNearestInt(), Justification::bottomLeft);
 }
 
 //==============================================================================
@@ -822,6 +830,69 @@ void Page::tickKnobs()
 
 //==============================================================================
 // MAIN page
+//==============================================================================
+void SeqView::update()
+{
+    const int step = proc.engine.uiSeqStep.load();
+    bool changed = step != lastStep;
+    for (int k = 0; k < kSteps; ++k)
+    {
+        const float v = proc.v (paramDefs()[(size_t) Ix::get().seq[k]].id);
+        if (v != last[k]) { last[k] = v; changed = true; }
+    }
+    lastStep = step;
+    if (changed) repaint();
+}
+
+void SeqView::paint (Graphics& g)
+{
+    auto b = getLocalBounds().toFloat();
+    screen (g, b);
+    const int len = (int) proc.v ("seqlen");
+    const bool note = proc.v ("seqmode") > 0.5f;
+    const float cw = (b.getWidth() - 16.0f) / kSteps, mid = b.getCentreY(), half = b.getHeight() * 0.5f - 12.0f;
+    g.setColour (Colours::white.withAlpha (0.12f));
+    g.drawHorizontalLine ((int) mid, b.getX() + 8, b.getRight() - 8);
+    for (int k = 0; k < kSteps; ++k)
+    {
+        const float x = b.getX() + 8.0f + k * cw;
+        const bool active = k < len, playing = k == lastStep;
+        const Colour c = (k / 4) % 2 == 0 ? cyan : pink;
+        const float h = last[k] * 0.01f * half;
+        auto bar = Rectangle<float> (x + 3, h >= 0 ? mid - h : mid, cw - 6, jmax (2.0f, std::abs (h)));
+        if (playing) { g.setColour (c.withAlpha (0.18f)); g.fillRoundedRectangle (x + 1, b.getY() + 6, cw - 2, b.getHeight() - 12, 4.0f); }
+        g.setColour (c.withAlpha (active ? (playing ? 1.0f : 0.75f) : 0.18f));
+        g.fillRoundedRectangle (bar, 2.5f);
+        g.setFont (font (9.0f));
+        g.setColour (active ? text : dim.withAlpha (0.4f));
+        const int semis = (int) std::round (last[k] * 0.12f);
+        const String lab = note ? (semis > 0 ? "+" : "") + String (semis) : String (k + 1);
+        g.drawText (lab, (int) x, (int) b.getBottom() - 16, (int) cw, 12, Justification::centred);
+    }
+}
+
+void SeqView::mouseDrag (const MouseEvent& e)
+{
+    auto b = getLocalBounds().toFloat();
+    const float cw = (b.getWidth() - 16.0f) / kSteps, half = b.getHeight() * 0.5f - 12.0f;
+    const int k = jlimit (0, kSteps - 1, (int) ((e.position.x - 8.0f) / cw));
+    const float v = jlimit (-100.0f, 100.0f, (b.getCentreY() - e.position.y) / half * 100.0f);
+    // a fast drag skips columns: fill the ones in between on a straight line
+    const int from = e.mouseWasDraggedSinceMouseDown() ? jlimit (0, kSteps - 1, dragStep) : k;
+    for (int j = jmin (from, k); j <= jmax (from, k); ++j)
+    {
+        const float t = from == k ? 1.0f : (float) (j - from) / (float) (k - from);
+        proc.setParam ("sq" + String (j + 1), std::round (dragValue + (v - dragValue) * t));
+    }
+    dragStep = k; dragValue = v;
+}
+
+void SeqView::mouseDoubleClick (const MouseEvent& e)
+{
+    const float cw = (getWidth() - 16.0f) / kSteps;
+    proc.setParam ("sq" + String (jlimit (0, kSteps - 1, (int) ((e.position.x - 8.0f) / cw)) + 1), 0.0f);
+}
+
 namespace
 {
     String sid (const char* prefix, int n, const char* what) { return String (prefix) + String (n) + what; }
@@ -1208,7 +1279,7 @@ namespace
             label ("MONO retriggers every note (psy basses), LEGATO glides between held notes, POLY plays chords. "
                    "For a tight psy bass set the oscillator's PHASE to 0 and RAND to 0 so every hit is identical.",
                    { r.getX() + 24, r.getY() + 140, r.getWidth() - 48, 60 }, dim, 12.0f, Justification::topLeft);
-            label ("BULLY 1.0  by Asher Swissa  -  SKAZI", { r.getX() + 24, r.getBottom() - 40, 500, 20 }, pink, 13.0f);
+            label ("BULLY 2.0  by Asher Swissa  -  SKAZI", { r.getX() + 24, r.getBottom() - 40, 500, 20 }, pink, 13.0f);
 
             const Rectangle<int> c (160, 372, 920, 230);
             panels.push_back ({ c, "ANALOG CHARACTER", pink });
@@ -1221,6 +1292,71 @@ namespace
         }
         void tick() override { tickKnobs(); }
     };
+
+    //==========================================================================
+    // 2.0: SUB, FILTER 3, CHORD, STEP SEQ, SHIMMER, WIDENER, COMP
+    class SuperPage : public Page
+    {
+    public:
+        explicit SuperPage (BullyProcessor& p) : Page (p), seq (p)
+        {
+            auto card = [&] (Rectangle<int> r, const String& title, Colour c, const String& onId)
+            {
+                panels.push_back ({ r, title, c });
+                if (onId.isNotEmpty()) toggle (onId, "ON", c, { r.getRight() - 46, r.getY() + 5, 38, 18 });
+                return r;
+            };
+            auto row = [&] (Rectangle<int> r, Colour c, std::initializer_list<std::pair<const char*, const char*>> ks, int y, int size = 40)
+            {
+                const int n = (int) ks.size(), cell = jmin (78, (r.getWidth() - 20) / n);
+                int x = r.getX() + (r.getWidth() - n * cell) / 2;
+                for (auto [id, name] : ks) { knob (id, name, c, size, x, r.getY() + y, cell); x += cell; }
+            };
+            auto note = [&] (Rectangle<int> r, const String& t) { label (t, { r.getX() + 12, r.getBottom() - 30, r.getWidth() - 24, 28 }, dim, 9.5f, Justification::topLeft); };
+
+            auto r = card ({ 10, 0, 300, 196 }, "SUB OSC", green, "subon");
+            choices ("subwave", green, { r.getX() + 12, r.getY() + 34, 190, 20 });
+            toggle ("subf1", "TO F1", green, { r.getX() + 212, r.getY() + 34, 76, 20 });
+            row (r, green, { { "suboct", "OCTAVE" }, { "sublvl", "LEVEL" } }, 64);
+            note (r, "A clean wave under every note, straight to the output (or into FILTER 1).");
+
+            r = card ({ 318, 0, 420, 196 }, "FILTER 3", orange, "f3on");
+            combo ("f3type", { r.getX() + 100, r.getY() + 5, 150, 19 });
+            row (r, orange, { { "f3cut", "CUTOFF" }, { "f3res", "RES" }, { "f3drv", "DRIVE" }, { "f3var", "VAR" }, { "f3key", "KEY" }, { "f3mix", "MIX" } }, 40);
+            note (r, "After FILTER 1 + 2, before the SUB. Every BULLY filter type.");
+
+            r = card ({ 746, 0, 484, 196 }, "CHORD MEMORY", yellow, {});
+            choices ("chord", yellow, { r.getX() + 12, r.getY() + 36, r.getWidth() - 24, 48 });
+            note (r, "One key plays the whole chord. Works with the ARP: hold one note, get an arpeggio.");
+
+            r = card ({ 10, 204, 1220, 226 }, "STEP SEQUENCER", cyan, "seqon");
+            choices ("seqmode", cyan, { r.getX() + 150, r.getY() + 5, 120, 18 });
+            combo ("seqrate", { r.getX() + 280, r.getY() + 5, 90, 18 });
+            seq.setBounds (r.getX() + 10, r.getY() + 30, r.getWidth() - 200, r.getHeight() - 40);
+            addAndMakeVisible (seq);
+            knob ("seqlen", "LENGTH", cyan, 40, r.getRight() - 182, r.getY() + 34, 84);
+            knob ("seqglide", "GLIDE", cyan, 40, r.getRight() - 96, r.getY() + 34, 84);
+            auto& tag = own (std::make_unique<SourceTag> (SSeq, "STEP SEQ", cyan));
+            tag.setBounds (r.getRight() - 170, r.getY() + 120, 150, 24);
+            label ("NOTE: steps are semitones (+-12). MOD: drag the tag onto any knob.", { r.getRight() - 182, r.getY() + 150, 172, 60 }, dim, 9.5f, Justification::topLeft);
+
+            r = card ({ 10, 438, 300, 196 }, "SHIMMER", purple.brighter (0.4f), {});
+            toggle ("rvon", "REVERB", purple.brighter (0.4f), { r.getRight() - 80, r.getY() + 5, 72, 18 });
+            row (r, purple.brighter (0.4f), { { "rvshim", "SHIMMER" }, { "rvdec", "DECAY" }, { "rvmix", "MIX" } }, 40);
+            note (r, "An octave up fed back into the reverb: angel pads and huge lead tails.");
+
+            r = card ({ 318, 438, 420, 196 }, "STEREO WIDENER", pink, "wdon");
+            row (r, pink, { { "wdwid", "WIDTH" }, { "wdlow", "MONO BELOW" } }, 40);
+            note (r, "Wider top end, bass kept mono for the club.");
+
+            r = card ({ 746, 438, 484, 196 }, "COMPRESSOR", red, "cpon");
+            row (r, red, { { "cpthr", "THRESHOLD" }, { "cprat", "RATIO" }, { "cpatk", "ATTACK" }, { "cprel", "RELEASE" }, { "cpmix", "MIX" } }, 40);
+            note (r, "Glue at the end of the chain, with automatic make-up gain. MIX for parallel.");
+        }
+        void tick() override { tickKnobs(); seq.update(); }
+    private:
+        SeqView seq;
+    };
 }
 } // namespace bui
 
@@ -1231,8 +1367,8 @@ BullyEditor::BullyEditor (BullyProcessor& p) : AudioProcessorEditor (&p), proc (
 #if SKAZI_HAS_LOGO
     logo = ImageCache::getFromMemory (BinaryData::skazi_logo_png, BinaryData::skazi_logo_pngSize);
 #endif
-    const char* names[] = { "MAIN", "FX", "MATRIX", "ARP", "GLOBAL" };
-    for (int i = 0; i < 5; ++i)
+    const char* names[] = { "MAIN", "FX", "MATRIX", "ARP", "GLOBAL", "SUPER" };
+    for (int i = 0; i < 6; ++i)
     {
         auto* t = tabs.add (new TextButton (names[i]));
         t->setColour (TextButton::buttonOnColourId, bui::cyan);
@@ -1244,6 +1380,7 @@ BullyEditor::BullyEditor (BullyProcessor& p) : AudioProcessorEditor (&p), proc (
     pages.push_back (std::make_unique<bui::MatrixPage> (p));
     pages.push_back (std::make_unique<bui::ArpPage> (p));
     pages.push_back (std::make_unique<bui::GlobalPage> (p));
+    pages.push_back (std::make_unique<bui::SuperPage> (p));
     for (auto& pg : pages) addChildComponent (*pg);
 
     for (auto* b : { &undoBtn, &redoBtn, &prevBtn, &nextBtn, &randomBtn, &abBtn }) addAndMakeVisible (b);
@@ -1278,7 +1415,7 @@ BullyEditor::BullyEditor (BullyProcessor& p) : AudioProcessorEditor (&p), proc (
     setSize (1240, 712);
     showPage (0);
     const auto startPage = SystemStats::getEnvironmentVariable ("BULLY_PAGE", {}); // for screenshots: open a page directly
-    if (startPage.isNotEmpty()) showPage (jlimit (0, 4, startPage.getIntValue()));
+    if (startPage.isNotEmpty()) showPage (jlimit (0, 5, startPage.getIntValue()));
     const auto startPreset = SystemStats::getEnvironmentVariable ("BULLY_PRESET", {});
     if (startPreset.isNotEmpty()) proc.loadPreset (startPreset.getIntValue());
     startTimerHz (30);
@@ -1332,7 +1469,7 @@ void BullyEditor::resized()
         g.fillRect (0, 64, getWidth(), 2);
     }
 
-    for (int i = 0; i < tabs.size(); ++i) tabs[i]->setBounds (318 + i * 66, 20, 62, 26);
+    for (int i = 0; i < tabs.size(); ++i) tabs[i]->setBounds (300 + i * 58, 20, 56, 26);
     undoBtn.setBounds (660, 20, 46, 26);
     redoBtn.setBounds (710, 20, 46, 26);
     abBtn.setBounds (760, 20, 26, 26);
@@ -1389,4 +1526,25 @@ void BullyEditor::timerCallback()
     meter.update();
     master->refreshMods();
     if (page >= 0 && page < (int) pages.size()) pages[(size_t) page]->tick();
+}
+
+//==============================================================================
+bool BullyEditor::isInterestedInFileDrag (const StringArray& files)
+{
+    for (auto& f : files)
+        if (File (f).hasFileExtension ("wav;aif;aiff;flac;ogg;mp3")) return true;
+    return false;
+}
+
+void BullyEditor::filesDropped (const StringArray& files, int x, int)
+{
+    // the oscillator under the mouse on the MAIN page (A on the other pages)
+    const int osc = page == 0 ? jlimit (0, kOsc - 1, (x - 10) / 305) : 0;
+    for (auto& f : files)
+        if (File (f).hasFileExtension ("wav;aif;aiff;flac;ogg;mp3") && proc.loadUserTable (osc, File (f)))
+        {
+            showPage (0);
+            return;
+        }
+    AlertWindow::showMessageBoxAsync (MessageBoxIconType::WarningIcon, "BULLY", "Could not read that audio file.");
 }
