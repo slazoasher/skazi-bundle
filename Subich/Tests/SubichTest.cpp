@@ -184,6 +184,93 @@ int main()
         expect (buf.getMagnitude (0, 0, 256) == 0.0f, "PANIC silences held notes");
     }
 
+    // ---- SUPER BASS (2.0) ----
+    // renders one held note into a stereo buffer
+    auto hold = [&] (const Settings& t, int note, int samples)
+    {
+        Engine e; e.prepare (sr);
+        juce::AudioBuffer<float> all (2, samples), buf (2, 256);
+        for (int pos = 0; pos < samples; pos += 256)
+        {
+            juce::MidiBuffer midi;
+            if (pos == 0) midi.addEvent (juce::MidiMessage::noteOn (1, note, 0.9f), 0);
+            e.render (buf, midi, t, nullptr);
+            for (int c = 0; c < 2; ++c) all.copyFrom (c, pos, buf, c, 0, juce::jmin (256, samples - pos));
+        }
+        return all;
+    };
+    auto sane = [] (const juce::AudioBuffer<float>& b)
+    {
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < b.getNumSamples(); ++i)
+                if (! std::isfinite (b.getSample (c, i)) || std::abs (b.getSample (c, i)) > 1.0f) return false;
+        return true;
+    };
+    {
+        auto t = s; t.uni = 7; t.uniDet = 0.6f; t.uniWidth = 1.0f; t.o2level = 0.6f; t.as = 1.0f;
+        const auto b = hold (t, 33, 24000);
+        double side = 0, mid = 0;
+        for (int i = 0; i < 24000; ++i) { const float l = b.getSample (0, i), r = b.getSample (1, i); side += (l - r) * (l - r); mid += (l + r) * (l + r); }
+        expect (sane (b) && side > mid * 0.05, "UNISON 7 voices spread into stereo", "side/mid " + juce::String (side / mid, 3));
+        t.uniWidth = 0.0f;
+        const auto m = hold (t, 33, 4800);
+        expect (m.getMagnitude (0, 0, 4800) > 0.01f && std::abs (m.getRMSLevel (0, 0, 4800) - m.getRMSLevel (1, 0, 4800)) < 1.0e-6f, "UNISON with WIDTH 0 stays mono");
+    }
+    {
+        auto t = s; t.pEnv = 24.0f; t.pDecay = 300.0f;
+        Engine e; e.prepare (sr);
+        juce::AudioBuffer<float> buf (2, 256);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, 33, 0.9f), 0);
+        e.render (buf, midi, t, nullptr);
+        const float early = e.uiFreq.load();
+        juce::MidiBuffer none;
+        for (int b = 0; b < 200; ++b) e.render (buf, none, t, nullptr);
+        const float late = e.uiFreq.load(), base = (float) juce::MidiMessage::getMidiNoteInHertz (33);
+        expect (early > base * 2.5f && std::abs (late - base) < base * 0.02f, "PITCH ENV drops from +24 st to the note (808)",
+                juce::String (early, 1) + " Hz -> " + juce::String (late, 1) + " Hz");
+    }
+    {
+        // the band under the crossover keeps its level even with the dirtiest distortion on top
+        auto lowRms = [&] (const Settings& t)
+        {
+            const auto b = hold (t, 36, 48000); // the sub alone, an octave under C2: 33 Hz
+            double a = 0, c = 0, sum = 0;
+            const double k = 1.0 - std::exp (-juce::MathConstants<double>::twoPi * 50.0 / sr);
+            for (int i = 0; i < 48000; ++i) { a += (b.getSample (0, i) - a) * k; c += (a - c) * k; if (i > 9600) sum += c * c; }
+            return std::sqrt (sum / 38400.0);
+        };
+        auto t = s; t.as = 1.0f; t.f1cut = 2000; t.f1env = 0; t.sublevel = 1.0f; t.drive = 0; t.o1level = 0; t.o2level = 0;
+        const double clean = lowRms (t);
+        t.split = true; t.xover = 120; t.dsOn = true; t.dsType = 4; t.dsAmt = 1.0f; t.ott = 1.0f; t.drive = 1.0f;
+        const double split = lowRms (t);
+        t.split = false;
+        const double dirty = lowRms (t);
+        expect (std::abs (juce::Decibels::gainToDecibels (split / clean)) < 1.5,
+                "CLEAN SUB keeps the low end through max distortion",
+                "clean " + juce::String (clean, 3) + "  split " + juce::String (split, 3) + "  no split " + juce::String (dirty, 3));
+    }
+    {
+        bool ok = true;
+        for (int type = 0; type < 8; ++type)
+        {
+            auto t = s; t.dsOn = true; t.dsType = type; t.dsAmt = 1.0f; t.fmOn = true; t.vowel = type / 7.0f; t.fmRes = 1.0f; t.ott = 1.0f;
+            t.split = type % 2 == 0; t.uni = 1 + type % 7; t.l1dest = DDist; t.l1depth = 1.0f; t.l2dest = DVowel; t.l2depth = 1.0f; t.l2sync = true;
+            ok = ok && sane (hold (t, 30 + type, 24000));
+            const auto r2 = play (t, bassline(), (int) sr);
+            ok = ok && r2.finite && r2.rms > 0.01;
+        }
+        expect (ok, "every DIST type + FORMANT + OTT + wobble stays clean");
+    }
+    {
+        // PUMP at 1/4 and 120 bpm: deepest right after each beat, back up before the next
+        auto t = s; t.as = 1.0f; t.f1env = 0; t.pump = 1.0f; t.pumpRate = 2; t.pumpRel = 0.4f;
+        const auto b = hold (t, 40, 48000);
+        const int beat = 24000;
+        const float dip = b.getMagnitude (0, beat + 200, 1200), up = b.getMagnitude (0, beat + 17000, 1200);
+        expect (dip < up * 0.2f, "PUMP ducks on the beat and comes back", "dip " + juce::String (dip, 3) + "  up " + juce::String (up, 3));
+    }
+
     // presets
     const auto& list = presets();
     std::set<juce::String> names;
@@ -207,7 +294,7 @@ int main()
     std::printf ("\n%d presets:", (int) list.size());
     for (auto& [c, n] : perCat) std::printf (" %s %d,", c.toRawUTF8(), n);
     std::printf ("\n");
-    expect (list.size() == 1000, "1000 presets");
+    expect (list.size() == 1200, "1200 presets");
     expect (names.size() == list.size(), "every preset name unique");
     expect (values.size() == list.size(), "every preset's settings different");
     expect (missing == 0, "presets only use real parameters");

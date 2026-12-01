@@ -9,7 +9,7 @@ Every plugin uses the vendor name **SKAZI**, so DAWs list them together.
 | `Shaksuka` | SHAKSUKA | Random chop & glitch FX |
 | `PitaPump` | PITA PUMP | Sidechain LFO tool |
 | `FilterFish` | The FilterFish | Filter FX: morphing filter with LFO and envelope, distortion, glitch, chorus, flanger, tempo-synced delay, reverb with 11 types (CLASSIC plus the SKAZI REVERB hall, plate, room, chamber, cathedral, spring, shimmer, reverse, gated, blackhole) with decay and pre-delay, inflator, ON/OFF switch, 800 presets |
-| `Subich` | SUBICH | Bass + sub bass synth: 2 osc, sub, 2 filters, 2 LFOs, wheels, 1000 presets |
+| `Subich` | SUBICH | Super bass synth: 2 osc + 7-voice unison (Reese), sub, 808 pitch envelope, 2 filters, clean-sub crossover, 8 distortions, talking formant, OTT, tempo pump, 2 LFOs, wheels, 1200 presets |
 | `Bamba` | BAMBA | Riser & uplift maker: synth risers plus a Splice layer that finds your own riser/uplift samples (short/long, stretch to the bars), snare rolls and gated uplifts quantized 1/2 to 1/128 with an automatable RATE knob, mixer with FX sends, pitch up to +6 octaves with its own curve, 1 to 24 bars, 260 presets with impacts and FX in their own section |
 | `Tahini` | TAHINI | Space delay + reverb: 7 delay types (ping-pong, stereo, tape, digital, BBD, multi-tap, dual), resonant low/high cut and tape/tube/fuzz/crush drive inside the echo loop, pitch on the repeats (+-24 st, shimmer blend), reverse, tape stops, reverb with duck and freeze, 250 presets |
 | `Zhug` | ZHUG | Saturator + widener, 4x oversampled, multiband |

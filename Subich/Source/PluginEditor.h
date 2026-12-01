@@ -87,4 +87,9 @@ private:
     skazi::ParamToggle *o2sync, *o2fm, *l1sync, *l2sync;
     juce::ComboBox *f1type, *f2type, *l1rate, *l2rate, *l1dest, *l2dest;
     skazi::Meter* outMeter;
+
+    // SUPER BASS row
+    skazi::Knob *uni, *unidet, *uniwid, *penv, *pdec, *xover, *dsamt, *dsmix, *vowel, *fmres, *fmmix, *ott, *pump, *prel;
+    skazi::ParamToggle *split, *dson, *fmon;
+    juce::ComboBox *dstype, *prate;
 };

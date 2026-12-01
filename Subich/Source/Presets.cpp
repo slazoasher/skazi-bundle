@@ -202,6 +202,65 @@ namespace
                   g.amp (0, 1, 80, 200, 0, 30, 20, 60); g.lfo (1, LSH, g.pick ({ 4, 3 }), 5, 25, DCut1);
                   g.set ("drive", g.rr (40, 70)); g.hp (30, 45);
               } },
+
+            // ---- SUPER BASS (2.0): new folders go last so every 1.x preset keeps its sound ----
+            { "SUPER REESE", 40, [] (Gen& g)
+              {
+                  g.osc1 (Saw, -1, 0, 30); g.osc2 (Saw, -1, -15, 15, 50, 80); g.sub (40, 70);
+                  g.set ("uni", (float) g.pick ({ 3, 5, 7 })); g.set ("unidet", g.rr (25, 70)); g.set ("uniwid", g.rr (50, 100));
+                  g.f1 (g.pick ({ LP24, LP12 }), 300, 1400, 10, 40, 10, 40); g.fenv (0, 5, 200, 600, 30, 70, 80, 200);
+                  g.amp (0, 3, 300, 900, 70, 100, 60, 200); g.set ("mode", Legato); g.set ("glide", g.rr (20, 90));
+                  g.set ("split", 1); g.set ("xover", g.rr (90, 160));
+                  g.lfo (1, g.pick ({ LSine, LTri }), g.pick ({ 0, 14, 1 }), 10, 35, DCut1);
+                  if (g.chance (0.5f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 3 })); g.set ("dsamt", g.rr (20, 55)); }
+                  g.set ("ott", g.chance (0.5f) ? g.rr (20, 60) : 0.0f);
+              } },
+            { "SUPER 808", 40, [] (Gen& g)
+              {
+                  g.osc1 (Sine, -1, 0, 25, 90); g.set ("o2level", 0); g.set ("sublevel", g.rr (0, 30));
+                  g.set ("penv", g.rr (12, 36)); g.set ("pdec", g.rr (25, 140));
+                  g.f1 (LP24, 1500, 6000, 0, 20, 0, 20, 0, 20); g.set ("f2cut", 20);
+                  g.amp (0, 1, 500, 1600, 0, 60, 200, 700); g.set ("mode", Mono); g.set ("glide", g.rr (0, 120));
+                  g.set ("drive", g.rr (20, 70));
+                  if (g.chance (0.6f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 2, 3 })); g.set ("dsamt", g.rr (15, 60)); g.set ("dsmix", g.rr (40, 100)); }
+                  if (g.chance (0.4f)) { g.set ("split", 1); g.set ("xover", g.rr (60, 110)); }
+              } },
+            { "NEURO", 40, [] (Gen& g)
+              {
+                  g.osc1 (g.pick ({ Saw, Square, FM }), -1, 20, 80); g.osc2 (g.pick ({ Saw, Pulse }), 0, -20, 20, 40, 80, g.pick ({ 0, 7, -5 })); g.sub (50, 80);
+                  g.set ("o2fm", g.chance (0.4f) ? 1.0f : 0.0f);
+                  g.f1 (g.pick ({ BP, LP12, Acid }), 400, 1800, 40, 80, 20, 60, 30, 70); g.fenv (0, 2, 100, 400, 10, 50, 40, 150);
+                  g.amp (0, 2, 200, 600, 60, 100, 40, 150); g.set ("mode", Legato); g.set ("glide", g.rr (10, 60));
+                  g.set ("split", 1); g.set ("xover", g.rr (100, 180));
+                  g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 4, 2, 7, 3 })); g.set ("dsamt", g.rr (40, 85));
+                  g.set ("fmon", 1); g.set ("vowel", g.rr (0, 100)); g.set ("fmres", g.rr (40, 85)); g.set ("fmmix", g.rr (40, 90));
+                  g.set ("ott", g.rr (40, 90));
+                  g.lfo (1, g.pick ({ LSine, LTri, LSaw }), g.pick ({ 3, 4, 8, 7 }), 40, 90, DVowel);
+                  g.lfo (2, LSH, g.pick ({ 3, 4 }), 15, 40, DDist);
+              } },
+            { "WOBBLE", 40, [] (Gen& g)
+              {
+                  g.osc1 (g.pick ({ Saw, Square }), -1, 0, 50); g.osc2 (Saw, -1, -12, 12, 40, 70); g.sub (50, 80);
+                  g.set ("uni", (float) g.pick ({ 1, 3, 5 })); g.set ("unidet", g.rr (15, 40));
+                  g.f1 (g.pick ({ LP24, Acid, LP12 }), 150, 500, 40, 80, 0, 20, 30, 60); g.fenv (0, 2, 100, 300, 20, 60, 40, 120);
+                  g.amp (0, 2, 300, 900, 80, 100, 40, 150); g.set ("mode", Legato); g.set ("glide", g.rr (0, 60));
+                  g.lfo (1, g.pick ({ LSine, LTri, LSquare }), g.pick ({ 3, 4, 8, 7, 2 }), 60, 100, DCut1);
+                  g.set ("split", 1); g.set ("xover", g.rr (100, 150));
+                  if (g.chance (0.5f)) { g.set ("fmon", 1); g.set ("vowel", g.rr (0, 60)); g.set ("fmmix", g.rr (30, 70)); g.lfo (2, LSine, g.v["l1rate"], 30, 70, DVowel); }
+                  else { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 4, 3 })); g.set ("dsamt", g.rr (30, 60)); g.lfo (2, LSine, g.v["l1rate"], 30, 60, DDist); }
+                  g.set ("ott", g.rr (20, 60));
+              } },
+            { "PSY PUMP", 40, [] (Gen& g)
+              {
+                  g.osc1 (g.pick ({ Square, Pulse, Saw }), -1, 0, 45); g.osc2 (g.pick ({ Square, Saw }), -1, -10, 10, 0, 30); g.sub (40, 70);
+                  g.f1 (LP24, 160, 450, 15, 50, 50, 90, 15, 45); g.fenv (0, 1, 50, 140, 0, 8, 20, 60);
+                  g.amp (0, 1, 300, 900, 70, 100, 30, 80); g.set ("drive", g.rr (25, 55));
+                  g.set ("mode", Legato); g.set ("glide", g.rr (10, 50));
+                  g.set ("pump", g.rr (55, 95)); g.set ("prate", (float) g.pick ({ 2, 2, 3 })); g.set ("prel", g.rr (30, 70));
+                  g.set ("split", 1); g.set ("xover", g.rr (90, 140));
+                  if (g.chance (0.5f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 3 })); g.set ("dsamt", g.rr (15, 45)); }
+                  if (g.chance (0.4f)) g.set ("ott", g.rr (15, 45));
+              } },
         };
         return c;
     }

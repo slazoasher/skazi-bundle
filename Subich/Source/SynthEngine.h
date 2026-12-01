@@ -6,6 +6,7 @@
 #include <atomic>
 #include <vector>
 #include "Params.h"
+#include "../../Bully/Source/Fx.h" // shared DIST + OTT
 
 namespace subich
 {
@@ -22,6 +23,13 @@ struct Settings
     int l1shape = LSine; bool l1sync = true; int l1rate = 3; float l1hz = 2, l1depth = 0; int l1dest = DCut1;
     int l2shape = LSH; bool l2sync = false; int l2rate = 4; float l2hz = 0.8f, l2depth = 0; int l2dest = DPitch;
     int mode = Mono; float glideMs = 0, velo = 0.5f; int bend = 2; float drive = 0.25f, volume = 0.7f;
+    // SUPER BASS
+    int uni = 1; float uniDet = 0.25f, uniWidth = 0.6f;
+    float pEnv = 0, pDecay = 80;                      // semitones, ms
+    bool split = false; float xover = 120;
+    bool dsOn = false; int dsType = 0; float dsAmt = 0.4f, dsMix = 1;
+    bool fmOn = false; float vowel = 0, fmRes = 0.5f, fmMix = 1;
+    float ott = 0, pump = 0; int pumpRate = 2; float pumpRel = 0.5f;
 
     static Settings fromValues (const std::function<float (const char*)>& v);
 };
@@ -85,10 +93,12 @@ private:
         bool gated = false;
         float velocity = 1.0f;
         double logFreq = 0, logTarget = 0; // log2(Hz)
-        double ph1 = 0, ph2 = 0, phSub = 0;
+        static constexpr int kUni = 7;
+        double ph1[kUni] {}, ph2[kUni] {}, phSub = 0;
+        float pitchEnv = 0;   // 1 at note start, falls to 0
         float noiseLp = 0;
         Env amp, filt;
-        Filter f1, f2;
+        Filter f1, f2, f1r, f2r; // r: right channel, used when unison is spread
         int coefCounter = 0;
         juce::uint32 age = 0;
         bool isActive() const { return amp.stage != Env::Idle; }
@@ -97,7 +107,8 @@ private:
     void noteOn (int note, float velocity, const Settings& s);
     void noteOff (int note, const Settings& s);
     void startVoice (Voice& v, int note, float velocity, bool retrigger, bool glide, const Settings& s);
-    float renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2);
+    void renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2, float& outL, float& outR);
+    void postChain (float* L, float* R, int n, const Settings& s, float lfo1, float lfo2);
     float osc (int wave, double& phase, double dt, float shape, float pmod, bool& wrapped);
     static float lfoValue (int shape, double phase, float& held, double& lastPhase, juce::Random& rng);
 
@@ -111,5 +122,13 @@ private:
     float bendSemis = 0, bendRaw = 0, modWheel = 0;
     juce::Random rng;
     float outPeak = 0;
+
+    // SUPER BASS post chain: clean sub crossover, DIST + OTT (BULLY's rack), formant, pump
+    bully::FxRack rack;
+    Svf xLp[2][2], xHp[2][2], xPost[2][2]; // [channel][stage], 4th-order Linkwitz-Riley (+ HP after the dirt)
+    Svf formant[2][3];
+    float pumpGain = 1, pDecCoef = 0.99f;
+    double pumpPpq = 0;
+    std::array<float, 64> sliceL {}, sliceR {};
 };
 } // namespace subich

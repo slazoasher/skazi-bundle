@@ -218,8 +218,8 @@ void PerfWheel::mouseUp (const MouseEvent&)
 
 //==============================================================================
 SubichEditor::SubichEditor (SubichProcessor& p)
-    : EditorBase (p, "SUB", "ICH", String::fromUTF8 ("BASS + SUB BASS SYNTH  \xc2\xb7  BY ASHER SWISSA"),
-                  String::fromUTF8 ("SUBICH v1.0  \xc2\xb7  1000 BASS PRESETS  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT")),
+    : EditorBase (p, "SUB", "ICH", String::fromUTF8 ("SUPER BASS SYNTH  \xc2\xb7  BY ASHER SWISSA"),
+                  String::fromUTF8 ("SUBICH v2.0  \xc2\xb7  1200 BASS PRESETS  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT")),
       sp (p), scope (p), filter (p), ampEnv (p, "a", Colour (0xffffe14d)), filtEnv (p, "f", Colour (0xffffb000)),
       keys (p.keyboard, MidiKeyboardComponent::horizontalKeyboard),
       pitchWheel ("PITCH", true, [&p] { return p.engine.uiBend.load(); },
@@ -291,6 +291,22 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     vol = &addKnob ("vol", "VOL", skin::white, "dB", 30);
     outMeter = &addMeter (p.engine.uiOut);
 
+    // SUPER BASS
+    const auto pink = Colour (0xffff4fa3), cyan = Colour (0xff37d5ff), lime = Colour (0xffb6ff3b), violet = Colour (0xffa78bfa);
+    uni = &addKnob ("uni", "VOICES", pink, "", 28); unidet = &addKnob ("unidet", "DETUNE", pink, "%", 28); uniwid = &addKnob ("uniwid", "WIDTH", pink, "%", 28);
+    penv = &addKnob ("penv", "AMOUNT", orange, "st", 28); pdec = &addKnob ("pdec", "DECAY", orange, "ms", 28);
+    split = &addToggle ("split", "ON"); xover = &addKnob ("xover", "X-OVER", green, "Hz", 28);
+    split->setTooltip ("Below X-OVER the bass stays clean and mono; DRIVE, DIST, FORMANT and OTT only hit the top");
+    dson = &addToggle ("dson", "ON"); dstype = &addCombo ("dstype");
+    dsamt = &addKnob ("dsamt", "AMOUNT", red, "%", 28); dsmix = &addKnob ("dsmix", "MIX", red, "%", 28);
+    fmon = &addToggle ("fmon", "ON");
+    fmon->setTooltip ("Talking 'yoy' bass: three vowel formants. Point an LFO at FORMANT VOWEL to make it talk");
+    vowel = &addKnob ("vowel", "VOWEL", cyan, "%", 28); fmres = &addKnob ("fmres", "RESO", cyan, "%", 28); fmmix = &addKnob ("fmmix", "MIX", cyan, "%", 28);
+    vowel->setFormatter ([] (double v) { static const char* n[] = { "A", "E", "I", "O", "U" }; return String (n[jlimit (0, 4, (int) std::round (v / 25.0))]); });
+    ott = &addKnob ("ott", "DEPTH", lime, "%", 28);
+    prate = &addCombo ("prate");
+    pump = &addKnob ("pump", "DEPTH", violet, "%", 28); prel = &addKnob ("prel", "RELEASE", violet, "%", 28);
+
     keys.setAvailableRange (24, 71);
     keys.setColour (MidiKeyboardComponent::whiteNoteColourId, Colour (0xffe9eaec));
     keys.setColour (MidiKeyboardComponent::blackNoteColourId, Colour (0xff111113));
@@ -320,7 +336,7 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     addAndMakeVisible (panicBtn);
     addAndMakeVisible (randomBtn);
 
-    setSize (1000, 684);
+    setSize (1000, 788);
 }
 
 void SubichEditor::layout()
@@ -398,14 +414,30 @@ void SubichEditor::layout()
     put (*vol, 924, y2 + 28, 30, 56);
     outMeter->setBounds (946, y2 + 92, 12, 62);
 
+    // row 3: SUPER BASS
+    const int y3 = 564, h3 = 96, ky = y3 + 30;
+    auto superPanel = [&] (int x, int w, const String& title, skazi::ParamToggle* on)
+    {
+        panel ({ x, y3, w, h3 }, title);
+        if (on != nullptr) on->setBounds (x + w - 42, y3 + 6, 36, 20);
+    };
+    superPanel (20, 140, "UNISON", nullptr);       knobRow ({ uni, unidet, uniwid }, 24, ky, 28, 44);
+    superPanel (168, 108, "PITCH ENV", nullptr);   knobRow ({ penv, pdec }, 172, ky, 28, 50);
+    superPanel (284, 128, "CLEAN SUB", split);     knobRow ({ xover }, 320, ky, 28, 56);
+    superPanel (420, 150, "DIST", dson);           dstype->setBounds (470, y3 + 5, 56, 21); knobRow ({ dsamt, dsmix }, 432, ky, 28, 64);
+    superPanel (578, 160, "FORMANT", fmon);        knobRow ({ vowel, fmres, fmmix }, 584, ky, 28, 50);
+    superPanel (746, 70, "OTT", nullptr);          knobRow ({ ott }, 754, ky, 28, 54);
+    superPanel (824, 156, "PUMP", nullptr);        prate->setBounds (870, y3 + 5, 62, 21); knobRow ({ pump, prel }, 836, ky, 28, 64);
+
     // performance strip: wheels, glide, panic, random, then the keyboard
-    panel ({ 20, 564, 236, 76 }, {});
-    pitchWheel.setBounds (28, 567, 34, 70);
-    modWheel.setBounds (68, 567, 34, 70);
-    put (*glideBig, 104, 568, 34, 56);
-    panicBtn.setBounds (166, 572, 82, 28);
-    randomBtn.setBounds (166, 606, 82, 28);
-    keys.setBounds (264, 564, 716, 76);
+    const int y4 = 668;
+    panel ({ 20, y4, 236, 76 }, {});
+    pitchWheel.setBounds (28, y4 + 3, 34, 70);
+    modWheel.setBounds (68, y4 + 3, 34, 70);
+    put (*glideBig, 104, y4 + 4, 34, 56);
+    panicBtn.setBounds (166, y4 + 8, 82, 28);
+    randomBtn.setBounds (166, y4 + 42, 82, 28);
+    keys.setBounds (264, y4, 716, 76);
     keys.setKeyWidth (716.0f / 28.0f);
     keys.setLowestVisibleKey (24);
 }
