@@ -109,16 +109,16 @@
   .promo .head{margin-bottom:30px}
   .promo .frame{max-width:1000px;margin:0 auto;border-radius:14px;padding:6px;background:var(--metal);box-shadow:0 40px 90px -30px rgba(225,6,0,.55),0 30px 60px -20px #000}
   .promo video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:9px;background:#000}
-  .howto{max-width:1000px;margin:34px auto 0}
+  .howto{max-width:1320px;margin:34px auto 0}
   .howto h3{font-size:13px;letter-spacing:.18em;color:#bbb;margin:0 0 12px;text-align:center;font-weight:700}
-  .howto .row{display:flex;gap:16px;justify-content:center}
-  .howto .clip{position:relative;flex:0 0 200px;border-radius:12px;overflow:hidden;cursor:pointer;background:#000;box-shadow:0 20px 40px -18px rgba(225,6,0,.5);outline:1px solid #333}
+  .howto .row{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+  .howto .clip{position:relative;flex:0 0 160px;border-radius:12px;overflow:hidden;cursor:pointer;background:#000;box-shadow:0 20px 40px -18px rgba(225,6,0,.5);outline:1px solid #333}
   .howto .clip video{display:block;width:100%;aspect-ratio:9/16;height:auto;object-fit:cover;background:#000}
   .howto .clip .tag{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 9px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.85));pointer-events:none}
   .howto .clip .tag i{display:block;margin-top:3px;font-size:10px;font-style:normal;color:var(--red2)}
   .howto .clip.on{outline:2px solid var(--red)}
   .howto .clip.on .tag i{color:#fff}
-  @media (max-width:700px){.howto .row{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 4px 6px}.howto .clip{flex-basis:62%;scroll-snap-align:center}}
+  @media (max-width:700px){.howto .row{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 4px 6px}.howto .clip{flex-basis:62%;scroll-snap-align:center}}
   @media (prefers-reduced-motion:reduce){.howto .clip video{animation:none}}
 
   /* new in this update */
@@ -187,7 +187,7 @@
 <div class="update-bar" id="update-bar">
   <div class="wrap">
     <span class="pill">NEW VERSION</span>
-    <span>SKAZI Bundle <b id="update-version">update</b> is out: new VST <b>SKABOTIC</b>, the robot voice mutator, plus the <b>SKAZILAYZER</b> analyser</span>
+    <span>SKAZI Bundle <b id="update-version">update</b> is out: new acid machine <b>STB33</b>, plus <b>SUBICH 2.0</b> and <b>BULLY 2.0</b></span>
     <a class="go" href="#download">Download free</a>
   </div>
   <button class="x" aria-label="Hide" onclick="hideUpdateBar()">&times;</button>
@@ -216,9 +216,9 @@
 <header class="hero" id="top">
   <div class="wrap">
     <div>
-      <span class="kicker"><i></i> 100% FREE DOWNLOAD · NEW: MIDI GOD 1.2 + FIXES</span>
+      <span class="kicker"><i></i> 100% FREE DOWNLOAD · NEW: STB33 + SUBICH 2.0 + BULLY 2.0</span>
       <h1>SKAZI<br><span>BUNDLE</span></h1>
-      <p class="lead">26 synths and effects in one installer: a robot voice mutator, a real-time analyser, a kinetic reactor filter and multi-FX, an additive star synth, three wavetable synths, a wavetable + granular synth, a kick synth, two acid bass line synths, a mega reverb machine, a 6-band dynamic EQ, a morphing filter, a phase-safe stereo imager, a MIDI pattern generator, bass machine, risers, glitch chops and multi-FX, 4-band fuzz, sidechain, tape delay and saturation. Built for psytrance, techno, house and everything in between.</p>
+      <p class="lead">26 synths and effects in one installer: a robot voice mutator, a real-time analyser, a kinetic reactor filter and multi-FX, an additive star synth, three wavetable synths, a wavetable + granular synth, a kick synth, three acid bass line synths, a mega reverb machine, a 6-band dynamic EQ, a morphing filter, a phase-safe stereo imager, a MIDI pattern generator, bass machine, risers, glitch chops and multi-FX, 4-band fuzz, sidechain, tape delay and saturation. Built for psytrance, techno, house and everything in between.</p>
       <div class="ctas" id="download">
         <a class="btn btn-red" href="https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.Setup.exe">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.1 10.4 4v7.1H3zm0 13.8 7.4 1.1v-7H3zm8.3 1.2L21 21.5V13h-9.7zm0-16.2v7.2H21V2.5z"/></svg>
@@ -249,7 +249,7 @@
   <div class="wrap">
     <div class="head"><h2>WATCH: <span style="color:var(--red)">26 PLUGINS</span> IN 27 SECONDS</h2><p>Every plugin in the bundle, newest first, cut to the last drop of "Sambusak" by Skazi &amp; Shigaon. Sound on.</p></div>
     <div class="frame"><video src="video/skazi-bundle-promo.mp4?v=26" poster="img/promo-poster.jpg?v=26" controls playsinline preload="metadata" width="1920" height="1080"></video></div>
-    <div class="howto"><h3>QUICK HOW-TOS · POINT TO PLAY</h3><div class="row"><div class="clip" role="button" tabindex="0" aria-label="Play the SKY Z how-to with sound"><video src="video/howto-skyz.mp4?v=1" poster="img/howto-skyz.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKY Z <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKATOM how-to with sound"><video src="video/howto-skatom.mp4?v=1" poster="img/howto-skatom.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKATOM <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKABOTIC how-to with sound"><video src="video/howto-skabotic.mp4?v=1" poster="img/howto-skabotic.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKABOTIC <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKACID how-to with sound"><video src="video/howto-skacid.mp4?v=1" poster="img/howto-skacid.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKACID <i>&#9654; CLICK FOR SOUND</i></div></div></div></div>
+    <div class="howto"><h3>QUICK HOW-TOS · POINT TO PLAY</h3><div class="row"><div class="clip" role="button" tabindex="0" aria-label="Play the SKY Z how-to with sound"><video src="video/howto-skyz.mp4?v=1" poster="img/howto-skyz.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKY Z <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKATOM how-to with sound"><video src="video/howto-skatom.mp4?v=1" poster="img/howto-skatom.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKATOM <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKABOTIC how-to with sound"><video src="video/howto-skabotic.mp4?v=1" poster="img/howto-skabotic.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKABOTIC <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKACID how-to with sound"><video src="video/howto-skacid.mp4?v=1" poster="img/howto-skacid.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKACID <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKAZON how-to with sound"><video src="video/howto-skazon.mp4?v=1" poster="img/howto-skazon.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKAZON <i>&#9654; CLICK FOR SOUND</i></div></div><div class="clip" role="button" tabindex="0" aria-label="Play the SKWIDE how-to with sound"><video src="video/howto-skwide.mp4?v=1" poster="img/howto-skwide.jpg?v=1" muted loop playsinline preload="none" width="540" height="960"></video><div class="tag">SKWIDE <i>&#9654; CLICK FOR SOUND</i></div></div></div></div>
   </div>
 </section>
 
