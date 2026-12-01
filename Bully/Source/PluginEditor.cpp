@@ -1499,7 +1499,7 @@ void BullyEditor::paint (Graphics& g)
     Path word;
     ga.createPath (word);
     DropShadow (Colour (0xffff00c8).withAlpha (0.7f), 12, {}).drawForPath (g, word);
-    g.setGradientFill (bui::rainbow (116, 0, 116 + word.getBounds().getWidth(), 0));
+    g.setColour (bui::pink); // one solid colour (the user's choice), the glow stays
     g.fillPath (word);
     GlyphArrangement by;
     by.addLineOfText (bui::font (13.0f).withExtraKerningFactor (0.2f), "BY ASHER SWISSA", 117, 58);

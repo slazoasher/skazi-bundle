@@ -15,6 +15,7 @@ namespace
         Values& v;
         float rr (float lo, float hi) { return std::round ((lo + r.nextFloat() * (hi - lo)) * 10.0f) / 10.0f; }
         int pick (std::initializer_list<int> l) { return *(l.begin() + r.nextInt ((int) l.size())); }
+        int ri (int lo, int hi) { return lo + r.nextInt (hi - lo + 1); }
         bool chance (float p) { return r.nextFloat() < p; }
         void set (const char* id, float x) { v[id] = x; }
 
@@ -38,255 +39,163 @@ namespace
         void hp (float c0 = 28, float c1 = 45) { set ("f2type", HP12); set ("f2cut", rr (c0, c1)); set ("f2res", rr (5, 25)); }
     };
 
-    using Style = std::function<void (Gen&)>;
+    // Every preset = a bass TYPE (its folder: the oscillators and what makes it that sound)
+    // + a SHAPE (how it moves in time) + a TONE (dark to bright). Inside a folder each next preset
+    // changes both the shape and the tone, so no two neighbours feel alike.
+    enum Shape { Pluck, Punch, Hold, LongTail, Swell, NumShapes };
 
-    struct Category { const char* name; int count; Style style; };
-
-    const std::vector<Category>& categories()
+    void shape (Gen& g, int s)
     {
-        static const std::vector<Category> c = {
-            { "PSYTRANCE", 160, [] (Gen& g)
-              {
-                  switch (g.r.nextInt (5))
-                  {
-                      // Psy lines: square / pulse waves with glide between the rolling notes
-                      case 0: // full-on rolling
-                          g.osc1 (g.pick ({ Square, Square, Pulse, Saw }), -1, 0, 45); g.osc2 (g.pick ({ Square, Saw }), -1, -12, 12, 0, 35); g.sub (30, 60);
-                          g.f1 (LP24, 140, 380, 15, 50, 55, 90, 15, 45); g.fenv (0, 1, 50, 140, 0, 8, 20, 60);
-                          g.amp (0, 1, 80, 170, 0, 25, 15, 50); g.set ("drive", g.rr (25, 55));
-                          g.set ("mode", Legato); g.set ("glide", g.rr (20, 70)); break;
-                      case 1: // progressive
-                          g.osc1 (g.pick ({ Square, Pulse, Tri }), -1, 0, 50); g.osc2 (g.pick ({ Sine, Square }), -1, -5, 5, 20, 50); g.sub (40, 70);
-                          g.f1 (g.pick ({ LP24, LP12 }), 200, 600, 10, 35, 30, 60); g.fenv (0, 2, 120, 300, 10, 40, 40, 120);
-                          g.amp (0, 2, 150, 320, 20, 55, 30, 90); g.set ("drive", g.rr (10, 35));
-                          g.set ("mode", Legato); g.set ("glide", g.rr (35, 110)); break;
-                      case 2: // dark / forest
-                          g.osc1 (g.pick ({ FM, Square, Pulse }), -1, 20, 70); g.osc2 (g.pick ({ Saw, Square }), -1, -20, 20, 10, 40); g.sub (30, 55);
-                          g.f1 (g.pick ({ Acid, LP24 }), 180, 450, 45, 80, 50, 85, 20, 60); g.set ("noise", g.rr (3, 15));
-                          g.fenv (0, 1, 40, 110, 0, 10, 20, 50); g.amp (0, 1, 70, 150, 0, 20, 15, 45);
-                          g.lfo (1, LSH, g.pick ({ 4, 5, 9 }), 10, 35, DCut1); g.set ("drive", g.rr (35, 70));
-                          g.set ("mode", Legato); g.set ("glide", g.rr (15, 45)); break;
-                      case 3: // goa acid
-                          g.osc1 (g.pick ({ Square, Square, Saw }), -1); g.sub (25, 50);
-                          g.f1 (Acid, 200, 600, 60, 88, 55, 90, 20, 50); g.fenv (0, 1, 80, 220, 0, 15, 30, 80);
-                          g.amp (0, 1, 120, 260, 30, 70, 20, 60); g.set ("mode", Legato); g.set ("glide", g.rr (20, 80)); break;
-                      default: // twilight
-                          g.osc1 (Square, -1, 10, 50); g.osc2 (Pulse, 0, -8, 8, 10, 30); g.sub (35, 60);
-                          g.f1 (LP12, 300, 800, 25, 55, 35, 60); g.fenv (0, 1, 80, 200, 5, 25, 30, 80);
-                          g.amp (0, 1, 100, 220, 10, 40, 20, 60); g.lfo (2, LSine, 0, 2, 6, DPitch, false, g.rr (3, 6));
-                          g.set ("mode", Legato); g.set ("glide", g.rr (40, 120)); break;
-                  }
-                  g.hp (30, 45);
-              } },
-            { "HOUSE", 140, [] (Gen& g)
-              {
-                  switch (g.r.nextInt (4))
-                  {
-                      case 0: // deep
-                          g.osc1 (g.pick ({ Sine, Tri }), -1, 0, 40); g.osc2 (Tri, 0, -5, 5, 10, 30); g.sub (50, 80);
-                          g.f1 (LP12, 300, 900, 5, 25, 10, 35); g.fenv (0, 5, 150, 400, 30, 70, 50, 150);
-                          g.amp (0, 5, 200, 500, 50, 95, 50, 150); break;
-                      case 1: // tech house
-                          g.osc1 (g.pick ({ Saw, Square }), -1); g.sub (40, 70);
-                          g.f1 (LP24, 200, 500, 20, 50, 40, 70, 10, 40); g.fenv (0, 1, 100, 250, 0, 20, 30, 80);
-                          g.amp (0, 1, 120, 280, 10, 50, 30, 80); g.set ("drive", g.rr (20, 50)); break;
-                      case 2: // organ (M1 style)
-                          g.osc1 (FM, -1, 30, 60); g.osc2 (Sine, 0, -3, 3, 30, 60); g.sub (40, 70);
-                          g.f1 (LP12, 800, 2500, 5, 20, 10, 30); g.fenv (0, 1, 150, 350, 40, 80, 50, 120);
-                          g.amp (0, 2, 200, 400, 60, 100, 40, 100); break;
-                      default: // funky
-                          g.osc1 (g.pick ({ Square, Pulse }), -1, 10, 50); g.sub (30, 60);
-                          g.f1 (LP24, 250, 700, 25, 55, 40, 75); g.fenv (0, 1, 70, 180, 0, 15, 20, 60);
-                          g.amp (0, 1, 90, 200, 10, 40, 20, 60); g.set ("mode", Legato); g.set ("glide", g.rr (10, 40)); break;
-                  }
-                  g.hp (25, 40);
-              } },
-            { "INDIE DANCE", 120, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Saw, Square, Saw }), -1, 0, 30);
-                  g.osc2 (g.pick ({ Saw, Square }), g.chance (0.3f) ? 0 : -1, 5, 14, 40, 75);
-                  g.sub (20, 50);
-                  g.f1 (g.pick ({ LP24, LP24, LP12 }), 300, 1200, 20, 50, 30, 70, 15, 45);
-                  g.fenv (0, 3, 120, 350, 10, 45, 40, 140); g.amp (0, 3, 150, 400, 40, 85, 40, 140);
-                  g.set ("mode", g.pick ({ Mono, Legato })); g.set ("glide", g.rr (15, 90)); g.set ("drive", g.rr (20, 50));
-                  if (g.chance (0.3f)) g.lfo (1, LTri, g.pick ({ 0, 14 }), 5, 20, DCut1);
-                  g.hp (30, 45);
-              } },
-            { "TECHNO", 140, [] (Gen& g)
-              {
-                  switch (g.r.nextInt (4))
-                  {
-                      case 0: // rumble
-                          g.osc1 (Sine, -1, 20, 60); g.osc2 (Tri, -1, -4, 4, 20, 40); g.sub (60, 90);
-                          g.f1 (LP12, 100, 220, 5, 25, 5, 25, 30, 60); g.fenv (0, 5, 200, 600, 30, 70, 100, 400);
-                          g.amp (0, 10, 300, 900, 40, 80, 200, 600); g.set ("drive", g.rr (35, 65));
-                          g.lfo (1, LSine, g.pick ({ 3, 4 }), 5, 20, DVolume); break;
-                      case 1: // acid
-                          g.osc1 (g.pick ({ Saw, Square }), -1); g.sub (20, 45);
-                          g.f1 (Acid, 180, 500, 60, 90, 50, 90, 20, 60); g.fenv (0, 1, 80, 250, 0, 15, 30, 80);
-                          g.amp (0, 1, 120, 300, 30, 70, 30, 80); g.set ("mode", Legato); g.set ("glide", g.rr (30, 70)); break;
-                      case 2: // peak time
-                          g.osc1 (Saw, -1, 0, 40); g.osc2 (Saw, -1, -10, 10, 20, 50); g.sub (40, 70);
-                          g.f1 (LP24, 160, 420, 25, 55, 45, 80, 25, 55); g.fenv (0, 1, 60, 160, 0, 10, 20, 60);
-                          g.amp (0, 1, 80, 200, 0, 30, 20, 60); g.set ("drive", g.rr (35, 70)); break;
-                      default: // minimal
-                          g.osc1 (g.pick ({ Sine, Tri, Pulse }), -1, 0, 50); g.sub (30, 60);
-                          g.f1 (LP12, 250, 900, 10, 40, 20, 55); g.fenv (0, 1, 40, 120, 0, 10, 15, 40);
-                          g.amp (0, 1, 50, 150, 0, 20, 15, 40); break;
-                  }
-                  g.hp (30, 45);
-              } },
-            { "TRANCE", 60, [] (Gen& g)
-              {
-                  g.osc1 (Saw, -1); g.osc2 (Saw, -1, 6, 15, 40, 70); g.sub (30, 55);
-                  g.f1 (LP24, 400, 1500, 15, 40, 30, 60, 10, 35); g.fenv (0, 1, 60, 180, 0, 20, 20, 70);
-                  g.amp (0, 1, 80, 200, 0, 40, 20, 60); g.hp (35, 50);
-              } },
-            { "MELODIC TECHNO", 60, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Saw, Square }), -1, 0, 40); g.osc2 (Saw, 0, -8, 8, 20, 50); g.sub (35, 65);
-                  g.f1 (LP24, 250, 800, 20, 50, 25, 55, 10, 40); g.fenv (0, 10, 200, 600, 20, 50, 100, 300);
-                  g.amp (0, 10, 300, 700, 50, 90, 100, 300); g.lfo (1, LSine, g.pick ({ 0, 14, 15 }), 10, 30, DCut1);
-                  g.set ("mode", Legato); g.set ("glide", g.rr (20, 120)); g.hp (30, 45);
-              } },
-            { "DRUM & BASS", 50, [] (Gen& g)
-              {
-                  g.osc1 (Saw, -1); g.osc2 (Saw, -1, 15, 40, 60, 90); g.sub (40, 70);
-                  g.f1 (LP24, 300, 900, 15, 45, 10, 40, 30, 60); g.fenv (0, 20, 300, 900, 40, 80, 100, 300);
-                  g.amp (0, 5, 400, 900, 70, 100, 80, 250); g.lfo (2, LSine, 0, 10, 30, DCut1, false, g.rr (0.2f, 1.0f));
-                  g.set ("drive", g.rr (40, 75)); g.set ("mode", Legato); g.set ("glide", g.rr (10, 60)); g.hp (25, 40);
-              } },
-            { "DUBSTEP", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Saw, FM, Square }), -1, 20, 70); g.osc2 (Saw, -1, -15, 15, 30, 70); g.sub (40, 70);
-                  g.f1 (g.pick ({ LP24, Acid }), 150, 400, 40, 70, 0, 20, 30, 60); g.fenv (0, 5, 300, 700, 50, 90, 100, 300);
-                  g.amp (0, 5, 400, 900, 70, 100, 80, 250);
-                  g.lfo (1, g.pick ({ LSine, LTri, LSaw }), g.pick ({ 2, 3, 8, 7 }), 50, 90, DCut1);
-                  g.set ("drive", g.rr (40, 80)); g.hp (25, 40);
-              } },
-            { "UK GARAGE", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Square, Sine, Tri }), -1, 0, 40); g.sub (40, 75);
-                  g.f1 (LP12, 300, 1000, 10, 35, 20, 50); g.fenv (0, 1, 100, 250, 10, 40, 30, 90);
-                  g.amp (0, 1, 150, 350, 30, 70, 30, 100); g.set ("mode", Legato); g.set ("glide", g.rr (30, 120)); g.hp (25, 40);
-              } },
-            { "NU DISCO", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Square, Saw }), -1, 10, 40); g.osc2 (g.pick ({ Square, Saw }), 0, -6, 6, 25, 50); g.sub (25, 50);
-                  g.f1 (LP24, 400, 1300, 20, 45, 35, 65, 10, 30); g.fenv (0, 1, 60, 160, 0, 20, 20, 60);
-                  g.amp (0, 1, 80, 180, 0, 30, 20, 50); g.hp (35, 50);
-              } },
-            { "SYNTHWAVE", 40, [] (Gen& g)
-              {
-                  g.osc1 (Saw, -1); g.osc2 (Saw, -1, 8, 18, 50, 80); g.sub (30, 60);
-                  g.f1 (LP24, 500, 2000, 10, 35, 20, 45, 5, 25); g.fenv (0, 5, 150, 400, 30, 60, 60, 200);
-                  g.amp (0, 5, 200, 500, 60, 95, 60, 200); g.set ("glide", g.rr (0, 30)); g.hp (30, 45);
-              } },
-            { "AFRO HOUSE", 30, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Sine, Tri, FM }), -1, 0, 50); g.osc2 (Sine, 0, -3, 3, 10, 30); g.sub (40, 70);
-                  g.f1 (LP12, 400, 1200, 5, 25, 15, 40); g.fenv (0, 1, 80, 200, 0, 30, 20, 60);
-                  g.amp (0, 1, 120, 260, 10, 40, 30, 80); g.hp (25, 40);
-              } },
-            { "TRAP 808", 40, [] (Gen& g)
-              {
-                  g.osc1 (Sine, -1, 0, 40); g.osc2 (Tri, -1, -2, 2, 0, 20); g.sub (0, 30);
-                  g.f1 (LP24, 1500, 6000, 0, 20, 0, 15, 30, 70); g.fenv (0, 1, 300, 800, 50, 90, 200, 500);
-                  g.amp (0, 2, 700, 2000, 0, 10, 200, 600); g.set ("mode", Legato); g.set ("glide", g.rr (60, 220));
-                  g.set ("drive", g.rr (30, 70)); g.hp (25, 35);
-              } },
-            { "ELECTRO", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Square, Pulse, FM }), -1, 20, 70); g.osc2 (Saw, 0, -10, 10, 20, 50); g.sub (30, 55);
-                  g.f1 (LP24, 250, 800, 30, 65, 40, 80, 30, 60); g.fenv (0, 1, 60, 160, 0, 15, 20, 60);
-                  g.amp (0, 1, 80, 200, 0, 30, 20, 60); g.lfo (1, LSH, g.pick ({ 4, 3 }), 5, 25, DCut1);
-                  g.set ("drive", g.rr (40, 70)); g.hp (30, 45);
-              } },
-
-            // ---- SUPER BASS (2.0): new folders go last so every 1.x preset keeps its sound ----
-            { "SUPER REESE", 40, [] (Gen& g)
-              {
-                  g.osc1 (Saw, -1, 0, 30); g.osc2 (Saw, -1, -15, 15, 50, 80); g.sub (40, 70);
-                  g.set ("uni", (float) g.pick ({ 3, 5, 7 })); g.set ("unidet", g.rr (25, 70)); g.set ("uniwid", g.rr (50, 100));
-                  g.f1 (g.pick ({ LP24, LP12 }), 300, 1400, 10, 40, 10, 40); g.fenv (0, 5, 200, 600, 30, 70, 80, 200);
-                  g.amp (0, 3, 300, 900, 70, 100, 60, 200); g.set ("mode", Legato); g.set ("glide", g.rr (20, 90));
-                  g.set ("split", 1); g.set ("xover", g.rr (90, 160));
-                  g.lfo (1, g.pick ({ LSine, LTri }), g.pick ({ 0, 14, 1 }), 10, 35, DCut1);
-                  if (g.chance (0.5f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 3 })); g.set ("dsamt", g.rr (20, 55)); }
-                  g.set ("ott", g.chance (0.5f) ? g.rr (20, 60) : 0.0f);
-              } },
-            { "SUPER 808", 40, [] (Gen& g)
-              {
-                  g.osc1 (Sine, -1, 0, 25, 90); g.set ("o2level", 0); g.set ("sublevel", g.rr (0, 30));
-                  g.set ("penv", g.rr (12, 36)); g.set ("pdec", g.rr (25, 140));
-                  g.f1 (LP24, 1500, 6000, 0, 20, 0, 20, 0, 20); g.set ("f2cut", 20);
-                  g.amp (0, 1, 500, 1600, 0, 60, 200, 700); g.set ("mode", Mono); g.set ("glide", g.rr (0, 120));
-                  g.set ("drive", g.rr (20, 70));
-                  if (g.chance (0.6f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 2, 3 })); g.set ("dsamt", g.rr (15, 60)); g.set ("dsmix", g.rr (40, 100)); }
-                  if (g.chance (0.4f)) { g.set ("split", 1); g.set ("xover", g.rr (60, 110)); }
-              } },
-            { "NEURO", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Saw, Square, FM }), -1, 20, 80); g.osc2 (g.pick ({ Saw, Pulse }), 0, -20, 20, 40, 80, g.pick ({ 0, 7, -5 })); g.sub (50, 80);
-                  g.set ("o2fm", g.chance (0.4f) ? 1.0f : 0.0f);
-                  g.f1 (g.pick ({ BP, LP12, Acid }), 400, 1800, 40, 80, 20, 60, 30, 70); g.fenv (0, 2, 100, 400, 10, 50, 40, 150);
-                  g.amp (0, 2, 200, 600, 60, 100, 40, 150); g.set ("mode", Legato); g.set ("glide", g.rr (10, 60));
-                  g.set ("split", 1); g.set ("xover", g.rr (100, 180));
-                  g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 4, 2, 7, 3 })); g.set ("dsamt", g.rr (40, 85));
-                  g.set ("fmon", 1); g.set ("vowel", g.rr (0, 100)); g.set ("fmres", g.rr (40, 85)); g.set ("fmmix", g.rr (40, 90));
-                  g.set ("ott", g.rr (40, 90));
-                  g.lfo (1, g.pick ({ LSine, LTri, LSaw }), g.pick ({ 3, 4, 8, 7 }), 40, 90, DVowel);
-                  g.lfo (2, LSH, g.pick ({ 3, 4 }), 15, 40, DDist);
-              } },
-            { "WOBBLE", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Saw, Square }), -1, 0, 50); g.osc2 (Saw, -1, -12, 12, 40, 70); g.sub (50, 80);
-                  g.set ("uni", (float) g.pick ({ 1, 3, 5 })); g.set ("unidet", g.rr (15, 40));
-                  g.f1 (g.pick ({ LP24, Acid, LP12 }), 150, 500, 40, 80, 0, 20, 30, 60); g.fenv (0, 2, 100, 300, 20, 60, 40, 120);
-                  g.amp (0, 2, 300, 900, 80, 100, 40, 150); g.set ("mode", Legato); g.set ("glide", g.rr (0, 60));
-                  g.lfo (1, g.pick ({ LSine, LTri, LSquare }), g.pick ({ 3, 4, 8, 7, 2 }), 60, 100, DCut1);
-                  g.set ("split", 1); g.set ("xover", g.rr (100, 150));
-                  if (g.chance (0.5f)) { g.set ("fmon", 1); g.set ("vowel", g.rr (0, 60)); g.set ("fmmix", g.rr (30, 70)); g.lfo (2, LSine, g.v["l1rate"], 30, 70, DVowel); }
-                  else { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 4, 3 })); g.set ("dsamt", g.rr (30, 60)); g.lfo (2, LSine, g.v["l1rate"], 30, 60, DDist); }
-                  g.set ("ott", g.rr (20, 60));
-              } },
-            { "PSY PUMP", 40, [] (Gen& g)
-              {
-                  g.osc1 (g.pick ({ Square, Pulse, Saw }), -1, 0, 45); g.osc2 (g.pick ({ Square, Saw }), -1, -10, 10, 0, 30); g.sub (40, 70);
-                  g.f1 (LP24, 160, 450, 15, 50, 50, 90, 15, 45); g.fenv (0, 1, 50, 140, 0, 8, 20, 60);
-                  g.amp (0, 1, 300, 900, 70, 100, 30, 80); g.set ("drive", g.rr (25, 55));
-                  g.set ("mode", Legato); g.set ("glide", g.rr (10, 50));
-                  g.set ("pump", g.rr (55, 95)); g.set ("prate", (float) g.pick ({ 2, 2, 3 })); g.set ("prel", g.rr (30, 70));
-                  g.set ("split", 1); g.set ("xover", g.rr (90, 140));
-                  if (g.chance (0.5f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 3 })); g.set ("dsamt", g.rr (15, 45)); }
-                  if (g.chance (0.4f)) g.set ("ott", g.rr (15, 45));
-              } },
-        };
-        return c;
+        switch (s)
+        {
+            case Pluck:    g.amp (0, 1, 70, 200, 0, 0, 15, 50);        g.fenv (0, 1, 30, 120, 0, 5, 20, 50); break;
+            case Punch:    g.amp (0, 2, 180, 420, 20, 55, 30, 90);     g.fenv (0, 2, 60, 220, 5, 25, 30, 90); break;
+            case Hold:     g.amp (0, 3, 300, 900, 85, 100, 50, 140);   g.fenv (0, 3, 150, 500, 25, 60, 60, 160); break;
+            case LongTail: g.amp (0, 2, 900, 2600, 25, 60, 700, 1800); g.fenv (0, 2, 400, 1600, 10, 40, 500, 1500); break;
+            default:       g.amp (40, 280, 600, 1500, 85, 100, 300, 900); g.fenv (60, 500, 600, 1800, 40, 80, 300, 900); break; // SWELL
+        }
     }
 
-    // A little personal character on top of the style, so presets in one folder don't sound alike
-    void character (Gen& g)
+    // tone 0..4: where the filter sits and how hard it opens
+    void tone (Gen& g, int t, int filterType)
     {
-        if (g.v["l2depth"] <= 0.0f && g.chance (0.35f))
-            g.lfo (2, g.pick ({ LSine, LTri }), g.pick ({ 0, 14, 15, 1 }), 3, 12, DCut1);
-        if (g.v["noise"] <= 0.0f && g.chance (0.25f)) g.set ("noise", g.rr (2, 8));
-        if (g.chance (0.3f)) g.set ("drive", juce::jmin (90.0f, g.v["drive"] + g.rr (5, 15)));
-        if (g.chance (0.3f)) g.set ("subwave", 1.0f - g.v["subwave"]);
+        static const float lo[5] = { 70, 140, 300, 700, 1800 }, hi[5] = { 130, 280, 650, 1500, 5000 };
+        g.f1 (filterType, lo[t], hi[t], 5 + t * 6.0f, 15 + t * 10.0f, 20 + t * 8.0f, 45 + t * 12.0f, 0, 15 + t * 8.0f);
+    }
+
+    struct Type { const char* name; int filter; std::function<void (Gen&)> build; };
+
+    const std::vector<Type>& types()
+    {
+        static const std::vector<Type> t = {
+            { "SINE SUB", LP24, [] (Gen& g)
+              { g.osc1 (Sine, -1, 0, 25, 90); g.set ("o2level", 0); g.set ("sublevel", g.rr (0, 25)); g.set ("drive", g.rr (0, 20)); g.set ("f1env", g.rr (0, 25)); } },
+            { "808", LP24, [] (Gen& g)
+              { g.osc1 (Sine, -1, 0, 35, 90); g.set ("o2level", 0); g.set ("sublevel", g.rr (0, 30));
+                g.set ("penv", g.rr (7, 36)); g.set ("pdec", g.rr (20, 160)); g.set ("drive", g.rr (20, 75));
+                if (g.chance (0.5f)) { g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 1, 2, 3 })); g.set ("dsamt", g.rr (15, 55)); }
+                g.set ("glide", g.rr (0, 140)); } },
+            { "TRIANGLE", LP12, [] (Gen& g)
+              { g.osc1 (Tri, -1, 0, 70); g.osc2 (Sine, 0, -4, 4, 0, 30); g.sub (30, 60); g.set ("drive", g.rr (5, 35)); } },
+            { "SQUARE", LP24, [] (Gen& g)
+              { g.osc1 (Square, -1, 0, 25); g.osc2 (Square, -1, -9, 9, 0, 40); g.sub (30, 60); g.set ("drive", g.rr (10, 40)); } },
+            { "PULSE", LP12, [] (Gen& g)
+              { g.osc1 (Pulse, -1, 0, 80); g.osc2 (Pulse, 0, -6, 6, 0, 35); g.sub (35, 65); g.set ("f1res", g.rr (35, 70)); g.set ("drive", g.rr (15, 45)); } },
+            { "SAW", LP24, [] (Gen& g)
+              { g.osc1 (Saw, -1, 0, 30); g.osc2 (Saw, -1, -12, 12, 20, 55); g.sub (30, 55); g.set ("drive", g.rr (15, 45)); } },
+            { "ROLLING PSY", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square, Pulse }), -1, 0, 40); g.set ("o2level", 0); g.sub (25, 50);
+                g.set ("f1env", g.rr (60, 95)); g.set ("f1key", g.rr (40, 80)); g.set ("mode", Mono); g.set ("drive", g.rr (25, 55)); g.hp (30, 45);
+                if (g.chance (0.5f)) { g.set ("split", 1); g.set ("xover", g.rr (90, 130)); } } },
+            { "ACID", Acid, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square }), -1, 0, 30); g.set ("o2level", 0); g.sub (10, 35);
+                g.set ("f1res", g.rr (60, 92)); g.set ("f1env", g.rr (55, 100)); g.set ("mode", Legato); g.set ("glide", g.rr (30, 110));
+                g.set ("drive", g.rr (30, 70)); g.set ("velo", g.rr (50, 90)); } },
+            { "REESE", LP24, [] (Gen& g)
+              { g.osc1 (Saw, -1, 0, 20); g.osc2 (Saw, -1, -25, 25, 40, 70); g.sub (35, 65);
+                g.set ("uni", (float) g.pick ({ 3, 5, 7 })); g.set ("unidet", g.rr (30, 80)); g.set ("uniwid", g.rr (50, 100));
+                g.lfo (1, LSine, g.pick ({ 0, 14, 15, 1 }), 10, 35, DCut1); g.set ("split", 1); g.set ("xover", g.rr (100, 160)); g.set ("mode", Legato); g.set ("glide", g.rr (20, 90)); } },
+            { "HOOVER", LP12, [] (Gen& g)
+              { g.osc1 (Saw, -1, 30, 70); g.osc2 (Pulse, -1, -30, 30, 40, 70); g.sub (20, 45);
+                g.set ("uni", 7); g.set ("unidet", g.rr (50, 100)); g.set ("uniwid", g.rr (60, 100));
+                g.set ("penv", -g.rr (5, 12)); g.set ("pdec", g.rr (150, 500)); g.set ("split", 1); g.set ("mode", Legato); g.set ("glide", g.rr (60, 200)); } },
+            { "FM METAL", LP12, [] (Gen& g)
+              { g.osc1 (FM, -1, 20, 90); g.osc2 (Sine, g.pick ({ 0, 1 }), -3, 3, 30, 90, g.pick ({ 0, 7, 12, 5 })); g.set ("o2fm", 1); g.sub (30, 60);
+                g.lfo (1, g.pick ({ LTri, LSine }), g.pick ({ 2, 3 }), 10, 40, DShape); g.set ("drive", g.rr (10, 40)); } },
+            { "SYNC SCREAM", LP24, [] (Gen& g)
+              { g.osc1 (Saw, -1, 0, 20); g.osc2 (Saw, -1, -3, 3, 50, 80, g.pick ({ 7, 12, 19, 5 })); g.set ("o2sync", 1); g.sub (30, 60);
+                g.lfo (1, LSaw, g.pick ({ 2, 3, 0 }), 20, 60, DShape); g.set ("drive", g.rr (25, 60)); } },
+            { "OCTAVE", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Square, Saw, Pulse }), -1, 0, 40); g.osc2 (g.pick ({ Square, Saw }), 0, -6, 6, 35, 70); g.sub (30, 60); g.set ("drive", g.rr (10, 40)); } },
+            { "FIFTH", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square }), -1, 0, 30); g.osc2 (g.pick ({ Saw, Square, Tri }), -1, -5, 5, 30, 60, 7); g.sub (30, 60); g.set ("drive", g.rr (15, 45)); } },
+            { "DONK", BP, [] (Gen& g)
+              { g.osc1 (g.pick ({ Square, Pulse }), -1, 10, 60); g.osc2 (Square, 0, -4, 4, 30, 60, g.pick ({ 0, 7 })); g.sub (40, 70);
+                g.set ("f1res", g.rr (40, 75)); g.set ("routing", 1); g.set ("f2type", LP12); g.set ("f2cut", g.rr (200, 600)); } },
+            { "TALKING", LP12, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square }), -1, 0, 40); g.osc2 (Saw, -1, -15, 15, 30, 60); g.sub (40, 70);
+                g.set ("fmon", 1); g.set ("fmres", g.rr (45, 85)); g.set ("fmmix", g.rr (55, 95)); g.set ("split", 1); g.set ("xover", g.rr (100, 150));
+                g.lfo (1, g.pick ({ LSine, LTri, LSaw, LSH }), g.pick ({ 2, 3, 4, 7, 8 }), 45, 95, DVowel); g.set ("mode", Legato); g.set ("glide", g.rr (10, 60)); } },
+            { "WOBBLE", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square }), -1, 0, 50); g.osc2 (Saw, -1, -12, 12, 40, 70); g.sub (50, 80);
+                g.lfo (1, g.pick ({ LSine, LTri, LSquare }), g.pick ({ 2, 3, 4, 7, 8, 1 }), 60, 100, DCut1);
+                if (g.chance (0.5f)) g.lfo (2, LSine, (int) g.v["l1rate"], 25, 60, DDist);
+                g.set ("split", 1); g.set ("xover", g.rr (100, 140)); g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 0, 4, 3 })); g.set ("dsamt", g.rr (20, 50)); } },
+            { "DIGITAL CRUSH", LP12, [] (Gen& g)
+              { g.osc1 (g.pick ({ Square, Saw, Tri, FM }), -1, 0, 60); g.osc2 (Pulse, 0, -10, 10, 0, 40); g.sub (40, 70);
+                g.set ("split", 1); g.set ("xover", g.rr (90, 140)); g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 5, 6 })); g.set ("dsamt", g.rr (40, 85)); g.set ("dsmix", g.rr (50, 100)); } },
+            { "FUZZ", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square, Tri }), -1, 0, 50); g.osc2 (Saw, -1, -20, 20, 30, 60); g.sub (50, 80);
+                g.set ("split", 1); g.set ("xover", g.rr (100, 160)); g.set ("dson", 1); g.set ("dstype", (float) g.pick ({ 4, 7, 2 })); g.set ("dsamt", g.rr (45, 90));
+                g.set ("ott", g.rr (30, 70)); } },
+            { "NOISE BREATH", BP, [] (Gen& g)
+              { g.osc1 (g.pick ({ Sine, Tri }), -1, 0, 30); g.set ("o2level", 0); g.set ("noise", g.rr (25, 70)); g.set ("sublevel", g.rr (50, 85));
+                g.set ("routing", 1); g.set ("f2type", LP24); g.set ("f2cut", g.rr (120, 400)); g.set ("f1res", g.rr (30, 60)); } },
+            { "RANDOM S&H", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square, Pulse, FM }), -1, 0, 60); g.osc2 (g.pick ({ Saw, Square }), -1, -10, 10, 20, 50); g.sub (30, 60);
+                g.lfo (1, LSH, g.pick ({ 3, 4, 8, 9 }), 35, 80, g.pick ({ DCut1, DReso1, DShape }));
+                if (g.chance (0.5f)) g.lfo (2, LSH, g.pick ({ 3, 4, 2 }), 3, 10, DPitch); g.set ("drive", g.rr (20, 50)); } },
+            { "NOTCH PHASE", Notch, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square }), -1, 0, 40); g.osc2 (Saw, -1, -8, 8, 30, 60); g.sub (40, 70);
+                g.set ("f1res", g.rr (30, 70)); g.set ("routing", 0); g.set ("f2type", LP24); g.set ("f2cut", g.rr (250, 900));
+                g.lfo (1, g.pick ({ LTri, LSine }), g.pick ({ 0, 1, 14 }), 40, 80, DCut1); } },
+            { "PUMP", LP24, [] (Gen& g)
+              { g.osc1 (g.pick ({ Saw, Square, Pulse }), -1, 0, 40); g.osc2 (g.pick ({ Square, Saw }), -1, -10, 10, 0, 40); g.sub (40, 70);
+                g.set ("pump", g.rr (55, 95)); g.set ("prate", (float) g.pick ({ 2, 2, 3, 1 })); g.set ("prel", g.rr (25, 75));
+                g.set ("split", 1); g.set ("xover", g.rr (90, 140)); g.set ("drive", g.rr (20, 45)); } },
+            { "WEIRD", LP24, [] (Gen& g)
+              { // anything goes, inside safe limits
+                g.osc1 (g.r.nextInt (NumWaves - 1), -1, 0, 100); g.osc2 (g.r.nextInt (NumWaves - 1), g.pick ({ -1, 0, 1 }), -50, 50, 20, 80, g.pick ({ 0, 1, 3, 6, 7, 11, -5 }));
+                g.set ("o2sync", g.chance (0.3f) ? 1.0f : 0.0f); g.set ("o2fm", g.chance (0.3f) ? 1.0f : 0.0f); g.sub (20, 70);
+                // no high-pass on filter 2 and no LFO on VOLUME: those can leave a bass with no bass
+                g.set ("f1type", (float) g.pick ({ LP24, LP12, BP, Notch, Acid })); g.set ("f2type", (float) g.pick ({ LP24, LP12, Notch, Acid }));
+                g.set ("f2cut", g.rr (300, 4000)); g.set ("routing", g.chance (0.5f) ? 1.0f : 0.0f);
+                g.lfo (1, g.r.nextInt (5), g.r.nextInt (16), 20, 80, g.pick ({ DCut1, DCut2, DCutBoth, DShape, DReso1, DDist, DVowel }));
+                g.lfo (2, g.r.nextInt (5), g.r.nextInt (16), 5, 40, g.pick ({ DCut1, DPitch, DShape, DDist, DVowel }), g.chance (0.5f), g.rr (0.1f, 12.0f));
+                g.set ("split", 1); g.set ("dson", g.chance (0.6f) ? 1.0f : 0.0f); g.set ("dstype", (float) g.r.nextInt (8)); g.set ("dsamt", g.rr (10, 70));
+                g.set ("fmon", g.chance (0.3f) ? 1.0f : 0.0f); g.set ("vowel", g.rr (0, 100)); g.set ("uni", (float) g.ri (1, 5)); g.set ("unidet", g.rr (10, 60)); } },
+        };
+        return t;
+    }
+
+    constexpr int kPerType = 50;
+
+    // the sound itself: type, then shape and tone picked from the preset's place in its folder
+    void make (Gen& g, const Type& t, int i, bool random)
+    {
+        const bool pureSine = juce::String (t.name) == "SINE SUB" || juce::String (t.name) == "808";
+        int s = random ? g.r.nextInt (NumShapes) : i % NumShapes;
+        if (pureSine && s == Swell) s = LongTail; // a slow sine swell is just quiet
+        if (pureSine) g.set ("vol", 1.0f);
+        const int tn = random ? g.r.nextInt (5) : (i / NumShapes + i) % 5; // shifts every lap so shape/tone pairs don't repeat in step
+        shape (g, s);
+        tone (g, tn, t.filter);
+        g.set ("mode", s == Swell || s == LongTail ? (g.chance (0.5f) ? (float) Legato : (float) Mono) : (float) Mono);
+        g.set ("glide", s == Pluck ? 0.0f : g.rr (0, 60));
+        t.build (g);
+        // a touch of life on some: slow cutoff drift, or a velocity-sensitive filter
+        if (g.v["l2depth"] <= 0.0f && g.chance (0.3f)) g.lfo (2, g.pick ({ LSine, LTri }), g.pick ({ 0, 14, 15, 1 }), 3, 12, DCut1);
+        if (g.chance (0.3f)) g.set ("velo", g.rr (40, 90));
+        // some get width: a few detuned voices spread out over a mono floor
+        if (g.v["uni"] <= 1.0f && g.chance (0.3f))
+        {
+            g.set ("uni", (float) g.pick ({ 2, 3, 3, 5 })); g.set ("unidet", g.rr (8, 35)); g.set ("uniwid", g.rr (60, 100));
+            g.set ("split", 1); g.set ("xover", g.rr (100, 180));
+        }
+        if (g.v["f2type"] == HP12) g.set ("f2cut", g.rr (20, 38)); // keep the floor
     }
 
     std::vector<skazi::Preset> build()
     {
         std::vector<skazi::Preset> list;
         int g = 0;
-        for (auto& cat : categories())
-            for (int i = 0; i < cat.count; ++i, ++g)
+        for (size_t ti = 0; ti < types().size(); ++ti)
+            for (int i = 0; i < kPerType; ++i, ++g)
             {
-                juce::Random r ((juce::int64) g * 7919 + 31337);
-                skazi::Preset p { skazi::presetName (g), cat.name, defaultValues() };
+                juce::Random r ((juce::int64) g * 7919 + 271828);
+                skazi::Preset p { skazi::presetName (g), types()[ti].name, defaultValues() };
                 Gen gen { r, p.values };
-                cat.style (gen);
-                character (gen);
+                make (gen, types()[ti], i, false);
                 list.push_back (std::move (p));
             }
         return list;
@@ -301,14 +210,11 @@ const std::vector<skazi::Preset>& presets()
 
 skazi::Preset randomPreset (juce::Random& rng)
 {
-    // a random style, rolled fresh
-    const auto& cats = categories();
-    const auto& cat = cats[(size_t) rng.nextInt ((int) cats.size())];
-    skazi::Preset p { "Random", cat.name, defaultValues() };
+    const auto& t = types()[(size_t) rng.nextInt ((int) types().size())];
+    skazi::Preset p { "Random", t.name, defaultValues() };
     juce::Random r (rng.nextInt64());
     Gen gen { r, p.values };
-    cat.style (gen);
-    character (gen);
+    make (gen, t, 0, true);
     return p;
 }
 } // namespace subich

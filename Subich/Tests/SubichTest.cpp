@@ -1,6 +1,7 @@
 // Plays a bassline through the SUBICH engine: voice modes, glide, filters, and every preset.
 #include "../Source/SynthEngine.h"
 #include "../Source/Presets.h"
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <set>
@@ -309,6 +310,84 @@ int main()
         if (! (rr.finite && rr.peak <= 1.0f && rr.rms > 0.01)) ++badRandom;
     }
     expect (badRandom == 0, "100 RANDOM rolls play cleanly", juce::String (badRandom) + " bad");
+
+    // ---- VARIETY: how different the presets sound from each other ----
+    // Six features per preset from one held bass note (C2, 1 s, then 0.5 s of tail):
+    // brightness, sustain, tail, sub weight, movement, stereo width. Each is scaled by its spread over
+    // all presets; a preset's distance to its closest neighbour says how much it stands apart.
+    {
+        const auto& all = presets();
+        std::vector<std::array<double, 6>> feats;
+        for (auto& p : all)
+        {
+            const auto ps = Settings::fromValues ([&p] (const char* id) { return p.values.at (id); });
+            Engine e; e.prepare (sr);
+            const int total = (int) (sr * 1.5), off = (int) sr;
+            juce::AudioBuffer<float> buf (2, 256);
+            std::vector<float> L, R;
+            for (int pos = 0; pos < total; pos += 256)
+            {
+                juce::MidiBuffer midi;
+                if (pos == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36, 0.9f), 0);
+                if (off >= pos && off < pos + 256) midi.addEvent (juce::MidiMessage::noteOff (1, 36), off - pos);
+                e.render (buf, midi, ps, nullptr);
+                for (int i = 0; i < 256; ++i) { L.push_back (buf.getSample (0, i)); R.push_back (buf.getSample (1, i)); }
+            }
+            auto rms = [&] (double t0, double t1)
+            {
+                double s = 0; int n = 0;
+                for (int i = (int) (t0 * sr); i < (int) (t1 * sr) && i < (int) L.size(); ++i, ++n) s += 0.5 * (L[(size_t) i] * L[(size_t) i] + R[(size_t) i] * R[(size_t) i]);
+                return std::sqrt (s / std::max (1, n)) + 1e-9;
+            };
+            double d = 0, a = 0, lp = 0, lps = 0, side = 0, mid = 0;
+            const double k = 1.0 - std::exp (-juce::MathConstants<double>::twoPi * 90.0 / sr);
+            for (int i = (int) (0.05 * sr); i < (int) (0.9 * sr); ++i)
+            {
+                const double m = 0.5 * (L[(size_t) i] + R[(size_t) i]), sd = 0.5 * (L[(size_t) i] - R[(size_t) i]);
+                const double pm = 0.5 * (L[(size_t) i - 1] + R[(size_t) i - 1]);
+                d += (m - pm) * (m - pm); a += m * m;
+                lp += (m - lp) * k; lps += lp * lp;
+                side += sd * sd; mid += m * m;
+            }
+            std::vector<double> blocks;
+            for (double t = 0.1; t < 0.9; t += 0.02) blocks.push_back (rms (t, t + 0.02));
+            double bm = 0, bv = 0;
+            for (auto x : blocks) bm += x;
+            bm /= (double) blocks.size();
+            for (auto x : blocks) bv += (x - bm) * (x - bm);
+            const double start = rms (0.03, 0.2);
+            feats.push_back ({ std::log (std::sqrt (d / (a + 1e-12)) + 1e-4), std::log (rms (0.6, 0.95) / start + 1e-3),
+                               std::log (rms (1.05, 1.45) / start + 1e-3), std::sqrt (lps / (a + 1e-12)),
+                               std::sqrt (bv / (double) blocks.size()) / (bm + 1e-9), std::sqrt (side / (mid + 1e-12)) });
+        }
+        std::array<double, 6> mean {}, sd {};
+        for (auto& f : feats) for (int j = 0; j < 6; ++j) mean[(size_t) j] += f[(size_t) j] / (double) feats.size();
+        for (auto& f : feats) for (int j = 0; j < 6; ++j) sd[(size_t) j] += std::pow (f[(size_t) j] - mean[(size_t) j], 2) / (double) feats.size();
+        for (auto& x : sd) x = std::sqrt (x) + 1e-9;
+        double nnSum = 0; int twins = 0;
+        for (size_t i = 0; i < feats.size(); ++i)
+        {
+            double best = 1e9;
+            for (size_t j = 0; j < feats.size(); ++j)
+            {
+                if (i == j) continue;
+                double s = 0;
+                static const double w[6] = { 1, 1, 1, 3, 3, 3 }; // fixed scale, so old and new preset sets compare
+                for (int q = 0; q < 6; ++q) s += std::pow ((feats[i][(size_t) q] - feats[j][(size_t) q]) * w[q], 2);
+                best = std::min (best, std::sqrt (s));
+            }
+            nnSum += best;
+            if (best < 0.03) ++twins;
+        }
+        // spread: how much of the sound space the presets cover (product of the raw feature spreads)
+        double spread = 1;
+        for (auto x : sd) spread *= x;
+        std::printf ("\nVARIETY  nearest-neighbour %.3f   spread %.3g   sound-alike twins %d\n", nnSum / (double) feats.size(), spread, twins);
+        std::printf ("         spread per feature: bright %.2f  sustain %.2f  tail %.2f  sub %.2f  move %.2f  width %.2f\n", sd[0], sd[1], sd[2], sd[3], sd[4], sd[5]);
+        // 1.x presets measured 0.215 nearest-neighbour and 6e-4 spread: the 2.0 set must stay far richer
+        expect (nnSum / (double) feats.size() > 0.3 && spread > 0.05 && twins <= 5, "presets sound different from each other",
+                "nearest " + juce::String (nnSum / (double) feats.size(), 3) + "  spread " + juce::String (spread, 3) + "  twins " + juce::String (twins));
+    }
 
     std::printf ("\n%s (%d failures)\n", failures == 0 ? "ALL PASSED" : "FAILED", failures);
     return failures == 0 ? 0 : 1;
