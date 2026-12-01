@@ -2,6 +2,8 @@
 #include "../Source/Engine.h"
 #include "../Source/Presets.h"
 #include "../Source/Arp.h"
+#include <array>
+#include <juce_dsp/juce_dsp.h>
 #include <chrono>
 #include <cstdio>
 #include <set>
@@ -318,7 +320,10 @@ int main (int argc, char** argv)
         const auto r = render (v, bassish ? std::vector<int> { 36 } : std::vector<int> { 60, 64, 67 }, hold, total);
         cpu += r.seconds; audio += total;
         catPeak[p.category] += r.peak; catCount[p.category]++;
-        if (p.category != "FACTORY")
+        // the 2.0 BASS LIBRARY skips the shared warp + FX chain on purpose: each bass keeps its own character
+        static const std::set<juce::String> bassLibrary { "SINE & SUB BASS", "SQUARE BASS", "SAW BASS", "PSY ROLL BASS", "ACID BASS", "REESE BASS",
+                                                          "FM GROWL BASS", "METAL RING BASS", "PLUCK DONK BASS", "LONG TAIL BASS", "FOLD DIRT BASS", "WEIRD BASS" };
+        if (p.category != "FACTORY" && bassLibrary.count (p.category) == 0)
         {
             int fx = 0;
             for (const char* id : { "hyon", "dson", "moon", "fson", "oton", "eqon", "dlon", "rvon" }) fx += p.values.at (id) > 0.5f ? 1 : 0;
@@ -365,6 +370,104 @@ int main (int argc, char** argv)
         std::vector<int> chord; for (int i = 0; i < 16; ++i) chord.push_back (40 + i * 3);
         const auto r = render (v, chord, 2.0, 2.0);
         expect (r.seconds < 2.0 * 0.5, "16 voices x 3 osc x 8 unison + FX under 50% CPU", juce::String (100.0 * r.seconds / 2.0, 1) + "%");
+    }
+
+    // ---- VARIETY: how different the presets sound from each other ----
+    // Six features per preset from one held bass note (C2, 1 s, then 0.5 s of tail):
+    // brightness, sustain, tail, sub weight, movement, stereo width. BULLY: the bass block right after FACTORY. Each is scaled by its spread over
+    // all presets; a preset's distance to its closest neighbour says how much it stands apart.
+    {
+        const auto& all = presets();
+        const double sr = 48000.0;
+        std::vector<std::array<double, 8>> feats;
+        for (size_t pi = 2; pi < all.size() && pi < 2 + 120; ++pi)
+        {
+            const auto vals = valuesOf (all[pi].values);
+            auto engine = std::make_unique<Engine>();
+            auto& e = *engine;
+            e.prepare (sr, 256);
+            skazi::HostTime ht;
+            const int total = (int) (sr * 1.5), off = (int) sr;
+            juce::AudioBuffer<float> buf (2, 256);
+            std::vector<float> L, R;
+            for (int pos = 0; pos < total; pos += 256)
+            {
+                juce::MidiBuffer midi;
+                if (pos == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36, 0.9f), 0);
+                if (off >= pos && off < pos + 256) midi.addEvent (juce::MidiMessage::noteOff (1, 36), off - pos);
+                e.render (buf, midi, vals.data(), ht);
+                for (int i = 0; i < 256; ++i) { L.push_back (buf.getSample (0, i)); R.push_back (buf.getSample (1, i)); }
+            }
+            auto rms = [&] (double t0, double t1)
+            {
+                double s = 0; int n = 0;
+                for (int i = (int) (t0 * sr); i < (int) (t1 * sr) && i < (int) L.size(); ++i, ++n) s += 0.5 * (L[(size_t) i] * L[(size_t) i] + R[(size_t) i] * R[(size_t) i]);
+                return std::sqrt (s / std::max (1, n)) + 1e-9;
+            };
+            double d = 0, a = 0, lp = 0, lps = 0, side = 0, mid = 0;
+            const double k = 1.0 - std::exp (-juce::MathConstants<double>::twoPi * 90.0 / sr);
+            for (int i = (int) (0.05 * sr); i < (int) (0.9 * sr); ++i)
+            {
+                const double m = 0.5 * (L[(size_t) i] + R[(size_t) i]), sd = 0.5 * (L[(size_t) i] - R[(size_t) i]);
+                const double pm = 0.5 * (L[(size_t) i - 1] + R[(size_t) i - 1]);
+                d += (m - pm) * (m - pm); a += m * m;
+                lp += (m - lp) * k; lps += lp * lp;
+                side += sd * sd; mid += m * m;
+            }
+            std::vector<double> blocks;
+            for (double t = 0.1; t < 0.9; t += 0.02) blocks.push_back (rms (t, t + 0.02));
+            double bm = 0, bv = 0;
+            for (auto x : blocks) bm += x;
+            bm /= (double) blocks.size();
+            for (auto x : blocks) bv += (x - bm) * (x - bm);
+            const double start = rms (0.03, 0.2);
+            // tone colour: spectral centre (log Hz) and flatness (pure sine = 0 .. noise = 1), 30 Hz - 8 kHz
+            juce::dsp::FFT fft (14);
+            std::vector<float> spec (2 * 16384, 0.0f);
+            for (int i = 0; i < 16384 && (int) (0.08 * sr) + i < (int) L.size(); ++i)
+            {
+                const size_t k = (size_t) ((int) (0.08 * sr) + i);
+                spec[(size_t) i] = 0.5f * (L[k] + R[k]) * (0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * (float) i / 16384.0f));
+            }
+            fft.performFrequencyOnlyForwardTransform (spec.data());
+            double cw = 0, cs = 0, cp = 0, lg = 0; int nb = 0; // centre weighted by magnitude: hears the harmonics, not just the fundamental
+            for (int b = (int) (30.0 * 16384 / sr); b < (int) (8000.0 * 16384 / sr); ++b)
+            {
+                const double m = (double) spec[(size_t) b] + 1e-9, hz = b * sr / 16384.0;
+                cw += m * std::log (hz); cs += m; lg += std::log (m * m); ++nb; cp += m * m;
+            }
+            const double centre = cw / (cs + 1e-18), flat = std::exp (lg / nb) / (cp / nb + 1e-18);
+            feats.push_back ({ centre, std::pow (flat, 0.25), std::log (std::sqrt (d / (a + 1e-12)) + 1e-4), std::log (rms (0.6, 0.95) / start + 1e-3),
+                               std::log (rms (1.05, 1.45) / start + 1e-3), std::sqrt (lps / (a + 1e-12)),
+                               std::sqrt (bv / (double) blocks.size()) / (bm + 1e-9), std::sqrt (side / (mid + 1e-12)) });
+        }
+        std::array<double, 8> mean {}, sd {};
+        for (auto& f : feats) for (int j = 0; j < 8; ++j) mean[(size_t) j] += f[(size_t) j] / (double) feats.size();
+        for (auto& f : feats) for (int j = 0; j < 8; ++j) sd[(size_t) j] += std::pow (f[(size_t) j] - mean[(size_t) j], 2) / (double) feats.size();
+        for (auto& x : sd) x = std::sqrt (x) + 1e-9;
+        double nnSum = 0; int twins = 0;
+        for (size_t i = 0; i < feats.size(); ++i)
+        {
+            double best = 1e9;
+            for (size_t j = 0; j < feats.size(); ++j)
+            {
+                if (i == j) continue;
+                double s = 0;
+                static const double w[8] = { 1, 3, 1, 1, 1, 3, 3, 3 }; // fixed scale, so old and new preset sets compare
+                for (int q = 0; q < 8; ++q) s += std::pow ((feats[i][(size_t) q] - feats[j][(size_t) q]) * w[q], 2);
+                best = std::min (best, std::sqrt (s));
+            }
+            nnSum += best;
+            if (best < 0.03) ++twins;
+        }
+        // spread: how much of the sound space the presets cover (product of the raw feature spreads)
+        double spread = 1;
+        for (auto x : sd) spread *= x;
+        std::printf ("\nVARIETY  nearest-neighbour %.3f   spread %.3g   sound-alike twins %d\n", nnSum / (double) feats.size(), spread, twins);
+        std::printf ("         spread per feature: centre %.2f  flat %.2f  bright %.2f  sustain %.2f  tail %.2f  sub %.2f  move %.2f  width %.2f\n", sd[0], sd[1], sd[2], sd[3], sd[4], sd[5], sd[6], sd[7]);
+        // the 1.x bass block measured 0.467 nearest-neighbour and 0.0033 spread
+        expect (nnSum / (double) feats.size() > 0.55 && spread > 0.005 && twins == 0, "bass presets sound different from each other",
+                "nearest " + juce::String (nnSum / (double) feats.size(), 3) + "  spread " + juce::String (spread, 4) + "  twins " + juce::String (twins));
     }
 
     std::printf ("\n%s (%d failures)\n", failures == 0 ? "ALL PASSED" : "FAILED", failures);

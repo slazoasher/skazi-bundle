@@ -621,6 +621,158 @@ namespace
         b.set ("vol", -12);
     }
 
+    //== 2.0 BASS LIBRARY: 12 bass types x 10. Each next preset in a type changes its SHAPE (pluck, punch,
+    // hold, long tail, swell) and its TONE (dark .. bright), and none of them gets the shared bullyfy chain,
+    // so every bass keeps its own character.
+    enum BassShape { BPluck, BPunch, BHold, BLong, BSwell, NumBassShapes };
+
+    void bassShape (Builder& b, int s)
+    {
+        switch (s)
+        {
+            case BPluck: b.env (1, 0, b.rr (80, 220), 0, b.rr (20, 60));            b.env (2, 0, b.rr (40, 140), 0, 40); break;
+            case BPunch: b.env (1, 0, b.rr (200, 450), b.rr (20, 50), b.rr (40, 120)); b.env (2, 0, b.rr (80, 250), b.rr (5, 25), 80); break;
+            case BHold:  b.env (1, b.rr (0, 3), 500, b.rr (85, 100), b.rr (60, 160)); b.env (2, 0, b.rr (150, 500), b.rr (25, 60), 100); break;
+            case BLong:  b.env (1, 0, b.rr (900, 2500), b.rr (25, 60), b.rr (800, 2500)); b.env (2, 0, b.rr (400, 1600), b.rr (10, 40), 600); break;
+            default:     b.env (1, b.rr (40, 300), 1000, b.rr (85, 100), b.rr (300, 900)); b.env (2, b.rr (60, 500), b.rr (600, 1800), b.rr (40, 80), 400); break;
+        }
+    }
+
+    void bassTone (Builder& b, int t, int type)
+    {
+        static const float lo[5] = { 70, 140, 300, 700, 1800 }, hi[5] = { 130, 280, 650, 1500, 5000 };
+        b.filt (1, type, b.rr (lo[t], hi[t]), b.rr (5 + t * 6.0f, 15 + t * 10.0f), b.rr (0, 10 + t * 6.0f), 0, b.rr (20, 50));
+        b.mod (SEnv1 + 1, DF1Cut, b.rr (15 + t * 6.0f, 30 + t * 8.0f));
+    }
+
+    struct BassType { const char* name; int filter; std::function<void (Builder&)> build; };
+
+    const std::vector<BassType>& bassTypes()
+    {
+        static const std::vector<BassType> t = {
+            { "SINE & SUB BASS", FLp24, [] (Builder& b)
+              {
+                  b.osc (0, TBasic, b.rr (0, 18), -1, 0, 1, 0, 80); b.phase (0, 0, 0);
+                  b.set ("subon", 1); b.set ("subwave", (float) b.pick ({ 0, 0, 1 })); b.set ("suboct", 0); b.set ("sublvl", b.rr (40, 75));
+                  if (b.chance (0.5f)) { b.env (3, 0, b.rr (25, 120), 0, 30); b.mod (SEnv1 + 2, oscDest (0, OPitch), b.rr (30, 100)); } // 808 drop
+              } },
+            { "SQUARE BASS", FLp24, [] (Builder& b)
+              {
+                  const int tab = b.pick ({ (int) TBasic, (int) TPwm });
+                  b.osc (0, tab, tab == TBasic ? kSquarePos : b.rr (30, 70), -1, 0, 1, 0, 75); b.phase (0, 0, 0);
+                  if (tab == TPwm) { b.lfo (1, LTri, b.pick ({ (int) R1_4, (int) R1_2, (int) R1_8 }), LTrig); b.mod (SLfo1, oscDest (0, OPos), -b.rr (20, 50)); }
+                  if (b.chance (0.5f)) { b.osc (1, TBasic, kSquarePos, 0, 0, 1, 0, b.rr (20, 40)); b.phase (1, 0, 0); }
+                  b.set ("subon", 1); b.set ("subwave", 2); b.set ("suboct", -1); b.set ("sublvl", b.rr (25, 50));
+              } },
+            { "SAW BASS", FSharp24, [] (Builder& b)
+              {
+                  const int tab = b.pick ({ (int) TBasic, (int) TSaw });
+                  b.osc (0, tab, tab == TBasic ? kSawPos : b.rr (80, 100), -1, 0, b.ri (1, 3), b.rr (5, 18), 75);
+                  b.osc (1, TBasic, kSawPos, -1, 0, 1, 0, b.rr (25, 50)); b.set ("obfine", b.rr (-12, 12));
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (25, 55));
+              } },
+            { "PSY ROLL BASS", FLp24, [] (Builder& b)
+              {
+                  b.osc (0, b.pick ({ TBasic, TSaw, TPwm, TAcid }), b.rr (40, 100), b.pick ({ -1, 0 }), 0, 1, 0, 80); b.phase (0, 0, 0);
+                  b.mono();
+                  b.env (3, 0, b.rr (6, 15), 0, 10); b.mod (SEnv1 + 2, oscDest (0, OPitch), b.pick ({ 50.0f, 100.0f })); // the click
+                  b.set ("subon", b.chance (0.5f) ? 1.0f : 0.0f); b.set ("sublvl", b.rr (25, 45));
+                  b.dist (b.pick ({ 0, 3 }), b.rr (8, 22)); b.set ("velo", 20);
+              } },
+            { "ACID BASS", FLp24, [] (Builder& b)
+              {
+                  const int tab = b.pick ({ (int) TAcid, (int) TBasic });
+                  b.osc (0, tab, tab == TBasic ? b.pick ({ kSawPos, kSquarePos }) : b.rr (0, 100), -1, 0, 1, 0, 80);
+                  b.legato (b.rr (40, 120));
+                  b.set ("f1res", b.rr (60, 88)); b.set ("f1drv", b.rr (20, 50));
+                  b.mod (SEnv1 + 1, DF1Cut, b.rr (35, 60)); b.mod (SVel, DF1Cut, b.rr (10, 25));
+                  b.dist (b.pick ({ 0, 3, 1 }), b.rr (15, 40));
+              } },
+            { "REESE BASS", FLp24, [] (Builder& b)
+              {
+                  b.osc (0, TSaw, b.rr (70, 100), -1, 0, b.ri (4, 8), b.rr (25, 55), 70);
+                  b.osc (1, TBasic, kSawPos, -1, 0, b.ri (2, 5), b.rr (20, 45), 55); b.set ("obfine", b.rr (-20, 20));
+                  b.lfoHz (1, LSine, b.rr (0.08f, 0.6f), LFree); b.mod (SLfo1, oscDest (0, OPos), b.rr (10, 30)); b.mod (SLfo1, DF1Cut, b.rr (5, 15));
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (35, 60));
+                  b.legato (b.rr (20, 80)); b.modfx (b.pick ({ (int) MPhaser, (int) MChorus }), b.rr (0.1f, 0.4f), b.rr (20, 45), b.rr (10, 40), b.rr (15, 30));
+              } },
+            { "FM GROWL BASS", FFormant, [] (Builder& b)
+              {
+                  b.osc (0, TGrowl, b.rr (10, 90), -1, 0, b.ri (1, 2), 10, 75); b.warp (0, 1, WFm, b.rr (15, 50));
+                  b.lfo (1, b.pick ({ (int) LSine, (int) LTri, (int) LSawDown }), b.pick ({ (int) R1_8, (int) R1_16, (int) R1_4, (int) R1_8T }), LTrig);
+                  b.mod (SLfo1, oscDest (0, OPos), b.rr (25, 60)); b.mod (SLfo1, DF1Cut, b.rr (20, 45));
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (40, 65)); b.dist (b.pick ({ 4, 0, 7 }), b.rr (15, 40)); b.ott (b.rr (25, 50));
+              } },
+            { "METAL RING BASS", FCombP, [] (Builder& b)
+              {
+                  b.osc (0, b.pick ({ TMetal, TBasic, TSync }), b.rr (0, 100), -1, 0, 1, 0, 70); b.warp (0, 1, b.pick ({ (int) WRing, (int) WSync }), b.rr (20, 60));
+                  b.osc (1, TBasic, 0, b.pick ({ 0, 1 }), b.pick ({ 7, 0, 5 }), 1, 0, 40); b.route (1, false, false);
+                  b.set ("f1key", 100); b.set ("f1var", b.rr (20, 70)); b.set ("f1res", b.rr (40, 75));
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (45, 70));
+              } },
+            { "PLUCK DONK BASS", FBp12, [] (Builder& b)
+              {
+                  b.osc (0, b.pick ({ TOrgan, TVocal, TBasic }), b.rr (0, 80), -1, 0, 1, 0, 75);
+                  b.osc (1, TBasic, kSquarePos, 0, b.pick ({ 12, 7, 0 }), 1, 0, b.rr (20, 40));
+                  b.set ("f1res", b.rr (35, 70)); b.set ("subon", 1); b.set ("sublvl", b.rr (45, 70));
+                  b.set ("f3on", 1); b.set ("f3type", FLp12); b.set ("f3cut", b.rr (900, 3000));
+              } },
+            { "LONG TAIL BASS", FLp24, [] (Builder& b)
+              {
+                  b.osc (0, b.pick ({ TBasic, TSaw, TOrgan, TPwm }), b.rr (20, 100), -1, 0, b.ri (1, 3), b.rr (5, 20), 75);
+                  b.env (1, 0, b.rr (1200, 3000), b.rr (20, 50), b.rr (1500, 3500));
+                  b.env (2, 0, b.rr (800, 2500), b.rr (10, 30), 1200);
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (35, 65)); b.legato (b.rr (20, 100));
+                  b.reverb (b.rr (40, 70), b.rr (40, 65), b.rr (10, 20), b.rr (40, 70)); b.split (b.rr (150, 250), b.rr (2000, 4000));
+              } },
+            { "FOLD DIRT BASS", FDirty, [] (Builder& b)
+              {
+                  b.osc (0, TFold, b.rr (20, 100), -1, 0, 1, 0, 75); b.warp (0, 1, b.pick ({ (int) WAsym, (int) WBendP, (int) WMirror }), b.rr (10, 50));
+                  b.lfo (1, b.pick ({ (int) LSawDown, (int) LTri }), b.pick ({ (int) R1_4, (int) R1_8 }), LTrig); b.mod (SLfo1, oscDest (0, OPos), b.rr (20, 50));
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (45, 70));
+                  b.dist (b.pick ({ 4, 7, 2 }), b.rr (25, 55)); b.ott (b.rr (30, 60)); b.split (b.rr (120, 200), b.rr (2500, 5000));
+              } },
+            { "WEIRD BASS", FLp24, [] (Builder& b)
+              {
+                  b.osc (0, b.r.nextInt (kTables), b.rr (0, 100), -1, 0, b.ri (1, 3), b.rr (5, 40), 70);
+                  b.warp (0, 1, 1 + b.r.nextInt (NumWarps - 1), b.rr (10, 60));
+                  if (b.chance (0.6f)) b.warp (0, 2, 1 + b.r.nextInt (NumWarps - 1), b.rr (10, 50));
+                  b.osc (1, b.r.nextInt (kTables), b.rr (0, 100), b.pick ({ -1, 0, 1 }), b.pick ({ 0, 7, 3, 11, -5 }), 1, 0, b.rr (20, 50));
+                  b.set ("c1rate", b.rr (10, 50)); b.mod (SChaos1, oscDest (0, OPos), b.rr (20, 50)); b.mod (SChaos1, DF1Cut, b.rr (5, 20));
+                  b.set ("f1type", (float) b.pick ({ (int) FLp24, (int) FPhaser, (int) FFormant, (int) FCombM, (int) FSharp24, (int) FDirty, (int) FPeak }));
+                  b.set ("subon", 1); b.set ("sublvl", b.rr (40, 65));
+                  if (b.chance (0.4f)) b.shift (b.rr (-60, 60), b.rr (15, 35));
+                  if (b.chance (0.5f)) b.dist (b.r.nextInt (8), b.rr (10, 40), b.rr (40, 90));
+                  if (b.chance (0.4f)) { b.set ("seqon", 1); b.set ("seqrate", (float) b.pick ({ (int) R1_16, (int) R1_8 }));
+                                         for (int k = 1; k <= kSteps; ++k) b.set ("sq" + std::to_string (k), b.rr (-60, 60)); b.mod (SSeq, DF1Cut, b.rr (15, 35)); }
+              } },
+        };
+        return t;
+    }
+
+    constexpr int kPerBassType = 10;
+
+    void makeBass (Builder& b, const BassType& t, int i, bool random)
+    {
+        const int s = random ? b.r.nextInt (NumBassShapes) : i % NumBassShapes;
+        const int tn = random ? b.r.nextInt (5) : (i / NumBassShapes * 2 + i) % 5;
+        b.mono (s == BPluck ? 0.0f : (b.chance (0.5f) ? b.rr (10, 70) : 0.0f));
+        b.set ("f2on", 0);
+        bassShape (b, s);
+        bassTone (b, tn, t.filter);
+        t.build (b);
+        // the bass floor: the low band stays mono, and the macros do the same job on every bass
+        if (! (b.v["spon"] > 0.5f)) b.split (b.rr (110, 200), b.rr (2500, 6000));
+        b.mod (SMacro1, DF1Cut, 35);
+        b.mod (SMacro1 + 1, oscDest (0, OW1), 45);
+        b.mod (SMacro1 + 2, DRvMix, 40);
+        b.mod (SMacro1 + 3, DDsDrv, 45);
+        b.set ("drift", b.rr (0, 18)); b.set ("spread", b.rr (0, 8));
+        b.set ("sat", b.rr (10, 45)); b.set ("boost", b.rr (10, 40));
+        b.set ("velo", b.v["velo"] > 0 ? b.v["velo"] : 30.0f);
+        b.set ("vol", -6);
+    }
+
     struct Style { const char* name; Recipe fn; int count; float trimDb; Kind kind; }; // trim: rough level match (PresetLevels.h refines it)
 }
 
@@ -641,8 +793,9 @@ const std::vector<skazi::Preset>& presets()
             out.push_back ({ "Bully Roller", "FACTORY", b.v });
         }
         static const Style styles[] = {
-            { "PSY BASS", psyBass, 40, 6, KTightBass },   { "ROLLING BASS", rollingBass, 25, 4, KTightBass }, { "WARP BASS", warpBass, 25, 4, KBass },
-            { "REESE", reese, 25, 2, KBass },             { "GROWL", growl, 30, -1, KBass },                  { "TECHNO BASS", technoBass, 25, 4, KBass },
+            // the first four 1.x bass folders were replaced by the 2.0 BASS LIBRARY above (count 0 keeps the seeds of the styles below)
+            { "PSY BASS", psyBass, 0, 6, KTightBass },    { "ROLLING BASS", rollingBass, 0, 4, KTightBass },  { "WARP BASS", warpBass, 0, 4, KBass },
+            { "REESE", reese, 0, 2, KBass },             { "GROWL", growl, 30, -1, KBass },                  { "TECHNO BASS", technoBass, 25, 4, KBass },
             { "LEAD", lead, 30, 10, KLead },              { "AFRO LEAD", afroLead, 25, 3, KLead },            { "PSY LEAD", psyLead, 25, 5, KLead },
             { "FORMANT TALK", formantTalk, 20, 5, KLead },{ "PLUCK", pluck, 30, 6, KPluck },                  { "ARP", arpPreset, 25, 7, KPluck },
             { "PAD", pad, 30, 4, KPad },                  { "KEYS", keys, 20, 6, KPluck },                    { "BELL", bell, 15, 8, KPluck },
@@ -653,6 +806,15 @@ const std::vector<skazi::Preset>& presets()
             { "SUB BASS", subBass, 25, 4, KBass },        { "SHIMMER PAD", shimmerPad, 20, 4, KPad },
         };
         int g = 0;
+        // 2.0 BASS LIBRARY first, right after FACTORY
+        for (size_t ti = 0; ti < bassTypes().size(); ++ti)
+            for (int i = 0; i < kPerBassType; ++i)
+            {
+                juce::Random r (424242 + (juce::int64) ti * 1009 + i * 37);
+                Builder b { r };
+                makeBass (b, bassTypes()[ti], i, false);
+                out.push_back ({ skazi::presetName (g++ * 7 % 1600), bassTypes()[ti].name, b.v });
+            }
         for (int s = 0; s < (int) std::size (styles); ++s)
             for (int i = 0; i < styles[s].count; ++i)
             {
@@ -674,6 +836,12 @@ const std::vector<skazi::Preset>& presets()
 
 skazi::Preset randomPreset (juce::Random& rng)
 {
+    if (rng.nextInt (4) == 0) // one roll in four: a bass from the BASS LIBRARY, with a random shape and tone
+    {
+        Builder b { rng };
+        makeBass (b, bassTypes()[(size_t) rng.nextInt ((int) bassTypes().size())], 0, true);
+        return { "RANDOM", "RANDOM", b.v };
+    }
     Builder b { rng };
     const int kind = rng.nextInt (4); // 0 bass, 1 lead, 2 pluck, 3 pad: keeps the envelopes playable
     for (int o = 0; o < kOsc; ++o)
