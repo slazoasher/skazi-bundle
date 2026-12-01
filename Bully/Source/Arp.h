@@ -123,6 +123,21 @@ private:
                 idx = k < n ? k : cycle - k;
                 break;
             }
+            case AConverge: case ADiverge: // outside in (or inside out): low, high, 2nd low, 2nd high...
+            {
+                int k = (int) (pos++ % n);
+                if (s.mode == ADiverge) k = n - 1 - k;
+                idx = k % 2 == 0 ? k / 2 : n - 1 - k / 2;
+                break;
+            }
+            case AThumb: case APinky: // the lowest (THUMB) or highest (PINKY) note between every other note
+            {
+                if (n == 1) { idx = 0; break; }
+                const int k = (int) (pos++ % (2 * (n - 1)));
+                if (s.mode == AThumb) idx = k % 2 == 0 ? 0 : 1 + k / 2;
+                else                  idx = k % 2 == 0 ? n - 1 : k / 2;
+                break;
+            }
             default:      idx = (int) (pos++ % n); break; // UP, AS PLAYED
         }
         return { seq[idx] };

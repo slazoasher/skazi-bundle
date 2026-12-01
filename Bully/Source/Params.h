@@ -9,7 +9,7 @@
 
 namespace bully
 {
-constexpr int kOsc = 3, kEnv = 4, kLfo = 10, kChaos = 2, kMacro = 4, kSlots = 16, kTables = 12;
+constexpr int kOsc = 3, kEnv = 4, kLfo = 10, kChaos = 2, kMacro = 4, kSlots = 16, kTables = 12, kUserTable = kTables, kSteps = 16;
 
 enum Warp { WNone, WSync, WBendP, WBendM, WPwm, WAsym, WMirror, WQuant, WFm, WRing, NumWarps };
 enum NoiseType { NWhite, NPink, NBrown, NCrackle, NVinyl, NDigital };
@@ -18,13 +18,13 @@ enum FilterType { FLp12, FLp24, FHp12, FHp24, FBp12, FNotch, FPeak, FCombP, FCom
 enum LfoShape { LSine, LTri, LSawUp, LSawDown, LSquare, LPulse, LSH, LSmooth, LStairs, LHump, NumLfoShapes };
 enum LfoMode { LFree, LTrig, LEnv };
 enum VoiceMode { VPoly, VMono, VLegato };
-enum ArpMode { AUp, ADown, AUpDown, ARandom, AAsPlayed, AChord };
+enum ArpMode { AUp, ADown, AUpDown, ARandom, AAsPlayed, AChord, AConverge, ADiverge, AThumb, APinky };
 enum DistType { DTube, DSoft, DHard, DDiode, DFold, DCrush, DDownsample, DRectify };
 enum ModFxType { MChorus, MFlanger, MPhaser };
 
 // Modulation sources
 enum Src { SOff, SEnv1, SLfo1 = SEnv1 + kEnv, SChaos1 = SLfo1 + kLfo, SMacro1 = SChaos1 + kChaos,
-           SVel = SMacro1 + kMacro, SNote, SModWheel, SBend, SAfter, SRand, NumSrcs };
+           SVel = SMacro1 + kMacro, SNote, SModWheel, SBend, SAfter, SRand, SSeq, NumSrcs };
 inline bool srcIsPerVoice (int s) { return (s >= SEnv1 && s < SLfo1) || s == SVel || s == SNote || s == SRand; }
 
 // Modulation destinations. Per-osc block: POS, WARP 1, WARP 2, PITCH, DETUNE, LEVEL, PAN
@@ -35,6 +35,8 @@ enum Dest { DOff,
             DF2Cut, DF2Res, DF2Drv, DF2Var, DF2Mix,
             DFirstGlobal,
             DHyMix = DFirstGlobal, DDsDrv, DDsMix, DMoRate, DMoMix, DFsFrq, DFsMix, DOtDep, DDlFb, DDlMix, DRvSize, DRvMix,
+            // 2.0 (appended so saved matrices keep their targets)
+            DSubLvl, DF3Cut, DF3Res, DF3Drv, DF3Var, DF3Mix, DShimmer, DWidth,
             NumDests };
 enum OscDest { OPos, OW1, OW2, OPitch, ODet, OLvl, OPan };
 constexpr float kPitchModRange = 24.0f; // semitones at 100% (matches the SEMI knob's span)
@@ -44,7 +46,7 @@ inline char oscLetter (int o) { return (char) ('a' + o); }
 inline const juce::StringArray& tableNames()
 {
     static const juce::StringArray n { "BASIC SHAPES", "BULLY SAW", "GROWL FM", "SUB SINE", "SQUARE PWM", "VOCAL",
-                                       "METALLIC", "DIGITAL SYNC", "ACID SWEEP", "HOLLOW ORGAN", "SPECTRAL NOISE", "FOLD TEAR" };
+                                       "METALLIC", "DIGITAL SYNC", "ACID SWEEP", "HOLLOW ORGAN", "SPECTRAL NOISE", "FOLD TEAR", "USER (DROP A WAV)" };
     return n;
 }
 
@@ -57,7 +59,7 @@ inline const juce::StringArray& srcNames()
         for (int i = 1; i <= kLfo; ++i) s.add ("LFO " + juce::String (i));
         for (int i = 1; i <= kChaos; ++i) s.add ("CHAOS " + juce::String (i));
         for (int i = 1; i <= kMacro; ++i) s.add ("MACRO " + juce::String (i));
-        s.addArray ({ "VELOCITY", "NOTE", "MOD WHEEL", "PITCH BEND", "AFTERTOUCH", "RANDOM" });
+        s.addArray ({ "VELOCITY", "NOTE", "MOD WHEEL", "PITCH BEND", "AFTERTOUCH", "RANDOM", "STEP SEQ" });
         return s;
     }();
     return n;
@@ -87,6 +89,10 @@ inline const std::vector<std::pair<juce::String, std::string>>& destInfo()
         v.push_back ({ "MODFX RATE", "morate" }); v.push_back ({ "MODFX MIX", "momix" });  v.push_back ({ "FSHIFT FREQ", "fsfrq" });
         v.push_back ({ "FSHIFT MIX", "fsmix" });  v.push_back ({ "OTT DEPTH", "otdep" });  v.push_back ({ "DELAY FB", "dlfb" });
         v.push_back ({ "DELAY MIX", "dlmix" });   v.push_back ({ "REVERB SIZE", "rvsize" }); v.push_back ({ "REVERB MIX", "rvmix" });
+        v.push_back ({ "SUB LEVEL", "sublvl" });
+        v.push_back ({ "F3 CUTOFF", "f3cut" }); v.push_back ({ "F3 RES", "f3res" }); v.push_back ({ "F3 DRIVE", "f3drv" });
+        v.push_back ({ "F3 VAR", "f3var" });     v.push_back ({ "F3 MIX", "f3mix" });
+        v.push_back ({ "SHIMMER", "rvshim" });   v.push_back ({ "WIDTH", "wdwid" });
         jassert ((int) v.size() == NumDests);
         return v;
     }();
@@ -98,6 +104,18 @@ inline juce::StringArray destNames()
     juce::StringArray s;
     for (auto& d : destInfo()) s.add (d.first);
     return s;
+}
+
+// Chord memory: intervals added to every key you press
+inline const juce::StringArray& chordNames()
+{
+    static const juce::StringArray n { "OFF", "OCTAVE", "FIFTH", "MAJOR", "MINOR", "SUS2", "SUS4", "MAJ7", "MIN7", "DOM7", "ADD9", "POWER" };
+    return n;
+}
+inline const std::vector<int>& chordIntervals (int chord)
+{
+    static const std::vector<int> c[] = { {}, { 12 }, { 7 }, { 4, 7 }, { 3, 7 }, { 2, 7 }, { 5, 7 }, { 4, 7, 11 }, { 3, 7, 10 }, { 4, 7, 10 }, { 4, 7, 14 }, { 7, 12 } };
+    return c[juce::jlimit (0, 11, chord)];
 }
 
 inline int destForParam (const juce::String& paramId)
@@ -264,7 +282,7 @@ inline const std::vector<skazi::ParamDef>& paramDefs()
         F ("sphi", "Split Mid/High", 500, 10000, 2500, "Hz", 1, 0.4f);
 
         B ("arpon", "Arp On", false);
-        C ("arpmode", "Arp Mode", { "UP", "DOWN", "UP/DOWN", "RANDOM", "AS PLAYED", "CHORD" }, 0);
+        C ("arpmode", "Arp Mode", { "UP", "DOWN", "UP/DOWN", "RANDOM", "AS PLAYED", "CHORD", "CONVERGE", "DIVERGE", "THUMB", "PINKY" }, 0);
         C ("arprate", "Arp Rate", rates, 4);
         I ("arpoct", "Arp Octaves", 1, 4, 1);
         F ("arpgate", "Arp Gate", 5, 100, 60, "%");
@@ -281,6 +299,38 @@ inline const std::vector<skazi::ParamDef>& paramDefs()
         F ("sat", "Saturation", 0, 100, 30, "%");
         F ("boost", "Analog Boost", 0, 100, 25, "%");
         F ("spread", "Voice Spread", 0, 100, 40, "%");
+
+        // ---- 2.0 SUPER SYNTH. Appended, every default off: 1.x projects and presets sound the same ----
+        B ("subon", "Sub On", false);
+        C ("subwave", "Sub Wave", { "SINE", "TRIANGLE", "SQUARE" }, 0);
+        I ("suboct", "Sub Octave", -2, 0, -1);
+        F ("sublvl", "Sub Level", 0, 100, 60, "%");
+        B ("subf1", "Sub To Filter 1", false);
+        B ("f3on", "Filter 3 On", false);
+        C ("f3type", "Filter 3 Type", filters, FHp12);
+        F ("f3cut", "Filter 3 Cutoff", 20, 20000, 120, "Hz", 1, 0.25f);
+        F ("f3res", "Filter 3 Resonance", 0, 100, 10, "%");
+        F ("f3drv", "Filter 3 Drive", 0, 100, 0, "%");
+        F ("f3var", "Filter 3 Var", 0, 100, 0, "%");
+        F ("f3mix", "Filter 3 Mix", 0, 100, 100, "%");
+        F ("f3key", "Filter 3 Key Track", 0, 100, 0, "%");
+        B ("seqon", "Seq On", false);
+        C ("seqmode", "Seq Mode", { "MOD", "NOTE" }, 0);
+        C ("seqrate", "Seq Rate", rates, 4);
+        I ("seqlen", "Seq Length", 1, kSteps, kSteps);
+        F ("seqglide", "Seq Glide", 0, 100, 0, "%");
+        for (int k = 1; k <= kSteps; ++k) F ("sq" + std::to_string (k), "Seq Step " + std::to_string (k), -100, 100, 0, "%");
+        C ("chord", "Chord", chordNames(), 0);
+        F ("rvshim", "Reverb Shimmer", 0, 100, 0, "%");
+        B ("wdon", "Widener On", false);
+        F ("wdwid", "Widener Width", 0, 200, 140, "%");
+        F ("wdlow", "Widener Mono Below", 40, 500, 150, "Hz", 1, 0.5f);
+        B ("cpon", "Comp On", false);
+        F ("cpthr", "Comp Threshold", -40, 0, -12, "dB");
+        F ("cprat", "Comp Ratio", 1, 20, 4, ":1", 0.1f, 0.5f);
+        F ("cpatk", "Comp Attack", 0.1f, 100, 10, "ms", 0.1f, 0.4f);
+        F ("cprel", "Comp Release", 10, 1000, 120, "ms", 1, 0.4f);
+        F ("cpmix", "Comp Mix", 0, 100, 100, "%");
         return d;
     }();
     return defs;
@@ -340,7 +390,7 @@ struct Ix
 {
     struct Osc { int on, tab, pos, w1t, w1, w2t, w2, oct, semi, fine, uni, det, bld, phs, rnd, pan, lvl, f1, f2; } osc[kOsc];
     int non, ntype, ntone, nlvl, npan, nf1, nf2;
-    struct Filt { int on, type, cut, res, drv, var, mix, key; } filt[2];
+    struct Filt { int on, type, cut, res, drv, var, mix, key; } filt[3];
     int froute;
     struct Env { int a, d, s, r; } env[kEnv];
     struct Lfo { int shp, sync, rate, hz, mode, smo, phs; } lfo[kLfo];
@@ -351,6 +401,8 @@ struct Ix
         fson, fsfrq, fsmix, oton, otdep, ottime, otup, otdn, eqon, eqlo, eqmidf, eqmid, eqhi,
         dlon, dlsync, dlnote, dlms, dlfb, dlpp, dltone, dlmix, rvon, rvsize, rvdec, rvdamp, rvpre, rvwid, rvmix, spon, splo, sphi;
     int arpon, arpmode, arprate, arpoct, arpgate, arpswing, poly, vmode, glide, bend, velo, vol, drift, sat, boost, spread;
+    int subon, subwave, suboct, sublvl, subf1, seqon, seqmode, seqrate, seqlen, seqglide, seq[kSteps], chord,
+        rvshim, wdon, wdwid, wdlow, cpon, cpthr, cprat, cpatk, cprel, cpmix;
     int destParam[NumDests]; // parameter index behind each destination (-1 for OFF)
 
     static const Ix& get()
@@ -368,7 +420,7 @@ struct Ix
             }
             x.non = pid ("non"); x.ntype = pid ("ntype"); x.ntone = pid ("ntone"); x.nlvl = pid ("nlvl"); x.npan = pid ("npan");
             x.nf1 = pid ("nf1"); x.nf2 = pid ("nf2");
-            for (int f = 0; f < 2; ++f)
+            for (int f = 0; f < 3; ++f)
             {
                 const std::string p = "f" + std::to_string (f + 1);
                 x.filt[f] = { pid (p + "on"), pid (p + "type"), pid (p + "cut"), pid (p + "res"), pid (p + "drv"), pid (p + "var"), pid (p + "mix"), pid (p + "key") };
@@ -403,6 +455,9 @@ struct Ix
             BX (rvon) BX (rvsize) BX (rvdec) BX (rvdamp) BX (rvpre) BX (rvwid) BX (rvmix) BX (spon) BX (splo) BX (sphi)
             BX (arpon) BX (arpmode) BX (arprate) BX (arpoct) BX (arpgate) BX (arpswing)
             BX (poly) BX (vmode) BX (glide) BX (bend) BX (velo) BX (vol) BX (drift) BX (sat) BX (boost) BX (spread)
+            BX (subon) BX (subwave) BX (suboct) BX (sublvl) BX (subf1) BX (seqon) BX (seqmode) BX (seqrate) BX (seqlen) BX (seqglide) BX (chord)
+            BX (rvshim) BX (wdon) BX (wdwid) BX (wdlow) BX (cpon) BX (cpthr) BX (cprat) BX (cpatk) BX (cprel) BX (cpmix)
+            for (int k = 0; k < kSteps; ++k) x.seq[k] = pid ("sq" + std::to_string (k + 1));
 #undef BX
             auto& di = destInfo();
             for (int i = 0; i < NumDests; ++i) x.destParam[i] = di[(size_t) i].second.empty() ? -1 : pid (di[(size_t) i].second);

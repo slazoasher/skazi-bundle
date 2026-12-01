@@ -1,6 +1,6 @@
 #pragma once
 
-// BULLY's FX rack, in signal order: HYPER, DIST, MODFX, FSHIFT, OTT, EQ, DELAY, REVERB.
+// BULLY's FX rack, in signal order: HYPER, DIST, MODFX, FSHIFT, OTT, EQ, DELAY, REVERB (+ SHIMMER), WIDENER, COMP.
 // Called in short slices so modulated settings move smoothly.
 #include <juce_dsp/juce_dsp.h>
 #include <array>
@@ -19,6 +19,9 @@ struct FxValues
     bool dlOn = false; float dlSeconds = 0.3f, dlFb = 0.35f, dlTone = 0.7f, dlMix = 0.25f; bool dlPingPong = true;
     bool rvOn = false; float rvSize = 0.6f, rvDecay = 0.5f, rvDamp = 0.4f, rvPre = 10.0f, rvWidth = 1.0f, rvMix = 0.25f;
     bool spOn = false; float spLow = 300.0f, spHigh = 2500.0f;
+    float rvShimmer = 0.0f;                                   // octave-up feedback inside the reverb
+    bool wdOn = false; float wdWidth = 1.4f, wdLow = 150.0f;   // M/S width, mono under wdLow
+    bool cpOn = false; float cpThr = -12.0f, cpRatio = 4.0f, cpAtk = 10.0f, cpRel = 120.0f, cpMix = 1.0f;
 };
 
 class FxRack
@@ -35,6 +38,7 @@ public:
         static const int base[8] = { 1031, 1153, 1279, 1381, 1523, 1663, 1811, 1949 };
         for (int i = 0; i < 8; ++i) rvLine[(size_t) i].assign ((size_t) sizeFor (base[i] * 1.7 / 44100.0 + 0.01), 0.0f);
         for (auto& b : rvDiff) b.assign ((size_t) sizeFor (0.02), 0.0f);
+        shBuf.assign (4096, 0.0f);
         juce::dsp::ProcessSpec spec { sr, 512, 2 };
         for (auto* f : { &otLow, &otHigh }) { f->prepare (spec); f->setType (juce::dsp::LinkwitzRileyFilterType::lowpass); }
         otLow.setCutoffFrequency (120.0f);
@@ -61,6 +65,8 @@ public:
         dsHold[0] = dsHold[1] = 0.0f; dsCount = 0; dsLp[0] = dsLp[1] = 0; dcX[0] = dcX[1] = dcY[0] = dcY[1] = 0;
         dlLp[0] = dlLp[1] = dlHp[0] = dlHp[1] = 0;
         dlSmooth = -1.0f;
+        std::fill (shBuf.begin(), shBuf.end(), 0.0f); shW = 0; shP = 0.0f; shFb[0] = shFb[1] = 0.0f;
+        wdLp = 0.0f; cpEnv = 0.0f;
     }
 
     void process (float* L, float* R, int n, const FxValues& v)
@@ -75,6 +81,7 @@ public:
         {
             if (v.dlOn) delay (L, R, n, v);
             if (v.rvOn) reverb (L, R, n, v);
+            master (L, R, n, v);
             return;
         }
         // splitter: low band to mono, then delay + reverb on the high band only
@@ -96,6 +103,7 @@ public:
         if (v.dlOn) delay (hiL, hiR, n, v);
         if (v.rvOn) reverb (hiL, hiR, n, v);
         for (int i = 0; i < n; ++i) { L[i] = loL[i] + hiL[i]; R[i] = loR[i] + hiR[i]; }
+        master (L, R, n, v);
     }
 
     static constexpr int kMaxSlice = 64; // process() takes at most this many samples per call
@@ -413,7 +421,7 @@ private:
         {
             rvPreBuf[0][(size_t) rvPreW] = L[i];
             rvPreBuf[1][(size_t) rvPreW] = R[i];
-            float in[2] = { rvPreBuf[0][(size_t) ((rvPreW - pre) & preMask)], rvPreBuf[1][(size_t) ((rvPreW - pre) & preMask)] };
+            float in[2] = { rvPreBuf[0][(size_t) ((rvPreW - pre) & preMask)] + shFb[0], rvPreBuf[1][(size_t) ((rvPreW - pre) & preMask)] + shFb[1] };
             rvPreW = (rvPreW + 1) & preMask;
             for (int c = 0; c < 2; ++c) // a short allpass smears the attack
             {
@@ -443,9 +451,70 @@ private:
             }
             rvW++;
             const float wl = o[0] + o[2] + o[4] + o[6], wr = o[1] + o[3] + o[5] + o[7];
+            if (v.rvShimmer > 0.0f) // SHIMMER: the tail, an octave up, back into the tail
+            {
+                const float up = std::tanh (octaveUp (0.5f * (wl + wr)) * v.rvShimmer * 0.55f);
+                shFb[0] = up; shFb[1] = -up;
+            }
+            else shFb[0] = shFb[1] = 0.0f;
             const float mid = 0.5f * (wl + wr), side = 0.5f * (wl - wr) * v.rvWidth;
             L[i] = L[i] * (1.0f - 0.6f * v.rvMix) + (mid + side) * 0.6f * v.rvMix;
             R[i] = R[i] * (1.0f - 0.6f * v.rvMix) + (mid - side) * 0.6f * v.rvMix;
+        }
+    }
+
+    //== SHIMMER pitch shifter: two crossfaded taps sliding through a short delay, one octave up
+    std::vector<float> shBuf;
+    int shW = 0;
+    float shP = 0.0f, shFb[2] {};
+    float octaveUp (float x)
+    {
+        const int mask = (int) shBuf.size() - 1;
+        shBuf[(size_t) shW] = x;
+        constexpr float win = 2048.0f;
+        shP += 1.0f / win;
+        if (shP >= 1.0f) shP -= 1.0f;
+        float y = 0.0f;
+        for (int k = 0; k < 2; ++k)
+        {
+            float p = shP + 0.5f * (float) k;
+            if (p >= 1.0f) p -= 1.0f;
+            y += readFrac (shBuf, shW, 2.0f + win * (1.0f - p)) * std::sin (juce::MathConstants<float>::pi * p);
+        }
+        shW = (shW + 1) & mask;
+        return y * 0.7f;
+    }
+
+    //== WIDENER + COMP: the master end of the rack
+    float wdLp = 0.0f, cpEnv = 0.0f;
+    void master (float* L, float* R, int n, const FxValues& v)
+    {
+        if (v.wdOn)
+        {
+            const float a = 1.0f - std::exp (-twoPi * v.wdLow / (float) sr);
+            for (int i = 0; i < n; ++i)
+            {
+                const float m = 0.5f * (L[i] + R[i]), sd = 0.5f * (L[i] - R[i]);
+                wdLp += (sd - wdLp) * a;
+                const float s2 = (sd - wdLp) * v.wdWidth; // the side below wdLow goes: bass stays mono
+                L[i] = m + s2; R[i] = m - s2;
+            }
+        }
+        if (v.cpOn)
+        {
+            const float atk = std::exp (-1.0f / (juce::jmax (0.05f, v.cpAtk) * 0.001f * (float) sr));
+            const float rel = std::exp (-1.0f / (juce::jmax (5.0f, v.cpRel) * 0.001f * (float) sr));
+            const float slope = 1.0f - 1.0f / juce::jmax (1.0f, v.cpRatio);
+            const float makeup = -v.cpThr * slope * 0.5f;
+            for (int i = 0; i < n; ++i)
+            {
+                const float lv = juce::jmax (std::abs (L[i]), std::abs (R[i]));
+                cpEnv = lv > cpEnv ? atk * cpEnv + (1.0f - atk) * lv : rel * cpEnv + (1.0f - rel) * lv;
+                const float over = juce::Decibels::gainToDecibels (cpEnv, -100.0f) - v.cpThr;
+                const float g = juce::Decibels::decibelsToGain ((over > 0.0f ? -over * slope : 0.0f) + makeup);
+                L[i] += (L[i] * g - L[i]) * v.cpMix;
+                R[i] += (R[i] * g - R[i]) * v.cpMix;
+            }
         }
     }
 };

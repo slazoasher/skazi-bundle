@@ -1,6 +1,7 @@
 // Renders every BULLY preset and a pile of FULL RANDOM sounds and checks they behave.
 #include "../Source/Engine.h"
 #include "../Source/Presets.h"
+#include "../Source/Arp.h"
 #include <chrono>
 #include <cstdio>
 #include <set>
@@ -189,6 +190,111 @@ int main (int argc, char** argv)
             bool same = r.left.size() == r2.left.size();
             for (size_t i = 0; same && i < r.left.size(); ++i) same = std::abs (r.left[i] - r2.left[i]) < 1.0e-6f;
             expect (same, "phase-locked: every hit identical");
+        }
+    }
+
+    // ---- 2.0 SUPER SYNTH ----
+    {
+        std::map<juce::String, float> defs;
+        for (auto& d : paramDefs()) defs[d.id] = d.def;
+        auto with = [&] (std::initializer_list<std::pair<const char*, float>> changes)
+        {
+            auto m = defs;
+            for (auto& [k, x] : changes) m[k] = x;
+            return valuesOf (m);
+        };
+        const double sr = 48000.0;
+
+        // SUB alone: its pitch sits an octave under the note
+        {
+            const auto r = render (with ({ { "oaon", 0 }, { "subon", 1 }, { "suboct", -1 }, { "f1on", 0 } }), { 57 }, 1.0, 1.0, true);
+            const double hz = peakHz (r.left, 4800, 48000, 80, 400, sr);
+            expect (r.finite && std::abs (hz - 110.0) < 4.0, "SUB osc plays an octave under the note", juce::String (hz, 1) + " Hz");
+        }
+        // FILTER 3 as a high-pass takes the low end away
+        {
+            const auto dry = render (with ({}), { 36 }, 1.0, 1.0);
+            const auto hp = render (with ({ { "f3on", 1 }, { "f3type", FHp24 }, { "f3cut", 3000 } }), { 36 }, 1.0, 1.0);
+            expect (hp.finite && hp.rms < dry.rms * 0.5, "FILTER 3 high-pass cuts the lows", juce::String (dry.rms, 3) + " -> " + juce::String (hp.rms, 3));
+        }
+        // STEP SEQ in NOTE mode: step 2 is an octave up
+        {
+            auto v = with ({ { "seqon", 1 }, { "seqmode", 1 }, { "seqrate", 2 }, { "seqlen", 2 }, { "sq2", 100 }, { "f1on", 0 }, { "oatab", 3 }, { "oauni", 1 } });
+            const auto r = render (v, { 57 }, 1.0, 1.0, true);
+            const double a = pitchOf (r.left, 2400, 22000, sr), b = pitchOf (r.left, 26400, 46000, sr);
+            expect (std::abs (a - 220.0) < 8.0 && std::abs (b - 440.0) < 15.0, "STEP SEQ (NOTE) steps an octave up", juce::String (a, 1) + " Hz then " + juce::String (b, 1) + " Hz");
+        }
+        // USER wavetable: any audio becomes a playable table
+        {
+            std::vector<float> audio (48000 * 2);
+            for (size_t i = 0; i < audio.size(); ++i)
+            {
+                const double t = (double) i / 48000.0, f = 110.0 * (1.0 + t);
+                audio[i] = (float) (std::sin (juce::MathConstants<double>::twoPi * f * t) + 0.5 * std::sin (juce::MathConstants<double>::twoPi * 3.1 * f * t));
+            }
+            auto table = WaveBank::fromFrames (WaveBank::framesFromAudio (audio.data(), (int) audio.size()));
+            auto serum = WaveBank::fromFrames (WaveBank::framesFromAudio (audio.data(), WaveBank::kSource * 8));
+            auto engine = std::make_unique<Engine>();
+            engine->prepare (sr, 256);
+            engine->userBank[0].store (table.get());
+            const auto v = with ({ { "oatab", (float) kUserTable }, { "oapos", 50 } });
+            juce::AudioBuffer<float> buf (2, 256);
+            skazi::HostTime ht;
+            float peak = 0; bool finite = true;
+            for (int b = 0; b < 200; ++b)
+            {
+                juce::MidiBuffer midi;
+                if (b == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 60, 0.9f), 0);
+                engine->render (buf, midi, v.data(), ht);
+                for (int i = 0; i < 256; ++i) { finite = finite && std::isfinite (buf.getSample (0, i)); peak = std::max (peak, std::abs (buf.getSample (0, i))); }
+            }
+            float basic = 0;
+            {
+                auto e2 = std::make_unique<Engine>(); e2->prepare (sr, 256);
+                const auto v0 = with ({ { "oatab", 0 }, { "oapos", 50 } });
+                for (int b = 0; b < 200; ++b) { juce::MidiBuffer midi; if (b == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 60, 0.9f), 0); e2->render (buf, midi, v0.data(), ht); basic = std::max (basic, buf.getMagnitude (0, 0, 256)); }
+            }
+            std::printf ("  user table peak %.3f, basic table peak %.3f\n", peak, basic);
+            expect (table != nullptr && serum != nullptr && finite && peak > 0.05f && peak <= 1.0f, "USER wavetable from audio plays", "peak " + juce::String (peak, 2));
+            engine->userBank[0].store (nullptr);
+            expect (WaveBank::fromFrames ({ 1.0f, 2.0f }) == nullptr, "a broken user table is refused");
+        }
+        // ARP modes: CONVERGE / DIVERGE / THUMB / PINKY over 4 held notes
+        {
+            auto steps = [&] (int mode)
+            {
+                Arp arp; arp.prepare (sr);
+                Arp::Settings s; s.on = true; s.mode = mode; s.rate = 4;
+                skazi::HostTime ht;
+                std::vector<int> got;
+                for (int b = 0; b < 400 && got.size() < 6; ++b)
+                {
+                    juce::MidiBuffer midi;
+                    if (b == 0) for (int n : { 60, 64, 67, 72 }) midi.addEvent (juce::MidiMessage::noteOn (1, n, 0.9f), 0);
+                    arp.process (midi, 256, s, ht);
+                    for (const auto m : midi) if (m.getMessage().isNoteOn()) got.push_back (m.getMessage().getNoteNumber());
+                }
+                juce::String str;
+                for (int n : got) str << n << " ";
+                return str.trim();
+            };
+            const auto c = steps (AConverge), d = steps (ADiverge), t = steps (AThumb), p = steps (APinky);
+            expect (c == "60 72 64 67 60 72" && t == "60 64 60 67 60 72" && p == "72 60 72 64 72 67" && d.length() > 0,
+                    "ARP CONVERGE / DIVERGE / THUMB / PINKY", c + " | " + d + " | " + t + " | " + p);
+        }
+        // SHIMMER + WIDENER + COMP all the way up on every preset stays clean
+        {
+            int bad = 0;
+            const auto& all = presets();
+            for (size_t i = 0; i < all.size(); i += 23)
+            {
+                auto m = all[i].values;
+                m["rvon"] = 1; m["rvshim"] = 100; m["rvdec"] = 100; m["wdon"] = 1; m["wdwid"] = 200; m["cpon"] = 1; m["cpthr"] = -40; m["cprat"] = 20;
+                m["subon"] = 1; m["f3on"] = 1; m["f3type"] = (float) (i % NumFilterTypes); m["f3res"] = 100;
+                const auto r = render (valuesOf (m), { 48, 55, 60 }, 1.5, 4.0);
+                if (! (r.finite && r.peak <= 1.0f && r.rms > 0.001)) ++bad;
+            }
+            expect (bad == 0, "SHIMMER + WIDENER + COMP + SUB + F3 maxed stay clean", juce::String (bad) + " bad");
         }
     }
 

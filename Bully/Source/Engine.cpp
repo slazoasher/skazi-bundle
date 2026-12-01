@@ -148,6 +148,7 @@ void Engine::startVoice (Voice& vc, int note, float vel, bool retrigger, const f
         const float phs = v[ix.osc[o].phs] * 0.01f, rnd = v[ix.osc[o].rnd] * 0.01f;
         for (auto& p : vc.ph[(size_t) o]) p = frac (phs + rnd * rng.nextFloat());
     }
+    vc.subPh = 0.0;
     if (wasIdle)
     {
         for (auto& f : vc.filt) for (auto& c : f) c.reset();
@@ -286,6 +287,27 @@ void Engine::updateGlobals (const float* v, int len, const skazi::HostTime& ht)
         uiLfo[(size_t) l].store (s.smooth);
         uiLfoPhase[(size_t) l].store ((float) s.phase);
     }
+
+    // STEP SEQ: 16 steps locked to the song (or its own clock from the first key when stopped)
+    if (v[ix.seqon] > 0.5f)
+    {
+        const double stepBeats = skazi::noteBeats ((int) v[ix.seqrate]);
+        const int steps = juce::jlimit (1, kSteps, (int) v[ix.seqlen]);
+        if (noteStarted && held.size() <= 1) seqBeats = 0.0;
+        const double beat = ht.playing ? ht.ppq : seqBeats;
+        seqBeats += ht.bpm / 60.0 * len / sr;
+        const int step = (int) (((juce::int64) std::floor (beat / stepBeats) % steps + steps) % steps);
+        const bool noteMode = (int) v[ix.seqmode] == 1;
+        float target = v[ix.seq[step]] * 0.01f;
+        if (noteMode) target = std::round (target * 12.0f) / 12.0f; // whole semitones, +-1 octave
+        const float glide = v[ix.seqglide] * 0.01f;
+        const float stepSamples = (float) (stepBeats * 60.0 / ht.bpm * sr);
+        seqOut = glide > 0.0f ? seqOut + (target - seqOut) * (1.0f - std::exp (-(float) len / (glide * 0.5f * stepSamples))) : target;
+        src[SSeq] = seqOut;
+        seqSemis = noteMode ? seqOut * 12.0f : 0.0f;
+        uiSeqStep.store (step);
+    }
+    else { src[SSeq] = 0.0f; seqSemis = 0.0f; seqOut = 0.0f; uiSeqStep.store (-1); }
     noteStarted = false;
 
     for (int c = 0; c < kChaos; ++c)
@@ -354,7 +376,7 @@ void Engine::computeMod (const Voice* vc, float* mod)
 void Engine::setupFilter (FilterSetup& fs, int f, const float* v, const float* mod, float noteHz)
 {
     const auto& p = Ix::get().filt[f];
-    const int base = f == 0 ? DF1Cut : DF2Cut;
+    const int base = f == 0 ? DF1Cut : (f == 1 ? DF2Cut : DF3Cut);
     fs.on = v[p.on] > 0.5f;
     if (! fs.on) return;
     fs.type = (int) v[p.type];
@@ -558,7 +580,7 @@ void Engine::renderVoice (Voice& vc, const float* v, float* L, float* R, int len
     const float glideMs = v[ix.glide];
     if (glideMs > 0.0f) vc.pitch += (vc.pitchTarget - vc.pitch) * (1.0f - std::exp (-(float) len / (glideMs * 0.001f * (float) sr)));
     else                vc.pitch = vc.pitchTarget;
-    const float notePitch = vc.pitch + bend * v[ix.bend];
+    const float notePitch = vc.pitch + bend * v[ix.bend] + seqSemis;
 
     // analog drift: each oscillator wanders a few cents on its own
     const float driftAmt = v[ix.drift] * 0.01f;
@@ -587,7 +609,10 @@ void Engine::renderVoice (Voice& vc, const float* v, float* L, float* R, int len
         r.on = v[p.on] > 0.5f;
         if (! r.on) continue;
         const float* m = mod + DOsc0 + o * kOscDests;
-        const int tab = juce::jlimit (0, kTables - 1, (int) v[p.tab]);
+        const int tabRaw = (int) v[p.tab];
+        int tab = juce::jlimit (0, kTables - 1, tabRaw);
+        const WaveBank* wb = bank;
+        if (tabRaw >= kUserTable) { tab = 0; if (auto* u = userBank[(size_t) o].load()) wb = u; } // USER: your own wav, else BASIC
         const float pos = clamp01 (v[p.pos] * 0.01f + m[OPos]);
         r.w1 = makeWarp ((int) v[p.w1t], clamp01 (v[p.w1] * 0.01f + m[OW1]));
         r.w2 = makeWarp ((int) v[p.w2t], clamp01 (v[p.w2] * 0.01f + m[OW2]));
@@ -601,8 +626,8 @@ void Engine::renderVoice (Voice& vc, const float* v, float* L, float* R, int len
         const float fp = pos * (WaveBank::kFrames - 1);
         const int f0 = (int) fp, f1 = juce::jmin (WaveBank::kFrames - 1, f0 + 1);
         r.u = fp - (float) f0;
-        r.c0 = bank->cycle (tab, mip, f0);
-        r.c1 = bank->cycle (tab, mip, f1);
+        r.c0 = wb->cycle (tab, mip, f0);
+        r.c1 = wb->cycle (tab, mip, f1);
         r.size = WaveBank::size (mip);
         const float norm = lvl / std::sqrt ((float) r.uni);
         for (int k = 0; k < r.uni; ++k)
@@ -627,9 +652,17 @@ void Engine::renderVoice (Voice& vc, const float* v, float* L, float* R, int len
     const float nA = 1.0f - std::exp (-twoPi * juce::jmin (0.45f * (float) sr, 200.0f * std::exp2 (nTone * 6.6f)) / (float) sr);
     const int nBus = busFor (v[ix.nf1] > 0.5f, v[ix.nf2] > 0.5f);
 
-    FilterSetup fs[2];
+    FilterSetup fs[3];
     setupFilter (fs[0], 0, v, mod, noteHz);
     setupFilter (fs[1], 1, v, mod, noteHz);
+    setupFilter (fs[2], 2, v, mod, noteHz);
+
+    // SUB oscillator: one clean wave under the note, straight out (or into filter 1)
+    const bool subOn = v[ix.subon] > 0.5f;
+    const int subWave = (int) v[ix.subwave];
+    const float subLvl = clamp01 (v[ix.sublvl] * 0.01f + mod[DSubLvl]) * 0.7f;
+    const double subInc = juce::jmin (0.45 * sr, (double) noteHz * std::exp2 ((double) v[ix.suboct])) / sr;
+    const int subBus = v[ix.subf1] > 0.5f ? 1 : 0;
 
     const float velGain = 1.0f - v[ix.velo] * 0.01f * (1.0f - vc.velocity);
     // voice character: saturation, analog low-end boost, stereo spread
@@ -684,6 +717,18 @@ void Engine::renderVoice (Voice& vc, const float* v, float* L, float* R, int len
         }
         for (int o = 0; o < kOsc; ++o) vc.oscLast[o] = newLast[o];
 
+        if (subOn)
+        {
+            const float ph = (float) vc.subPh;
+            float s = subWave == 0 ? std::sin (twoPi * ph)
+                    : subWave == 1 ? 1.0f - 4.0f * std::abs (ph - 0.5f)
+                                   : std::tanh (5.0f * std::sin (twoPi * ph)); // rounded square: no aliasing
+            vc.subPh += subInc;
+            if (vc.subPh >= 1.0) vc.subPh -= 1.0;
+            s *= subLvl;
+            add (subBus, s, s);
+        }
+
         if (noiseOn)
         {
             float nz = noise (vc, noiseType, nTone);
@@ -702,6 +747,7 @@ void Engine::renderVoice (Voice& vc, const float* v, float* L, float* R, int len
                 const float in2 = y1 + bus[2][c];
                 y = fs[1].on ? runFilter (fs[1], vc.filt[1][c], c, in2) : in2;
             }
+            if (fs[2].on) y = runFilter (fs[2], vc.filt[2][c], c, y);
             y += bus[0][c];
             if (sat > 0.001f) y = ftanh (y * satDrive) * satNorm;
             vc.boostLp[c] += (y - vc.boostLp[c]) * boostA;
@@ -805,6 +851,10 @@ void Engine::render (juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi
         f.rvOn = v[ix.rvon] > 0.5f; f.rvSize = clampAdd (ix.rvsize, DRvSize); f.rvDecay = v[ix.rvdec] * 0.01f; f.rvDamp = v[ix.rvdamp] * 0.01f;
         f.rvPre = v[ix.rvpre]; f.rvWidth = v[ix.rvwid] * 0.01f; f.rvMix = clampAdd (ix.rvmix, DRvMix);
         f.spOn = v[ix.spon] > 0.5f; f.spLow = v[ix.splo]; f.spHigh = v[ix.sphi];
+        f.rvShimmer = clampAdd (ix.rvshim, DShimmer);
+        f.wdOn = v[ix.wdon] > 0.5f; f.wdWidth = juce::jlimit (0.0f, 2.0f, v[ix.wdwid] * 0.01f + gm[DWidth] * 2.0f); f.wdLow = v[ix.wdlow];
+        f.cpOn = v[ix.cpon] > 0.5f; f.cpThr = v[ix.cpthr]; f.cpRatio = v[ix.cprat]; f.cpAtk = v[ix.cpatk]; f.cpRel = v[ix.cprel];
+        f.cpMix = v[ix.cpmix] * 0.01f;
         fx.process (L, R, len, f);
 
         if (pos + len >= n)
