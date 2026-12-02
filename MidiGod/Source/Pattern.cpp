@@ -1048,6 +1048,8 @@ void quantizeNotes (std::vector<Note>& notes, double lengthBeats, double grid, f
     // where grid step k lands: odd steps are pushed late by the swing
     const double late = (juce::jlimit (0.5f, 0.75f, swing) - 0.5) * 2.0 * grid;
     auto at = [&] (long long k) { return (double) k * grid + ((k & 1) != 0 ? late : 0.0); };
+    std::vector<double> orig;
+    for (auto& n : notes) orig.push_back (n.start);
     for (auto& n : notes)
     {
         const long long k = (long long) std::floor (n.start / grid);
@@ -1057,6 +1059,17 @@ void quantizeNotes (std::vector<Note>& notes, double lengthBeats, double grid, f
         // lengths stay (like a DAW's quantize), but a note never starts past the loop end
         n.start = best >= lengthBeats - 1.0e-6 ? std::fmod (best, lengthBeats) : best;
     }
+    // notes that started apart and now land on one step (a 16th line on a 1/4 grid) would stack into chords:
+    // that step keeps the note that was closest to it, plus anything that really started with it (a chord stays a chord)
+    std::vector<Note> kept;
+    for (size_t i = 0; i < notes.size(); ++i)
+    {
+        size_t anchor = i;
+        for (size_t j = 0; j < notes.size(); ++j)
+            if (std::abs (notes[j].start - notes[i].start) < 1.0e-6 && std::abs (orig[j] - notes[j].start) < std::abs (orig[anchor] - notes[anchor].start)) anchor = j;
+        if (std::abs (orig[i] - orig[anchor]) < 0.06) kept.push_back (notes[i]);
+    }
+    notes = std::move (kept);
     tidy (notes, lengthBeats);
 }
 

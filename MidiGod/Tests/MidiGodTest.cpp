@@ -245,6 +245,17 @@ int main (int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File outDir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]) : juce::File();
 
+    // MG_FILE=<audio> [MG_MODE=0..3] [MG_BPM=142]: convert one real file and list the notes
+    if (auto* f = std::getenv ("MG_FILE"))
+    {
+        const int mode = std::getenv ("MG_MODE") ? std::atoi (std::getenv ("MG_MODE")) : 0;
+        const double bpm = std::getenv ("MG_BPM") ? std::atof (std::getenv ("MG_BPM")) : 142.0;
+        const auto res = convertFile (juce::File (f), mode, 0.5f, bpm);
+        std::printf ("%s %d notes, %.1f beats\n", res.error.toRawUTF8(), (int) res.notes.size(), res.lengthBeats);
+        for (auto& n : res.notes) std::printf ("%6.2f  %-4s %3d  len %.2f  vel %d\n", n.start, juce::MidiMessage::getMidiNoteName (n.pitch, true, true, 4).toRawUTF8(), n.pitch, n.length, n.velocity);
+        return 0;
+    }
+
     // 1. every genre x role x length x grid x a few variations makes a valid loop
     int loops = 0;
     for (int g = 0; g < NumGenres; ++g)
@@ -385,14 +396,26 @@ int main (int argc, char* argv[])
 
     // 2c. QUANTIZE: starts land on the chosen grid, triplets and swing included, lengths stay
     {
-        std::vector<Note> v { { 60, 0.1, 0.2, 100 }, { 62, 0.9, 0.3, 100 }, { 64, 1.45, 0.2, 100 }, { 65, 3.98, 0.1, 100 } };
+        std::vector<Note> v { { 60, 0.1, 0.2, 100 }, { 62, 0.9, 0.3, 100 }, { 64, 1.45, 0.2, 100 } };
         auto q = v;
         quantizeNotes (q, 4.0, gridBeats (4), 0.5f); // 1/8
         auto at = [&] (int pitch) { for (auto& n : q) if (n.pitch == pitch) return n; return Note { -1, -1.0, 0.0, 0 }; };
-        check (q.size() == 4 && std::abs (at (60).start - 0.0) < 1e-9 && std::abs (at (62).start - 1.0) < 1e-9 && std::abs (at (64).start - 1.5) < 1e-9,
+        check (q.size() == 3 && std::abs (at (60).start - 0.0) < 1e-9 && std::abs (at (62).start - 1.0) < 1e-9 && std::abs (at (64).start - 1.5) < 1e-9,
                "quantize 1/8 starts");
         check (std::abs (at (60).length - 0.2) < 1e-9, "quantize keeps lengths");
-        check (std::abs (at (65).start - 0.0) < 1e-9, "quantize wraps the loop end");
+        std::vector<Note> w { { 65, 3.98, 0.1, 100 } };
+        quantizeNotes (w, 4.0, gridBeats (4), 0.5f);
+        check (w.size() == 1 && std::abs (w[0].start - 0.0) < 1e-9, "quantize wraps the loop end");
+        // a 16th line on a 1/4 grid: one note per beat, never stacked into chords; a real chord stays whole
+        std::vector<Note> line;
+        for (int k = 0; k < 16; ++k) line.push_back ({ k % 3 == 0 ? 47 : 43, k * 0.25 + 0.02, 0.2, 100 });
+        quantizeNotes (line, 4.0, gridBeats (3), 0.5f);
+        bool stacked = false;
+        for (size_t i = 0; i < line.size(); ++i) for (size_t j = i + 1; j < line.size(); ++j) stacked |= std::abs (line[i].start - line[j].start) < 1e-9;
+        check (line.size() == 4 && ! stacked, "quantize never stacks a line into chords");
+        std::vector<Note> ch { { 60, 0.98, 1.0, 100 }, { 63, 1.0, 1.0, 100 }, { 67, 1.03, 1.0, 100 } };
+        quantizeNotes (ch, 4.0, gridBeats (3), 0.5f);
+        check (ch.size() == 3, "quantize keeps a chord whole");
         q = v;
         quantizeNotes (q, 4.0, gridBeats (9), 0.5f); // 1/8T = 1/3 beat
         for (auto& n : q) check (std::abs (n.start * 3.0 - std::round (n.start * 3.0)) < 1e-6, "quantize 1/8T on thirds");
