@@ -556,7 +556,7 @@ clips.forEach(c=>{const v=c.querySelector('video'),tag=c.querySelector('.tag i')
   document.getElementById('sub-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var v = inp.value.trim();
-    if (!/^[^@s]+@[^@s]+.[^@s]{2,}$/.test(v)) { msg.style.color = ''; msg.textContent = 'Please enter a valid email.'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) { msg.style.color = ''; msg.textContent = 'Please enter a valid email.'; return; }
     msg.style.color = '#9a9aa6'; msg.textContent = 'Sending...';
     fetch(API + '/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: v }) })
       .then(function (r) { if (!r.ok) throw 0; try { localStorage.setItem(KEY, '1'); } catch (e) {} msg.style.color = '#3ddc84'; msg.textContent = 'Done! Check your inbox for the TWISTER link (and spam).'; })
