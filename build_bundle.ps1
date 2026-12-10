@@ -56,7 +56,8 @@ $products = @(
     @{ Folder = "Skatom";      Target = "Skatom";     Name = "SKATOM";         Juce = "4";  Flag = "FETCHCONTENT_SOURCE_DIR_JUCE" },
     @{ Folder = "Skazilayzer"; Target = "Skazilayzer"; Name = "SKAZILAYZER";   Juce = "4";  Flag = "FETCHCONTENT_SOURCE_DIR_JUCE" },
     @{ Folder = "Skabotic";    Target = "Skabotic";   Name = "SKABOTIC";       Juce = "4";  Flag = "FETCHCONTENT_SOURCE_DIR_JUCE" },
-    @{ Folder = "STB33";       Target = "Stb33";      Name = "STB33";          Juce = "4";  Flag = "FETCHCONTENT_SOURCE_DIR_JUCE" }
+    @{ Folder = "STB33";       Target = "Stb33";      Name = "STB33";          Juce = "4";  Flag = "FETCHCONTENT_SOURCE_DIR_JUCE" },
+    @{ Folder = "Skrazy";      Target = "Skrazy";     Name = "SKRAZY";         Juce = "4";  Flag = "FETCHCONTENT_SOURCE_DIR_JUCE" }
 )
 
 # SKY Z's screen is a web view (WebView2): JUCE finds its SDK in the user's NuGet package folder.

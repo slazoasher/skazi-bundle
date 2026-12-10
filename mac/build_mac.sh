@@ -71,6 +71,7 @@ build Skatom      Skatom     "SKATOM"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skazilayzer Skazilayzer "SKAZILAYZER"  FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skabotic    Skabotic   "SKABOTIC"       FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build STB33       Stb33      "STB33"          FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skrazy      Skrazy     "SKRAZY"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 
 
 cp "$ROOT/mac/Uninstall SKAZI Bundle.command" "$STAGE/Applications/SKAZI/"
