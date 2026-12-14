@@ -41,11 +41,38 @@ void HeaderView::paint (juce::Graphics& g)
     g.drawImage (logo, logoBox, juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid);
     Theme::grooveV (g, logoBox.getRight() + 12.0f, bounds.getY() + 8.0f, bounds.getBottom() - 8.0f);
 
+    // condensed caps, cream with the IZER in red, like the rest of the family
     const auto text = bounds.withTrimmedLeft (logoBox.getRight() + 28.0f);
-    Theme::glowText (g, "S-QUALIZER", text.withHeight (40.0f), juce::Justification::bottomLeft, Theme::amber,
-                     Theme::mono (34.0f, true).withExtraKerningFactor (0.08f));
-    Theme::glowText (g, "// PHOSPHOR EQ  -  BY ASHER SWISSA", text.withTrimmedTop (42.0f).withHeight (16.0f),
-                     juce::Justification::centredLeft, Theme::amber, Theme::mono (12.0f), 0.45f);
+    static const juce::String family = []
+    {
+        const auto names = juce::Font::findAllTypefaceNames();
+        for (auto* f : { "Impact", "Anton", "Oswald", "Bebas Neue" })
+            if (names.contains (f)) return juce::String (f);
+        return juce::String();
+    }();
+    auto tf = family.isEmpty() ? Theme::face (30.0f) : juce::Font (juce::FontOptions (family, 40.0f, juce::Font::plain));
+    {
+        juce::GlyphArrangement probe;
+        probe.addLineOfText (tf, "H", 0.0f, 0.0f);
+        juce::Path ink;
+        probe.createPath (ink);
+        if (ink.getBounds().getHeight() > 1.0f)
+            tf = tf.withHeight (tf.getHeight() * 28.0f / ink.getBounds().getHeight());   // 28 px capitals
+    }
+    const float baseline = text.getY() + 36.0f;
+    const float w1 = juce::GlyphArrangement::getStringWidth (tf, "S-QUAL");
+    for (auto [word, x, ink] : { std::tuple<const char*, float, juce::Colour> { "S-QUAL", text.getX(), Theme::legend }, { "IZER", text.getX() + w1, juce::Colour (0xffe0352b) } })
+    {
+        juce::GlyphArrangement ga;
+        ga.addLineOfText (tf, word, x, baseline);
+        g.setColour (juce::Colours::black.withAlpha (0.7f));
+        ga.draw (g, juce::AffineTransform::translation (0.0f, 1.5f));
+        g.setColour (ink);
+        ga.draw (g);
+    }
+    g.setFont (Theme::mono (11.5f).withExtraKerningFactor (0.18f));
+    g.setColour (Theme::legendDim);
+    g.drawText (juce::String::fromUTF8 ("// MASTERING EQ \xc2\xb7 BY ASHER SWISSA"), text.withTrimmedTop (42.0f).withHeight (16.0f), juce::Justification::centredLeft);
 }
 
 //==============================================================================

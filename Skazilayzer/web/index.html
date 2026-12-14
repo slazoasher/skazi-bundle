@@ -27,6 +27,12 @@ body[data-skin=lava]{--bg:#050203;--panel:#0c0506;--line:#2c1114;--txt:#f5ddd5;-
   --hov:#00f0ff;--tipbg:rgba(10,4,5,.92);--tipt:#ffe9e0;--mbg:#080304;--dot:rgba(255,140,0,.6);--fade:rgba(12,5,6,.28);--m:rgba(255,106,0,.75);--s:#ffe14d;
   --keyw:#3a1c1f;--keyb:#0a0304;--keyl:#b07a7f;--seg:0;--scan:0;--wf:1;--font:"Segoe UI",system-ui,sans-serif}
 
+body[data-skin=bridge]{--bg:#17171a;--panel:#141417;--line:#34343a;--txt:#ece6da;--dim:#9d9483;--cy:#ffd28a;--mg:#ffb050;--lm:#ffe2a8;--yl:#ffcc66;--rd:#ff5a2a;
+  --btn:linear-gradient(#2e2e33,#1a1a1d);--btnb:#4a4232;--logo:linear-gradient(180deg,#f6eedb,#cdb88a);--hdr:linear-gradient(#1c1c20,#141417);
+  --grid:#1c1814;--lbl:#8f8675;--g0:#ff5a2a;--g1:#ffe2a8;--g2:#ffb050;--g3:#3a2410;--cv:#ffd28a;--pk:#fff6e2;--frz:#ffb050;--frzbg:rgba(10,8,6,.94);--frzt:#ffd28a;
+  --hov:#ffe2a8;--tipbg:rgba(10,8,6,.94);--tipt:#ece6da;--mbg:#0b0a08;--dot:rgba(255,214,150,.6);--fade:rgba(8,6,4,.25);--m:rgba(255,210,138,.85);--s:#ff9a3a;
+  --keyw:#d9cfbd;--keyb:#15130f;--keyl:#9d9483;--seg:0;--scan:0;--wf:0;--font:"Barlow Condensed","Segoe UI",system-ui,sans-serif}
+
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 var(--font)}
 header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--hdr)}
@@ -41,6 +47,22 @@ body[data-skin=amber] .panel{border:2px solid #3b3b40;border-radius:3px;box-shad
 body[data-skin=amber] main{gap:16px;padding:16px}
 body[data-skin=lab] .panel{border-radius:12px;box-shadow:0 2px 10px rgba(20,30,50,.07)}
 body[data-skin=lava] .panel{border-radius:0;border-color:transparent;border-top:2px solid #ff3d1f}
+body[data-skin=bridge]{background:#17171a repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 2px,rgba(0,0,0,.02) 2px 5px);padding:0 34px}
+body[data-skin=bridge]::before,body[data-skin=bridge]::after{content:"";position:fixed;top:0;bottom:0;width:34px;z-index:5;background:#5a3418 repeating-linear-gradient(176deg,rgba(255,200,140,.10) 0 3px,rgba(40,18,6,.25) 3px 7px,rgba(255,220,170,.06) 7px 12px,rgba(30,12,4,.3) 12px 15px);box-shadow:inset -4px 0 8px rgba(0,0,0,.6),inset 2px 0 0 rgba(255,220,180,.15)}
+body[data-skin=bridge]::before{left:0} body[data-skin=bridge]::after{right:0;box-shadow:inset 4px 0 8px rgba(0,0,0,.6),inset -2px 0 0 rgba(255,220,180,.15)}
+body[data-skin=bridge] header{border-bottom:1px solid #4a4232;box-shadow:0 1px 0 rgba(255,255,255,.05)}
+body[data-skin=bridge] .logo{letter-spacing:6px}
+body[data-skin=bridge] main{gap:14px;padding:16px 10px}
+body[data-skin=bridge] .panel{border:none;border-radius:8px;padding:12px;background:linear-gradient(#232327,#18181b);box-shadow:inset 0 0 0 1px #34343a,inset 0 2px 0 rgba(255,255,255,.06),0 4px 12px rgba(0,0,0,.5)}
+body[data-skin=bridge] .panel::before,body[data-skin=bridge] .panel::after{content:"";position:absolute;top:7px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f5f5f5,#8a8a8a 55%,#333);box-shadow:0 1px 2px #000}
+body[data-skin=bridge] .panel::before{left:7px} body[data-skin=bridge] .panel::after{right:7px}
+body[data-skin=bridge] .bar{padding:0 14px;color:#9d9483} body[data-skin=bridge] .bar b{color:#d9c9a3}
+body[data-skin=bridge] canvas{border-radius:6px;background:radial-gradient(ellipse at 50% 120%,#1a1206,#050403 70%);box-shadow:inset 0 0 30px #000,0 0 0 3px #2a2620,0 0 0 4px #7a6a4c}
+body[data-skin=bridge] #meters{background:#0c0c0e}
+body[data-skin=bridge] #gonio{border-radius:50%/50%;aspect-ratio:1;width:auto;height:230px;margin:0 auto;background:radial-gradient(circle,#1a1206,#050403 70%)}
+body[data-skin=bridge] .num{background:#0b0a08;border:1px solid #4a4232;border-radius:5px}
+body[data-skin=bridge] .num div{color:#ffe2a8}
+body[data-skin=bridge] button,body[data-skin=bridge] select{border-radius:5px;box-shadow:0 2px 0 #000,inset 0 1px 0 rgba(255,255,255,.12)}
 .ana{grid-column:1/4}
 .bar{font-size:10px;letter-spacing:1.5px;color:var(--dim);margin-bottom:6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .bar b{color:var(--txt);letter-spacing:2px}
@@ -74,7 +96,7 @@ body.host .src{display:none}
 <header>
   <div class="logo">SKAZILAYZER</div>
   <span style="color:var(--dim)">SKIN</span>
-  <select id="skin"><option value="neon">1 · NEON</option><option value="amber">2 · AMBER RACK</option><option value="lab">3 · WHITE LAB</option><option value="lava">4 · LAVA WATERFALL</option></select>
+  <select id="skin"><option value="neon">1 · NEON</option><option value="amber">2 · AMBER RACK</option><option value="lab">3 · WHITE LAB</option><option value="lava">4 · LAVA WATERFALL</option><option value="bridge">5 · WALNUT</option></select>
   <span class="src" style="color:var(--dim);margin-left:10px">SOURCE</span>
   <button class="src" id="bDemo">▶ DEMO LOOP</button>
   <button class="src" id="bFile">♫ AUDIO FILE</button>
@@ -82,7 +104,7 @@ body.host .src{display:none}
   <button class="src" id="bStop">■ STOP</button>
   <input type="file" id="file" accept="audio/*" hidden>
   <span id="err"></span>
-  <span style="margin-left:auto;color:var(--dim)">Keys: <b>F</b> freeze · <b>R</b> reset · <b>1-4</b> skin · click analyser = freeze</span>
+  <span style="margin-left:auto;color:var(--dim)">Keys: <b>F</b> freeze · <b>R</b> reset · <b>1-5</b> skin · click analyser = freeze</span>
 </header>
 
 <main>
@@ -486,15 +508,18 @@ function drawSpectrum(){
   if (blocks){ // RME-style: separate bars built from stacked blocks that jump a whole block at a time
     const step = 2, bpx = (ph-PT)*step/(DBTOP-DBBOT), gap = Math.max(1, bpx*.25);
     const many = bands.length > 150; // fine resolutions: one rect per bar, block gaps cut afterwards
+    const pipe = document.body.dataset.skin === 'bridge'; // WALNUT skin: solid light pipes glowing like warm bulbs
+    if (pipe){ g.shadowColor = 'rgba(255,170,80,.75)'; g.shadowBlur = 12; }
     bands.forEach((b,i) => {
       const x0 = fx(Math.max(FMIN,b.lo),w), x1 = fx(Math.min(FMAX,b.hi),w), inset = many ? Math.min(.6, (x1-x0)*.2) : Math.max(1, (x1-x0)*(thin ? .32 : .12)), bw = Math.max(.8, x1-x0-2*inset);
       const n = Math.floor((disp[i]-DBBOT)/step); g.fillStyle = grad;
-      if (many){ if (n > 0) g.fillRect(x0+inset, ph-n*bpx, bw, n*bpx); }
+      if (many || pipe){ if (n > 0) g.fillRect(x0+inset, ph-n*bpx, bw, n*bpx); }
       else for (let k=0;k<n;k++) g.fillRect(x0+inset, ph-(k+1)*bpx, bw, bpx-gap);
       const pn = Math.floor((pk[i]-DBBOT)/step);
       if (pn > 0){ g.fillStyle = T.pk; g.fillRect(x0+inset, ph-pn*bpx, bw, bpx-gap); }
     });
-    if (many){ g.fillStyle = T.panel; for (let k=1;k*bpx<ph-PT;k++) g.fillRect(PL, ph-k*bpx-gap, w-PL-PR, gap); }
+    g.shadowBlur = 0;
+    if (many && !pipe){ g.fillStyle = T.panel; for (let k=1;k*bpx<ph-PT;k++) g.fillRect(PL, ph-k*bpx-gap, w-PL-PR, gap); }
   } else if (view === 'CURVE'){
     if (!T.wf){ g.beginPath(); g.moveTo(fx(bands[0].f,w), ph);
       bands.forEach((b,i) => g.lineTo(fx(b.f,w), dy(disp[i],h))); g.lineTo(fx(bands.at(-1).f,w), ph);
@@ -547,6 +572,7 @@ function drawSpectrum(){
 
 function drawMeters(){
   const {g, w, h} = cv.meters; g.clearRect(0,0,w,h);
+  if (document.body.dataset.skin === 'bridge') { drawBridge(g, w, h); if (live) meterNums(); return; }
   const top = 6, bot = h-14, lo = -60, y = d => top + (bot-top) * (0 - Math.max(lo, Math.min(0,d))) / -lo;
   const sc = 26, mW = Math.max(14, w*.09), gw = (w - sc - mW - 38) / 2;   // scale | L | R | M
   const xs = [sc + 4, sc + 8 + gw], xm = w - mW - 4;
@@ -575,6 +601,11 @@ function drawMeters(){
   g.fillStyle = T.mbg; g.fillRect(xm, top, mW, bot-top);
   g.fillStyle = T.s; const ym = y(M); g.fillRect(xm, ym, mW, bot-ym);
   if (T.seg) ledGaps(g, xm, top, mW, bot);
+  meterNums();
+}
+
+function meterNums(){
+  const ref = +$('#vuref').value;
   $('#nPk').lastElementChild.textContent = fmtDb(maxPk);
   $('#nPk').lastElementChild.style.color = maxPk > -0.1 ? 'var(--rd)' : '';
   const rL = 10*Math.log10(rmsPow[0]+1e-15), rR = 10*Math.log10(rmsPow[1]+1e-15);
@@ -585,6 +616,40 @@ function drawMeters(){
   $('#nCrest').textContent = fmtDb(Math.max(pkHold[0],pkHold[1]) - Math.max(rL,rR));
   $('#nOver').textContent = overs; $('#nOver').style.color = overs ? 'var(--rd)' : '';
 }
+// BROADCAST BRIDGE skin: two backlit moving-coil VU meters with real needle swing, peak lamps and a loudness bar
+function drawBridge(g, w, h){
+  const ref = +$('#vuref').value, mw = (w - 30) / 2 - 10, mh = h - 34;
+  for (let c = 0; c < 2; c++){
+    const x0 = 6 + c * (mw + 12), y0 = 4, cx = x0 + mw/2, R = Math.min((mw/2 - 16) / 0.74, mh*0.5), cy = y0 + mh*0.22 + R + 6;
+    const face = g.createRadialGradient(cx, y0+mh*0.85, 10, cx, y0+mh*0.6, mw*0.8);
+    face.addColorStop(0, '#fff6da'); face.addColorStop(.6, '#f2d89e'); face.addColorStop(1, '#cfa865');
+    g.fillStyle = '#0c0e10'; g.fillRect(x0-3, y0-3, mw+6, mh+6);
+    g.fillStyle = face; g.fillRect(x0, y0, mw, mh);
+    const ang = v => (-48 + 96 * (Math.max(-20, Math.min(3, v)) + 20) / 23) * Math.PI / 180;
+    g.strokeStyle = '#2a2217'; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, R, -Math.PI/2 + ang(-20), -Math.PI/2 + ang(3)); g.stroke();
+    g.strokeStyle = '#c8180a'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R - 3, -Math.PI/2 + ang(0), -Math.PI/2 + ang(3)); g.stroke();
+    g.font = '10px Consolas'; g.textAlign = 'center';
+    for (const d of [-20,-10,-7,-5,-3,-1,0,1,2,3]){ const a = ang(d);
+      g.strokeStyle = d > 0 ? '#c8180a' : '#2a2217'; g.lineWidth = 1.5; g.beginPath();
+      g.moveTo(cx + Math.sin(a)*R, cy - Math.cos(a)*R); g.lineTo(cx + Math.sin(a)*(R+8), cy - Math.cos(a)*(R+8)); g.stroke();
+      if ([-20,-10,-5,-3,0,3].includes(d)){ g.fillStyle = d > 0 ? '#c8180a' : '#2a2217'; g.fillText((d>0?'+':'')+d, cx + Math.sin(a)*(R+15), cy - Math.cos(a)*(R+15) + 3); } }
+    g.fillStyle = '#2a2217'; g.font = '700 16px "Barlow Condensed",sans-serif'; g.fillText('VU', cx, cy - R*0.42);
+    g.font = '9px Consolas'; g.fillStyle = '#5a4a30'; g.fillText(c ? 'RIGHT' : 'LEFT', cx, y0 + mh - 10);
+    const v = live ? db(vu2[c]) - ref : -30, a = ang(v);
+    g.save(); g.beginPath(); g.rect(x0, y0, mw, mh); g.clip();
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(cx+3, cy+3); g.lineTo(cx + 3 + Math.sin(a)*(R+4), cy + 3 - Math.cos(a)*(R+4)); g.stroke();
+    g.strokeStyle = '#111'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a)*(R+4), cy - Math.cos(a)*(R+4)); g.stroke();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(cx, cy, 5, 0, Math.PI*2); g.fill();
+    const glare = g.createLinearGradient(x0, y0, x0 + mw*0.6, y0 + mh); glare.addColorStop(0, 'rgba(255,255,255,.28)'); glare.addColorStop(.5, 'rgba(255,255,255,0)');
+    g.fillStyle = glare; g.fillRect(x0, y0, mw, mh); g.restore();
+    const hot = live && pkHold[c] > -0.1; g.fillStyle = hot ? '#ff3b2a' : '#4a1a12'; g.shadowColor = '#ff3b2a'; g.shadowBlur = hot ? 10 : 0;
+    g.beginPath(); g.arc(x0 + mw - 10, y0 + 10, 4.5, 0, Math.PI*2); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = '#9fa8b0'; g.font = '9px Consolas'; g.fillText('PEAK', x0 + mw - 10, y0 + 24);
+  }
+  const xm = w - 20, top = 4, bot = h - 30, M = histM.length ? histM[histM.length-1] : -150, y = d => top + (bot-top) * (0 - Math.max(-60, Math.min(0,d))) / -60;
+  g.fillStyle = '#07090a'; g.fillRect(xm, top, 14, bot-top); g.fillStyle = T.s; const ym = y(M); g.fillRect(xm, ym, 14, bot-ym); ledGaps(g, xm, top, 14, bot);
+  g.fillStyle = T.keyl; g.font = '9px Consolas'; g.textAlign = 'center'; g.fillText('M', xm + 7, h - 18);
+}
 
 function drawGonio(){
   const {g, w, h} = cv.gonio, s = Math.min(w,h), cx = w/2, cy = h/2, R = s*.46;
@@ -594,6 +659,10 @@ function drawGonio(){
   g.moveTo(cx-R*.7,cy-R*.7); g.lineTo(cx+R*.7,cy+R*.7); g.moveTo(cx+R*.7,cy-R*.7); g.lineTo(cx-R*.7,cy+R*.7); g.stroke();
   g.fillStyle = T.lbl; g.font = '10px Consolas'; g.textAlign = 'center';
   g.fillText('M', cx, cy-R+9); g.fillText('L', cx-R*.72, cy-R*.72); g.fillText('R', cx+R*.72, cy-R*.72); g.fillText('+S', cx+R-8, cy-4); g.fillText('-S', cx-R+8, cy-4);
+  if (document.body.dataset.skin === 'bridge'){ const a = performance.now() / 3000 * Math.PI * 2;
+    g.strokeStyle = 'rgba(255,210,140,.16)'; g.beginPath(); g.arc(cx, cy, R*.55, 0, Math.PI*2); g.moveTo(cx+R, cy); g.arc(cx, cy, R, 0, Math.PI*2); g.stroke();
+    const sw = g.createLinearGradient(cx, cy, cx + Math.cos(a)*R, cy + Math.sin(a)*R); sw.addColorStop(0, 'rgba(255,190,100,0)'); sw.addColorStop(1, 'rgba(255,200,120,.55)');
+    g.strokeStyle = sw; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a)*R, cy + Math.sin(a)*R); g.stroke(); g.lineWidth = 1; }
   if (!live) return;
   const k = R / (gonioPeak*1.414); g.fillStyle = T.dot;
   for (let i=0;i<gL.length;i+=gStep){ const l = gL[i], r = gR[i];
@@ -650,7 +719,7 @@ cv.spec.el.addEventListener('pointerleave', () => hoverX = null);
 cv.spec.el.addEventListener('click', toggleFreeze);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === 'f' || e.key === 'F') toggleFreeze(); if (e.key === 'r' || e.key === 'R') resetPeaks();
-  const sk = ['neon','amber','lab','lava'][+e.key - 1]; if (sk) setSkin(sk); });
+  const sk = ['neon','amber','lab','lava','bridge'][+e.key - 1]; if (sk) setSkin(sk); });
 
 let saved = 'neon'; try{ saved = localStorage.getItem('skz-skin') || 'neon'; }catch(e){}
 setSkin(saved);

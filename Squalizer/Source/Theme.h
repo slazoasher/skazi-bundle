@@ -2,20 +2,20 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-// CRT LAB: a dark lab console with curved phosphor screens, backlit glass keys and glowing knobs.
-// Green phosphor is the accent; the frequency tuner glows amber with a red needle.
+// WALNUT: a mastering console in black brushed steel between walnut cheeks, brass-framed screens,
+// gold-lit keys and black knobs with chrome caps. Gold is the accent; the tuner glows amber with a red needle.
 namespace Theme
 {
-    const juce::Colour plateTop    { 0xff1c201e };
-    const juce::Colour plateBottom { 0xff0b0d0c };
-    const juce::Colour ear         { 0xff0e100f };
-    const juce::Colour groove      { 0xff030404 };
-    const juce::Colour bevel       { 0xff343a37 };
-    const juce::Colour legend      { 0xffc6e8d2 };
-    const juce::Colour legendDim   { 0xff5e7a68 };
-    const juce::Colour glass       { 0xff020a04 };
-    const juce::Colour amber       { 0xff39ff8f };   // the accent: green phosphor
-    const juce::Colour amberDim    { 0xff14592f };
+    const juce::Colour plateTop    { 0xff1d1b19 };
+    const juce::Colour plateBottom { 0xff0d0c0b };
+    const juce::Colour ear         { 0xff4a2814 };   // walnut
+    const juce::Colour groove      { 0xff040303 };
+    const juce::Colour bevel       { 0xff3a342c };
+    const juce::Colour legend      { 0xffeadcc0 };
+    const juce::Colour legendDim   { 0xffa8987a };
+    const juce::Colour glass       { 0xff070503 };
+    const juce::Colour amber       { 0xffe8b860 };   // the accent: warm gold
+    const juce::Colour amberDim    { 0xff6a5228 };
     const juce::Colour tuner       { 0xffffb347 };
     const juce::Colour needle      { 0xffff4a3a };
     const juce::Colour ledRed      { 0xffff4433 };
@@ -160,7 +160,7 @@ namespace Theme
         juce::Path outerPath;
         outerPath.addRoundedRectangle (outer, 14.0f);
         juce::DropShadow (juce::Colours::black.withAlpha (0.9f), 24, { 0, 10 }).drawForPath (g, outerPath);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff353b38), outer.getX(), outer.getY(), juce::Colour (0xff0c0e0d), outer.getX(), outer.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff9a8456), outer.getX(), outer.getY(), juce::Colour (0xff3a2f1c), outer.getX(), outer.getBottom(), false));
         g.fillPath (outerPath);
         g.setColour (juce::Colours::white.withAlpha (0.18f));
         g.drawHorizontalLine ((int) outer.getY() + 1, outer.getX() + 12.0f, outer.getRight() - 12.0f);
@@ -173,12 +173,12 @@ namespace Theme
         {
             g.setColour (juce::Colours::black.withAlpha (0.8f));
             g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre (c.translated (0.0f, 0.6f)));
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff7d847f), c.translated (-2, -2), juce::Colour (0xff1d201e), c.translated (2, 3), true));
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff0d79a), c.translated (-2, -2), juce::Colour (0xff4a3a1c), c.translated (2, 3), true));
             g.fillEllipse (juce::Rectangle<float> (6.0f, 6.0f).withCentre (c));
         }
 
         const auto chamfer = window.expanded (6.0f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff000000), chamfer.getX(), chamfer.getY(), juce::Colour (0xff2c322f), chamfer.getX(), chamfer.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff000000), chamfer.getX(), chamfer.getY(), juce::Colour (0xff3a2f1c), chamfer.getX(), chamfer.getBottom(), false));
         g.fillRoundedRectangle (chamfer, 12.0f);
         g.setColour (glass);
         g.fillRoundedRectangle (window, 10.0f);
@@ -240,13 +240,15 @@ namespace Theme
             g.setColour (juce::Colour (0xff050605));
             g.fillRoundedRectangle (r.translated (0.0f, 2.5f), 4.5f);
         }
-        const auto base = juce::Colour (0xff1b201d).interpolatedWith (light.withMultipliedBrightness (0.35f), level * 0.85f);
         const float lift = hover ? 0.12f : 0.0f;
-        g.setGradientFill (juce::ColourGradient (base.brighter (0.35f + lift), r.getX(), r.getY(), base.darker (0.5f), r.getX(), r.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2e2a26).brighter (lift), r.getX(), r.getY(), juce::Colour (0xff141210), r.getX(), r.getBottom(), false));
         g.fillRoundedRectangle (r, 4.5f);
         if (level > 0.01f)
         {
-            g.setGradientFill (juce::ColourGradient (light.withAlpha (0.35f * level), r.getCentreX(), r.getBottom(), light.withAlpha (0.0f), r.getCentreX(), r.getY(), false));
+            // lit: the key face glows in its colour (gold keys go cream-gold)
+            const auto top = light == amber ? juce::Colour (0xfff3dca0) : light.brighter (0.25f);
+            const auto bottom = light == amber ? juce::Colour (0xffd6ac5c) : light.darker (0.3f);
+            g.setGradientFill (juce::ColourGradient (top.withAlpha (level), r.getX(), r.getY(), bottom.withAlpha (level), r.getX(), r.getBottom(), false));
             g.fillRoundedRectangle (r, 4.5f);
         }
         g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (pressed ? 0.06f : 0.16f), r.getX(), r.getY(),
@@ -258,13 +260,21 @@ namespace Theme
         g.drawRoundedRectangle (r, 4.5f, 1.0f);
     }
 
+    // the ink for a key's legend: dark on a lit key, cream on an unlit one
+    inline juce::Colour keyInk (juce::Colour light, bool on)
+    {
+        if (! on) return legend.withAlpha (0.85f);
+        const auto fill = light == amber ? juce::Colour (0xffe6c47e) : light;
+        return fill.getPerceivedBrightness() > 0.58f ? juce::Colour (0xff1b1206) : juce::Colours::white;
+    }
+
     inline void screw (juce::Graphics& g, juce::Point<float> c, float radius)
     {
         const auto head = juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (c);
         g.setColour (juce::Colours::black.withAlpha (0.7f));
         g.fillEllipse (head.expanded (1.5f).translated (0.0f, 1.0f));
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8a918d), c.translated (-radius * 0.5f, -radius * 0.6f),
-                                                 juce::Colour (0xff222624), c.translated (radius * 0.6f, radius), true));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe8e2d4), c.translated (-radius * 0.5f, -radius * 0.6f),
+                                                 juce::Colour (0xff2a2622), c.translated (radius * 0.6f, radius), true));
         g.fillEllipse (head);
         juce::Path hex;
         hex.addPolygon (c, 6, radius * 0.48f, 0.3f);

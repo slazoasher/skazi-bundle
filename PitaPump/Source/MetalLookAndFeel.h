@@ -26,7 +26,44 @@ inline juce::Font font (float size, bool bold = true)
 
 inline juce::Font titleFont (float size)
 {
-    return juce::Font (juce::FontOptions ("Impact", size, juce::Font::plain));
+    // Impact on Mac and Windows; a condensed stand-in (or the default bold) where it is missing
+    static const juce::String family = []
+    {
+        const auto names = juce::Font::findAllTypefaceNames();
+        for (auto* f : { "Impact", "Anton", "Oswald", "Bebas Neue" })
+            if (names.contains (f)) return juce::String (f);
+        return juce::String();
+    }();
+    if (family.isEmpty()) return font (size);
+    return juce::Font (juce::FontOptions (family, size, juce::Font::plain));
+}
+
+inline juce::Font monoFont (float size)
+{
+    return juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), size, juce::Font::plain));
+}
+
+inline juce::Font titleFontForCap (float capPx)
+{
+    static const float capPerHeight = []
+    {
+        juce::GlyphArrangement ga;
+        ga.addLineOfText (titleFont (100.0f), "H", 0.0f, 0.0f);
+        juce::Path ink;
+        ga.createPath (ink);
+        const auto h = ink.getBounds().getHeight();
+        return h > 1.0f ? h / 100.0f : 0.7f;
+    }();
+    return titleFont (capPx / capPerHeight);
+}
+
+// PITA PUMP's palette: cobalt hammertone, navy panels, knurled steel knobs, light keys
+namespace cobalt
+{
+    const juce::Colour face { 0xff24486b }, white { 0xfff2f5f8 }, red { 0xffff4a3a }, sub { 0xffb9c8d8 },
+                       panelTop { 0xff1c3a58 }, panelBottom { 0xff132a40 }, panelEdge { 0xff3d6487 }, lcd { 0xff0b141d }, lcdText { 0xff9fd8ff },
+                       label { 0xffd9e3ec }, caption { 0xffa9bccd }, tick { 0xffd0dbe6 }, keyTop { 0xffe9edf1 }, keyBottom { 0xffb9c3cc },
+                       keyText { 0xff142c44 }, keyEdge { 0xff0e2236 }, lampOff { 0xff8a96a1 }, ink { 0xffc8180a };
 }
 
 // A machined screw head: recessed hole, domed head, cross-head slot
@@ -201,6 +238,40 @@ public:
     {
         using namespace juce;
         const auto accent = s.findColour (Slider::rotarySliderFillColourId);
+        {
+            // a knurled steel knob with a polished cap and a coloured line
+            const auto c = Rectangle<float> ((float) x, (float) y, (float) w, (float) h).getCentre();
+            const float r = jmin (w, h) * 0.5f - 6.0f;
+            const float ang = a0 + pos * (a1 - a0);
+            for (int i = 0; i <= 10; ++i)
+            {
+                const float a = a0 + (a1 - a0) * (float) i / 10.0f;
+                g.setColour (cobalt::tick);
+                g.drawLine ({ c.getPointOnCircumference (r + 2.0f, a), c.getPointOnCircumference (r + 5.5f, a) }, i % 5 == 0 ? 1.6f : 1.1f);
+            }
+            g.setColour (Colours::black.withAlpha (0.55f));
+            g.fillEllipse (c.x - r, c.y - r + jmax (2.0f, r * 0.12f), r * 2, r * 2);
+            const int teeth = 90;
+            for (int i = 0; i < teeth; ++i)
+            {
+                Path wedge;
+                wedge.addPieSegment (c.x - r, c.y - r, r * 2, r * 2, (float) i * MathConstants<float>::twoPi / teeth,
+                                     (float) (i + 1) * MathConstants<float>::twoPi / teeth + 0.01f, 0.0f);
+                g.setColour (i % 2 ? Colour (0xff8a96a1) : Colour (0xffc9d1d8));
+                g.fillPath (wedge);
+            }
+            g.setColour (cobalt::keyEdge);
+            g.drawEllipse (c.x - r - 1.0f, c.y - r - 1.0f, r * 2 + 2, r * 2 + 2, 2.0f);
+            const float cr = r * 0.76f;
+            ColourGradient cap (Colours::white, c.x - cr * 0.2f, c.y - cr * 0.4f, Colour (0xff8e9aa5), c.x + cr * 0.8f, c.y + cr * 0.9f, true);
+            cap.addColour (0.55, Colour (0xffc6ced6));
+            g.setGradientFill (cap);
+            g.fillEllipse (c.x - cr, c.y - cr, cr * 2, cr * 2);
+            const auto p1 = c.getPointOnCircumference (cr * 0.3f, ang), p2 = c.getPointOnCircumference (cr * 0.94f, ang);
+            g.setColour (accent);
+            g.drawLine ({ p1, p2 }, jmax (2.5f, cr * 0.1f));
+            return;
+        }
         const float size = (float) jmin (w, h);
         const auto c = Rectangle<float> ((float) x, (float) y, (float) w, (float) h).getCentre();
         const float r = size * 0.5f - 4.0f;
@@ -265,15 +336,17 @@ public:
     {
         using namespace juce;
         auto r = Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
-        g.setColour (box.findColour (ComboBox::backgroundColourId));
+        g.setColour (cobalt::lcd);
         g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (box.isMouseOver (true) ? red : box.findColour (ComboBox::outlineColourId));
+        g.setGradientFill (ColourGradient (Colours::black, 0, r.getY(), Colours::transparentBlack, 0, r.getY() + 5.0f, false));
+        g.fillRoundedRectangle (r.withHeight (6.0f), 4.0f);
+        g.setColour (box.isMouseOver (true) ? cobalt::lcdText.withAlpha (0.6f) : cobalt::panelEdge);
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
-        g.setColour (textDim);
+        g.setColour (cobalt::lcdText.withAlpha (0.8f));
         g.drawText (String::fromUTF8 ("\xe2\x96\xbe"), Rectangle<int> (w - 20, 0, 16, h), Justification::centred);
     }
 
-    juce::Font getComboBoxFont (juce::ComboBox&) override { return font (12.0f, false); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return monoFont (13.0f); }
     juce::Font getPopupMenuFont() override { return font (13.0f, false); }
 
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
@@ -285,17 +358,37 @@ public:
     void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
     {
         using namespace juce;
-        auto r = b.getLocalBounds().toFloat().reduced (0.5f);
-        const bool on = b.getToggleState();
-        if (on)
+        drawKey (g, b.getLocalBounds().toFloat().reduced (0.5f), b.getToggleState(), over, down, b.getProperties()["lamp"]);
+    }
+
+    // a light steel key; lit red when on, with an optional pilot lamp
+    static void drawKey (juce::Graphics& g, juce::Rectangle<float> r, bool on, bool over, bool down, bool lamp)
+    {
+        using namespace juce;
+        g.setColour (cobalt::keyEdge);
+        g.fillRoundedRectangle (r.translated (0, down ? 0.5f : 2.0f), 4.5f);
+        auto cap = r.translated (0, down ? 1.0f : 0.0f);
+        if (on) g.setGradientFill (ColourGradient (Colour (0xffff6a55), 0, cap.getY(), Colour (0xffc40c00), 0, cap.getBottom(), false));
+        else    g.setGradientFill (ColourGradient (over ? Colours::white : cobalt::keyTop, 0, cap.getY(), cobalt::keyBottom, 0, cap.getBottom(), false));
+        g.fillRoundedRectangle (cap, 4.5f);
+        g.setColour (Colours::white.withAlpha (on ? 0.35f : 0.8f));
+        g.drawHorizontalLine ((int) cap.getY() + 1, cap.getX() + 3, cap.getRight() - 3);
+        if (lamp)
         {
-            g.setColour (red.withAlpha (0.35f));
-            g.fillRoundedRectangle (r.expanded (2.0f), 6.0f);
+            const auto lc = Point<float> (cap.getX() + 10.0f, cap.getCentreY());
+            g.setColour (on ? Colour (0xffffd0c8) : cobalt::lampOff);
+            g.fillEllipse (lc.x - 3.0f, lc.y - 3.0f, 6.0f, 6.0f);
         }
-        g.setColour (on ? red : (down ? Colour (0xff26262a) : panel2));
-        g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (on ? red2 : (over ? textDim : line));
-        g.drawRoundedRectangle (r, 5.0f, 1.0f);
+    }
+
+    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
+    {
+        using namespace juce;
+        g.setFont (getTextButtonFont (b, b.getHeight()));
+        g.setColour (b.getToggleState() ? Colours::white : cobalt::keyText);
+        auto r = b.getLocalBounds().reduced (3, 0);
+        if (b.getProperties()["lamp"]) r.removeFromLeft (10);
+        g.drawFittedText (b.getButtonText(), r.translated (0, b.isDown() ? 1 : 0), Justification::centred, 1);
     }
 
     juce::Font getTextButtonFont (juce::TextButton&, int) override { return font (12.0f); }

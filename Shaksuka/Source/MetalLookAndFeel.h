@@ -26,7 +26,44 @@ inline juce::Font font (float size, bool bold = true)
 
 inline juce::Font titleFont (float size)
 {
-    return juce::Font (juce::FontOptions ("Impact", size, juce::Font::plain));
+    // Impact on Mac and Windows; a condensed stand-in (or the default bold) where it is missing
+    static const juce::String family = []
+    {
+        const auto names = juce::Font::findAllTypefaceNames();
+        for (auto* f : { "Impact", "Anton", "Oswald", "Bebas Neue" })
+            if (names.contains (f)) return juce::String (f);
+        return juce::String();
+    }();
+    if (family.isEmpty()) return font (size);
+    return juce::Font (juce::FontOptions (family, size, juce::Font::plain));
+}
+
+inline juce::Font monoFont (float size)
+{
+    return juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), size, juce::Font::plain));
+}
+
+// The title face at the size whose capitals are capPx tall
+inline juce::Font titleFontForCap (float capPx)
+{
+    static const float capPerHeight = []
+    {
+        juce::GlyphArrangement ga;
+        ga.addLineOfText (titleFont (100.0f), "H", 0.0f, 0.0f);
+        juce::Path ink;
+        ga.createPath (ink);
+        const auto h = ink.getBounds().getHeight();
+        return h > 1.0f ? h / 100.0f : 0.7f;
+    }();
+    return titleFont (capPx / capPerHeight);
+}
+
+// SHAKSUKA's palette: tomato enamel, charcoal panels, chrome knobs, yellow readouts
+namespace tomato
+{
+    const juce::Colour face { 0xffa3231b }, cream { 0xfffff3e6 }, yolk { 0xffffd21a }, blush { 0xffffd9cc },
+                       panelTop { 0xff1f1c1b }, panelBottom { 0xff141211 }, panelEdge { 0xff3d3634 }, lcd { 0xff0d0b0a },
+                       label { 0xfff0e4dc }, caption { 0xffc9bdb6 }, tick { 0xffd8ccc4 }, keyTop { 0xff2a2624 }, keyBottom { 0xff121010 };
 }
 
 // A machined screw head: recessed hole, domed head, cross-head slot
@@ -201,8 +238,44 @@ public:
     {
         using namespace juce;
         const auto accent = s.findColour (Slider::rotarySliderFillColourId);
-        const float size = (float) jmin (w, h);
         const auto c = Rectangle<float> ((float) x, (float) y, (float) w, (float) h).getCentre();
+        {
+            // chrome skirt with a black cap and a coloured line, on a printed scale
+            const float r = jmin (w, h) * 0.5f - 6.0f;
+            const float ang = a0 + pos * (a1 - a0);
+            for (int i = 0; i <= 10; ++i)
+            {
+                const float a = a0 + (a1 - a0) * (float) i / 10.0f;
+                g.setColour (tomato::tick);
+                g.drawLine ({ c.getPointOnCircumference (r + 2.0f, a), c.getPointOnCircumference (r + 5.5f, a) }, i % 5 == 0 ? 1.6f : 1.1f);
+            }
+            g.setColour (Colours::black.withAlpha (0.6f));
+            g.fillEllipse (c.x - r, c.y - r + jmax (2.0f, r * 0.12f), r * 2, r * 2);
+            static const uint32 stops[] = { 0xffe6e9ec, 0xff8c939a, 0xfff7f9fa, 0xff7f868d, 0xffe2e6ea, 0xff878e95, 0xfff1f4f6, 0xffe6e9ec };
+            const int segs = 64;
+            for (int i = 0; i < segs; ++i)
+            {
+                const float f = (float) i / segs * 7.0f;
+                const int k = jmin ((int) f, 6);
+                Path wedge;
+                wedge.addPieSegment (c.x - r, c.y - r, r * 2, r * 2, (float) i * MathConstants<float>::twoPi / segs,
+                                     (float) (i + 1) * MathConstants<float>::twoPi / segs + 0.01f, 0.0f);
+                g.setColour (Colour (stops[k]).interpolatedWith (Colour (stops[k + 1]), f - (float) k));
+                g.fillPath (wedge);
+            }
+            g.setColour (Colour (0xff0a0908));
+            g.drawEllipse (c.x - r - 1.0f, c.y - r - 1.0f, r * 2 + 2, r * 2 + 2, 2.0f);
+            const float cr = r * 0.64f;
+            g.setGradientFill (ColourGradient (Colour (0xff3a3534), c.x - cr * 0.2f, c.y - cr * 0.36f, Colour (0xff0f0d0c), c.x + cr * 0.8f, c.y + cr * 0.9f, true));
+            g.fillEllipse (c.x - cr, c.y - cr, cr * 2, cr * 2);
+            const auto p1 = c.getPointOnCircumference (cr * 0.2f, ang), p2 = c.getPointOnCircumference (cr * 0.92f, ang);
+            g.setColour (accent.withAlpha (0.35f));
+            g.drawLine ({ p1, p2 }, jmax (3.5f, cr * 0.2f));
+            g.setColour (accent);
+            g.drawLine ({ p1, p2 }, jmax (2.0f, cr * 0.12f));
+            return;
+        }
+        const float size = (float) jmin (w, h);
         const float r = size * 0.5f - 4.0f;
         const float thick = jmax (3.0f, r * 0.13f);
         const float ang = a0 + pos * (a1 - a0);
@@ -253,11 +326,13 @@ public:
     {
         using namespace juce;
         auto r = Rectangle<float> ((float) x, (float) y, (float) w, (float) h);
-        g.setColour (Colour (0xff0f0f10));
+        g.setColour (tomato::lcd);
         g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (red.withAlpha (0.35f));
+        g.setGradientFill (ColourGradient (Colours::black, 0, r.getY(), Colours::transparentBlack, 0, r.getY() + 5.0f, false));
+        g.fillRoundedRectangle (r.withHeight (6.0f), 4.0f);
+        g.setColour (tomato::yolk.withAlpha (0.12f));
         g.fillRoundedRectangle (r.withRight (pos), 4.0f);
-        g.setColour (s.isMouseOver (true) ? red : line);
+        g.setColour (s.isMouseOver (true) ? tomato::yolk.withAlpha (0.6f) : tomato::panelEdge);
         g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
     }
 
@@ -267,13 +342,15 @@ public:
         auto r = Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
         g.setColour (box.findColour (ComboBox::backgroundColourId));
         g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (box.isMouseOver (true) ? red : box.findColour (ComboBox::outlineColourId));
+        g.setGradientFill (ColourGradient (Colours::black, 0, r.getY(), Colours::transparentBlack, 0, r.getY() + 5.0f, false));
+        g.fillRoundedRectangle (r.withHeight (6.0f), 4.0f);
+        g.setColour (box.isMouseOver (true) ? tomato::yolk.withAlpha (0.6f) : box.findColour (ComboBox::outlineColourId));
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
-        g.setColour (textDim);
+        g.setColour (tomato::yolk.withAlpha (0.8f));
         g.drawText (String::fromUTF8 ("\xe2\x96\xbe"), Rectangle<int> (w - 20, 0, 16, h), Justification::centred);
     }
 
-    juce::Font getComboBoxFont (juce::ComboBox&) override { return font (12.0f, false); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return monoFont (13.0f); }
     juce::Font getPopupMenuFont() override { return font (13.0f, false); }
 
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
@@ -287,15 +364,33 @@ public:
         using namespace juce;
         auto r = b.getLocalBounds().toFloat().reduced (0.5f);
         const bool on = b.getToggleState();
-        if (on)
+        const auto accent = b.isColourSpecified (TextButton::buttonOnColourId) ? b.findColour (TextButton::buttonOnColourId) : Colour (0xffff3b2a);
+        g.setColour (Colours::black.withAlpha (0.7f));
+        g.fillRoundedRectangle (r.translated (0, down ? 0.5f : 2.0f), 4.5f);
+        auto cap = r.translated (0, down ? 1.0f : 0.0f);
+        if (on) g.setGradientFill (ColourGradient (accent.brighter (0.25f), 0, cap.getY(), accent.darker (0.3f), 0, cap.getBottom(), false));
+        else    g.setGradientFill (ColourGradient (over ? tomato::keyTop.brighter (0.15f) : tomato::keyTop, 0, cap.getY(), tomato::keyBottom, 0, cap.getBottom(), false));
+        g.fillRoundedRectangle (cap, 4.5f);
+        g.setColour (Colours::white.withAlpha (on ? 0.35f : 0.14f));
+        g.drawHorizontalLine ((int) cap.getY() + 1, cap.getX() + 3, cap.getRight() - 3);
+        if (b.getProperties()["lamp"])
         {
-            g.setColour (red.withAlpha (0.35f));
-            g.fillRoundedRectangle (r.expanded (2.0f), 6.0f);
+            const auto lc = Point<float> (cap.getX() + 9.0f, cap.getCentreY());
+            g.setColour (on ? Colours::white.interpolatedWith (accent, 0.3f) : Colour (0xff3c120d));
+            g.fillEllipse (lc.x - 3.0f, lc.y - 3.0f, 6.0f, 6.0f);
         }
-        g.setColour (on ? red : (down ? Colour (0xff26262a) : panel2));
-        g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (on ? red2 : (over ? textDim : line));
-        g.drawRoundedRectangle (r, 5.0f, 1.0f);
+    }
+
+    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
+    {
+        using namespace juce;
+        const bool on = b.getToggleState();
+        const auto accent = b.isColourSpecified (TextButton::buttonOnColourId) ? b.findColour (TextButton::buttonOnColourId) : Colour (0xffff3b2a);
+        g.setFont (getTextButtonFont (b, b.getHeight()));
+        g.setColour (on ? (accent.getPerceivedBrightness() > 0.58f ? Colour (0xff1a1206) : Colours::white) : tomato::cream);
+        auto r = b.getLocalBounds().reduced (3, 0);
+        if (b.getProperties()["lamp"]) r.removeFromLeft (10);
+        g.drawFittedText (b.getButtonText(), r.translated (0, b.isDown() ? 1 : 0), Justification::centred, 1);
     }
 
     juce::Font getTextButtonFont (juce::TextButton&, int) override { return font (12.0f); }
@@ -307,11 +402,16 @@ public:
         auto r = b.getLocalBounds().toFloat().withSizeKeepingCentre (28.0f, 12.0f);
         const auto accent = b.findColour (ToggleButton::tickColourId);
         const bool on = b.getToggleState();
-        g.setColour (on ? accent : Colour (0xff2a2a2e));
-        g.fillRoundedRectangle (r, 6.0f);
-        const float kx = on ? r.getRight() - 11.0f : r.getX() + 1.0f;
-        g.setColour (on ? Colours::white : Colour (0xff6b6b70));
-        g.fillEllipse (kx, r.getY() + 1.0f, 10.0f, 10.0f);
+        r = b.getLocalBounds().toFloat().withSizeKeepingCentre (36.0f, 16.0f);
+        g.setColour (on ? accent : Colour (0xff2a2624));
+        g.fillRoundedRectangle (r, 8.0f);
+        g.setGradientFill (ColourGradient (Colours::black.withAlpha (0.6f), 0, r.getY(), Colours::transparentBlack, 0, r.getY() + 4.0f, false));
+        g.fillRoundedRectangle (r, 8.0f);
+        const float kx = on ? r.getRight() - 14.0f : r.getX() + 2.0f;
+        g.setColour (Colours::black.withAlpha (0.6f));
+        g.fillEllipse (kx, r.getY() + 3.0f, 12.0f, 12.0f);
+        g.setGradientFill (ColourGradient (Colours::white, kx + 4.0f, r.getY() + 4.5f, Colour (0xffc9c3bd), kx + 12.0f, r.getY() + 14.0f, true));
+        g.fillEllipse (kx, r.getY() + 2.0f, 12.0f, 12.0f);
     }
 };
 } // namespace skin

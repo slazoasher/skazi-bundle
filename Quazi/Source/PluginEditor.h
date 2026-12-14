@@ -3,8 +3,9 @@
 #include "PluginProcessor.h"
 #include "../../Common/SkaziUI.h"
 
-// The four bands across the spectrum, lit by how hard each one is working, with the post EQ curve on top.
-// Drag a crossover line to move it.
+// The tube chamber: the four bands across the spectrum, each with a glass tube that glows with its drive and signal,
+// arcs jumping between the tubes when they are pushed, and the post EQ curve on top.
+// Drag a copper crossover line to move it; drag a band up or down to set its drive.
 class BandView : public juce::Component
 {
 public:
@@ -15,16 +16,21 @@ public:
     void mouseDown (const juce::MouseEvent& e) override;
     void mouseDrag (const juce::MouseEvent& e) override;
     void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent& e) override;
 
 private:
     juce::Rectangle<float> plotArea() const;
     float xFor (double freq) const;
     double freqAt (float x) const;
     int splitNear (float x) const;
+    int bandAt (float x) const;
     void setHover (int h) { if (h != hover) { hover = h; repaint(); } }
 
     QuaziProcessor& proc;
-    int hover = -1, dragging = -1;
+    int hover = -1, dragging = -1;          // crossover under the mouse / being dragged
+    int dragBand = -1;                      // band whose drive is being dragged
+    float dragStartDrive = 0.0f, dragStartY = 0.0f;
+    juce::Random spark;                     // new arcs every frame
 };
 
 class QuaziEditor : public skazi::EditorBase
@@ -35,6 +41,7 @@ public:
 protected:
     void layout() override;
     void tick() override;
+    void paintExtras (juce::Graphics&) override;
 
 private:
     QuaziProcessor& qp;

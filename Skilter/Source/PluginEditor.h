@@ -44,35 +44,35 @@ private:
     SequencerGrid sequencer;
     PresetBar presetBar;
 
-    NeonKnob cutoff       { "Cutoff", Theme::cyan };
-    NeonKnob resonance    { "Resonance", Theme::cyan };
-    NeonKnob morph        { "Morph", Theme::cyan };
-    NeonKnob glide        { "Glide", Theme::cyan };
+    NeonKnob cutoff       { "Cutoff", Theme::blue };
+    NeonKnob resonance    { "Resonance", Theme::blue };
+    NeonKnob morph        { "Morph", Theme::blue };
+    NeonKnob glide        { "Glide", Theme::blue };
     NeonKnob drive        { "Drive", Theme::red };
-    NeonKnob lfoRate      { "Rate", Theme::magenta };
-    NeonKnob lfoDepth     { "Depth", Theme::magenta, true };
-    NeonKnob lfoStereo    { "Stereo", Theme::magenta };
-    NeonKnob envAmount    { "Amount", Theme::lime, true };
-    NeonKnob envAttack    { "Attack", Theme::lime };
-    NeonKnob envRelease   { "Release", Theme::lime };
+    NeonKnob lfoRate      { "Rate", Theme::pink };
+    NeonKnob lfoDepth     { "Depth", Theme::pink, true };
+    NeonKnob lfoStereo    { "Stereo", Theme::pink };
+    NeonKnob envAmount    { "Amount", Theme::green, true };
+    NeonKnob envAttack    { "Attack", Theme::green };
+    NeonKnob envRelease   { "Release", Theme::green };
     NeonKnob seqSteps     { "Steps", Theme::amber };
     NeonKnob seqDepth     { "Depth", Theme::amber, true };
     NeonKnob seqGlide     { "Glide", Theme::amber };
-    NeonKnob macro        { "Macro", Theme::magenta };
-    NeonKnob macroCutoff  { "Cut", Theme::magenta, true };
-    NeonKnob macroRes     { "Res", Theme::magenta, true };
-    NeonKnob macroDrive   { "Drv", Theme::magenta, true };
-    NeonKnob macroMix     { "Mix", Theme::magenta, true };
-    NeonKnob macroMorph   { "Mrf", Theme::magenta, true };
-    NeonKnob inGain       { "Input", Theme::cyan, true };
-    NeonKnob outGain      { "Output", Theme::cyan, true };
-    NeonKnob mix          { "Mix", Theme::cyan };
-    NeonKnob spread       { "Spread", Theme::cyan };
-    NeonKnob stereoOffset { "R/S Offs", Theme::cyan, true };
+    NeonKnob macro        { "Macro", Theme::pink };
+    NeonKnob macroCutoff  { "Cut", Theme::pink, true };
+    NeonKnob macroRes     { "Res", Theme::pink, true };
+    NeonKnob macroDrive   { "Drv", Theme::pink, true };
+    NeonKnob macroMix     { "Mix", Theme::pink, true };
+    NeonKnob macroMorph   { "Mrf", Theme::pink, true };
+    NeonKnob inGain       { "Input", Theme::blue, true };
+    NeonKnob outGain      { "Output", Theme::blue, true };
+    NeonKnob mix          { "Mix", Theme::blue };
+    NeonKnob spread       { "Spread", Theme::blue };
+    NeonKnob stereoOffset { "R/S Offs", Theme::blue, true };
 
     SegmentedSelector morphSelector, slopeSelector, oversamplingSelector, shapeSelector,
                       driveTypeSelector, drivePosSelector, stereoModeSelector;
-    NeonToggle syncToggle { "SYNC", Theme::magenta };
+    NeonToggle syncToggle { "SYNC", Theme::pink };
     NeonToggle seqToggle { "RUN", Theme::amber };
     juce::ComboBox divisionBox, seqRateBox;
 

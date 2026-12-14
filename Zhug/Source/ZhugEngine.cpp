@@ -24,6 +24,15 @@ const std::vector<skazi::ParamDef>& paramDefs()
         { "haas", "Haas", P::Float, 0, 20, 0, "ms", 0.1f },
         { "mix", "Mix", P::Float, 0, 100, 100, "%", 0.1f },
         { "gain", "Output", P::Float, -24, 12, 0, "dB", 0.1f },
+        // SKAZI WARMER (added after the originals so old sessions load unchanged; off by default)
+        { "wOn", "Warmer Power", P::Bool, 0, 1, 0 },
+        { "peak", "Warmer Peak Reduction", P::Float, 0, 100, 45, "", 0.1f },
+        { "wgain", "Warmer Gain", P::Float, 0, 100, 50, "", 0.1f },
+        { "warm", "Warmer Warmth", P::Float, 0, 100, 60, "%", 0.1f },
+        { "emph", "Warmer Emphasis", P::Float, 0, 100, 100, "", 0.1f },
+        { "wmix", "Warmer Mix", P::Float, 0, 100, 100, "%", 0.1f },
+        { "wMode", "Warmer Mode", P::Choice, 0, 1, 0, "", 1, 1, { "COMPRESS", "LIMIT" } },
+        { "wMeter", "Warmer Meter", P::Choice, 0, 2, 0, "", 1, 1, { "GR", "+10", "+4" } },
     };
     return defs;
 }
@@ -37,6 +46,9 @@ Settings Settings::fromValues (const std::function<float (const char*)>& v)
     s.xLow = v ("xlow"); s.xHigh = v ("xhigh");
     s.width = v ("width") * 0.01f; s.bassMono = v ("bassmono"); s.haasMs = v ("haas");
     s.mix = v ("mix") * 0.01f; s.gain = juce::Decibels::decibelsToGain (v ("gain"));
+    s.warmOn = v ("wOn") > 0.5f; s.warmLimit = v ("wMode") > 0.5f;
+    s.peak = v ("peak") * 0.01f; s.warmGainDb = (v ("wgain") - 50.0f) * 0.4f;   // 50 = unity, 0..100 = -20..+20 dB
+    s.warmth = v ("warm") * 0.01f; s.emphasis = v ("emph") * 0.01f; s.warmMix = v ("wmix") * 0.01f;
     return s;
 }
 
@@ -78,6 +90,99 @@ float referenceMakeup (const Settings& s)
     return rms > 1.0e-6f ? juce::jlimit (0.05f, 4.0f, 0.125f / rms) : 1.0f;
 }
 
+//==============================================================================
+namespace
+{
+    // log(cosh(x)), safe for large x: the antiderivative of tanh
+    inline float logCosh (float x) { const float a = std::abs (x); return a + std::log1p (std::exp (-2.0f * a)) - 0.69314718f; }
+    inline float onePole (double sr, double hz) { return (float) (1.0 - std::exp (-juce::MathConstants<double>::twoPi * hz / sr)); }
+    inline float timeCoef (double sr, double seconds) { return (float) (1.0 - std::exp (-1.0 / (seconds * sr))); }
+}
+
+void Warmer::prepare (double sampleRate)
+{
+    sr = sampleRate;
+    aAtt = timeCoef (sr, 0.010);        // the cell lights up in about 10 ms
+    aAttLim = timeCoef (sr, 0.004);
+    aRel = timeCoef (sr, 0.060);        // first release stage: about 60 ms
+    aMemUp = timeCoef (sr, 0.8);        // the cell "remembers" long, loud passages ...
+    aMemDown = timeCoef (sr, 2.5);      // ... and lets go of them slowly
+    aEmph = onePole (sr, 1500.0);
+    aDc = (float) std::exp (-juce::MathConstants<double>::twoPi * 8.0 / sr);
+    aMs = timeCoef (sr, 0.3);           // VU ballistics: 300 ms
+    reset();
+}
+
+void Warmer::reset()
+{
+    light = memory = 0.0f; grDb = 0.0f; outMs = 0.0f;
+    for (int c = 0; c < 2; ++c) { emphLp[c] = adaaX[c] = adaaF[c] = dcY[c] = dcX[c] = hfLp[c] = 0.0f; }
+    adaaF[0] = adaaF[1] = logCosh (0.0f);
+}
+
+void Warmer::process (float* l, float* r, int n, const Settings& s)
+{
+    float* ch[2] = { l, r };
+    const int numCh = r == l ? 1 : 2;
+    const float scGain = juce::Decibels::decibelsToGain (s.peak * 40.0f - 12.0f);   // PEAK REDUCTION = sidechain gain
+    const float emph = (1.0f - s.emphasis) * 3.0f;                                     // up to +12 dB of highs into the sidechain
+    const float threshDb = -18.0f, knee = 8.0f, ratio = s.warmLimit ? 20.0f : 3.0f;
+    const float att = s.warmLimit ? aAttLim : aAtt;
+    const float makeup = juce::Decibels::decibelsToGain (s.warmGainDb);
+    const float w = s.warmth, k = 1.0f + 3.0f * w, b = 0.15f * w;
+    const float tb = std::tanh (b), smallGain = k * (1.0f - tb * tb);   // keeps quiet signals at the same level
+    const float aHf = onePole (sr, 20000.0 - 9000.0 * w);
+    float gr = 0.0f;
+
+    for (int i = 0; i < n; ++i)
+    {
+        // sidechain: both channels, with the highs lifted by EMPHASIS
+        float sc = 0.0f;
+        for (int c = 0; c < numCh; ++c)
+        {
+            const float x = ch[c][i];
+            emphLp[c] += (x - emphLp[c]) * aEmph;
+            sc = juce::jmax (sc, std::abs (x + emph * (x - emphLp[c])));
+        }
+        const float level = sc * scGain;
+        light += (level - light) * (level > light ? att : aRel);
+        memory += (light - memory) * (light > memory ? aMemUp : aMemDown);
+        const float lvlDb = juce::Decibels::gainToDecibels (juce::jmax (light, 0.6f * memory), -100.0f);
+
+        // soft-knee gain computer
+        const float over = lvlDb - threshDb;
+        float red = 0.0f;
+        if (over > knee * 0.5f)        red = over * (1.0f - 1.0f / ratio);
+        else if (over > -knee * 0.5f)  red = (1.0f - 1.0f / ratio) * (over + knee * 0.5f) * (over + knee * 0.5f) / (2.0f * knee);
+        gr = red;
+        const float g = juce::Decibels::decibelsToGain (-red) * makeup;
+
+        float ms = 0.0f;
+        for (int c = 0; c < numCh; ++c)
+        {
+            const float dry = ch[c][i];
+            const float x = dry * g;
+            // tube heater: tanh with a little bias (even harmonics), anti-aliased (first order ADAA)
+            const float u = x * k + b;
+            const float F = logCosh (u);
+            const float du = u - adaaX[c];
+            const float t = std::abs (du) > 1.0e-5f ? (F - adaaF[c]) / du : std::tanh (0.5f * (u + adaaX[c]));
+            adaaX[c] = u; adaaF[c] = F;
+            float y = (t - tb) / smallGain;
+            dcY[c] = y - dcX[c] + aDc * dcY[c];       // remove the bias offset
+            dcX[c] = y;
+            y = x + (dcY[c] - x) * w;                  // WARMTH 0 = clean
+            hfLp[c] += (y - hfLp[c]) * aHf;            // the glass and the transformer round off the top
+            y += (hfLp[c] - y) * w;
+            const float o = dry + (y - dry) * s.warmMix;
+            ch[c][i] = o;
+            ms += o * o;
+        }
+        outMs += (ms / (float) numCh - outMs) * aMs;
+    }
+    grDb = gr;
+}
+
 void Engine::prepare (double sampleRate, int maxBlock)
 {
     sr = sampleRate;
@@ -96,6 +201,7 @@ void Engine::prepare (double sampleRate, int maxBlock)
     haasPos = 0;
     makeup = makeupTarget = 1.0f; driveSm = 1.0f;
     makeupKey[0] = -1.0f;
+    warmer.prepare (sr);
 }
 
 void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s)
@@ -251,8 +357,28 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s)
         }
 
         for (int c = 0; c < numCh; ++c)
+            buffer.setSample (c, i, dry.getSample (c, i) * (1.0f - s.mix) + w[c] * s.mix);
+    }
+
+    // --- SKAZI WARMER ---
+    if (s.warmOn && ! warmWasOn) warmer.reset();   // power on: a cold start, no stale state
+    warmWasOn = s.warmOn;
+    if (s.warmOn)
+        warmer.process (buffer.getWritePointer (0), buffer.getWritePointer (numCh - 1), n, s);
+    else
+    {
+        warmer.grDb *= decay;
+        warmer.outMs *= decay;
+    }
+    uiWarmGr.store (warmer.grDb);
+    uiWarmOut.store (std::sqrt (warmer.outMs));
+
+    // --- output gain, safety clip, meters, scope ---
+    for (int i = 0; i < n; ++i)
+    {
+        for (int c = 0; c < numCh; ++c)
         {
-            const float o = skazi::safeClip ((dry.getSample (c, i) * (1.0f - s.mix) + w[c] * s.mix) * s.gain);
+            const float o = skazi::safeClip (buffer.getSample (c, i) * s.gain);
             buffer.setSample (c, i, o);
             outPk = juce::jmax (outPk, std::abs (o));
         }

@@ -30,8 +30,8 @@ Knob::Knob (AudioProcessorValueTreeState& state, const String& paramId, const St
         slider.setDoubleClickReturnValue (true, p->convertFrom0to1 (p->getDefaultValue()));
 
     value.setJustificationType (Justification::centred);
-    value.setFont (skin::font (11.5f));
-    value.setColour (Label::textColourId, skin::white);
+    value.setFont (skin::monoFont (12.0f));
+    value.setColour (Label::textColourId, Colours::white);
     value.setInterceptsMouseClicks (false, false);
     addAndMakeVisible (value);
 
@@ -56,45 +56,19 @@ void Knob::resized()
 
 void Knob::paint (Graphics& g)
 {
-    g.setColour (skin::textDim);
-    g.setFont (skin::font (10.0f));
+    g.setColour (skin::cobalt::label);
+    g.setFont (skin::font (10.0f).withExtraKerningFactor (0.12f));
     g.drawText (name, 0, knobSize, getWidth(), 14, Justification::centred);
 }
 
 //==============================================================================
 void CurveButton::paint (Graphics& g)
 {
-    auto r = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (selected ? Colour (0xff1e1012) : skin::panel2);
-    g.fillRoundedRectangle (r, 5.0f);
-    if (selected)
-        for (int i = 1; i <= 3; ++i)
-        {
-            g.setColour (skin::red.withAlpha (0.12f));
-            g.drawRoundedRectangle (r.reduced ((float) i * 2), 5.0f, 2.0f);
-        }
-    g.setColour (selected ? skin::red2 : (isMouseOver() ? skin::textDim : skin::line));
-    g.drawRoundedRectangle (r, 5.0f, 1.0f);
-
-    pump::Params p;
-    p.shape = shape;
-    p.depth = 1.0f;
-    const auto pts = proc.engine.getPoints();
-    auto area = r.reduced (18.0f, 6.0f).withTrimmedBottom (13.0f);
-    Path path;
-    for (int i = 0; i <= 40; ++i)
-    {
-        const float x = (float) i / 40.0f;
-        const float y = area.getBottom() - pump::gainAt (p, juce::jmin (x, 0.9999f), 1.0e9f, pts.data(), (int) pts.size()) * area.getHeight();
-        if (i == 0) path.startNewSubPath (area.getX() + x * area.getWidth(), y);
-        else        path.lineTo (area.getX() + x * area.getWidth(), y);
-    }
-    g.setColour (selected ? skin::red2 : skin::textDim);
-    g.strokePath (path, PathStrokeType (1.8f));
-
-    g.setColour (selected ? skin::white : skin::textDim);
-    g.setFont (skin::font (9.0f));
-    g.drawText (pump::shapeName (shape), r.removeFromBottom (15.0f), Justification::centred);
+    auto r = getLocalBounds().toFloat().reduced (0.5f, 0.5f).withTrimmedBottom (2.0f);
+    skin::MetalLookAndFeel::drawKey (g, r, selected, isMouseOver(), false, ! selected);
+    g.setColour (selected ? Colours::white : skin::cobalt::keyText);
+    g.setFont (skin::font (jmin (12.0f, r.getWidth() * 0.13f)));
+    g.drawFittedText (pump::shapeName (shape), r.toNearestInt().withTrimmedLeft (selected ? 0 : 12), Justification::centred, 1);
 }
 
 void CurveButton::mouseUp (const MouseEvent& e)
@@ -111,34 +85,35 @@ void CurveButton::mouseUp (const MouseEvent& e)
 //==============================================================================
 void Meter::paint (Graphics& g)
 {
+    // a column of LEDs: blue rising from the bottom, or red falling from the top for gain reduction
     auto r = getLocalBounds().toFloat();
-    g.setColour (Colour (0xff0b0b0c));
+    g.setColour (skin::cobalt::lcd);
     g.fillRoundedRectangle (r, 3.0f);
     const float v = jmax (0.0f, shown);
-    auto in = r.reduced (1.5f);
-    if (isReduction)
+    const float frac = isReduction ? jlimit (0.0f, 1.0f, 1.0f - v) : jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (v, -60.0f) + 60.0f) / 60.0f);
+    auto in = r.reduced (2.0f);
+    const int n = jmax (6, (int) (in.getHeight() / 7.0f));
+    const float seg = in.getHeight() / (float) n;
+    for (int i = 0; i < n; ++i)
     {
-        const float h = jlimit (0.0f, 1.0f, 1.0f - v) * in.getHeight();
-        g.setGradientFill (ColourGradient (skin::red, 0, in.getY(), Colour (0xffff5a1f), 0, in.getY() + h + 1, false));
-        g.fillRect (in.withHeight (h));
+        const float pos = ((float) i + 0.5f) / (float) n;
+        const bool lit = isReduction ? (1.0f - pos) < frac : pos < frac;
+        const auto c = isReduction ? Colour (0xffff3b2a) : pos > 0.85f ? Colour (0xffff3b2a) : pos > 0.65f ? Colour (0xffffc23d) : Colour (0xff5ad0ff);
+        const auto led = Rectangle<float> (in.getX() + 1.0f, in.getBottom() - (float) (i + 1) * seg + 1.0f, in.getWidth() - 2.0f, seg - 2.0f);
+        g.setColour (lit ? c : Colour (0xff122232));
+        g.fillRoundedRectangle (led, 1.5f);
     }
-    else
-    {
-        const float db = Decibels::gainToDecibels (v, -60.0f);
-        const float h = jlimit (0.0f, 1.0f, (db + 60.0f) / 60.0f) * in.getHeight();
-        ColourGradient grad (Colour (0xff22e3a5), 0, in.getBottom(), skin::red, 0, in.getY(), false);
-        grad.addColour (0.7, Colour (0xffffe14d));
-        g.setGradientFill (grad);
-        g.fillRect (in.withTop (in.getBottom() - h));
-    }
-    g.setColour (skin::line);
+    g.setColour (skin::cobalt::panelEdge);
     g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
 }
 
 //==============================================================================
+// the strip of chart paper the pen writes on (the gauge and piston sit to its right)
+static Rectangle<float> paperArea (Rectangle<float> b) { return { 14.0f, 12.0f, b.getWidth() - 190.0f, b.getHeight() - 24.0f }; }
+
 Rectangle<float> PumpDisplay::curveArea() const
 {
-    return getLocalBounds().toFloat().reduced (8.0f).withTrimmedTop (10.0f).withTrimmedBottom (6.0f);
+    return paperArea (getLocalBounds().toFloat()).reduced (0.0f, 8.0f).withTrimmedTop (18.0f);
 }
 
 Point<float> PumpDisplay::toScreen (const pump::Point& pt, int cycle, const pump::Params& p) const
@@ -170,108 +145,167 @@ void PumpDisplay::paint (Graphics& g)
 {
     auto& e = proc.engine;
     const auto p = proc.readParams();
-    auto b = getLocalBounds().toFloat();
-    skin::drawInsetPanel (g, b, 6.0f);
-    const auto inner = b.reduced (8.0f);
-    g.setColour (Colour (0xff070707));
-    g.fillRoundedRectangle (inner, 4.0f);
+    const auto b = getLocalBounds().toFloat();
 
+    // the recorder's case
+    g.setGradientFill (ColourGradient (Colour (0xff3a4652), 0, 0, Colour (0xff222b33), 0, b.getHeight(), false));
+    g.fillRoundedRectangle (b, 8.0f);
+    g.setColour (Colours::white.withAlpha (0.15f));
+    g.drawHorizontalLine (1, 8.0f, b.getWidth() - 8.0f);
+
+    // chart paper with its red grid
+    const auto paper = paperArea (b);
     const auto ca = curveArea();
     const int cycles = pump::Engine::kCyclesShown;
     const float cw = ca.getWidth() / cycles;
-
-    // grid: cycle lines, snap subdivisions, 25% level lines
-    const double s = pump::snapBeats ((int) proc.apvts.getRawParameterValue ("snap")->load()) / pump::rateBeats (p.rate);
-    const int subs = (s > 1.0 / 32.0 && s < 1.0) ? (int) std::round (1.0 / s) : 1;
+    g.saveState();
+    g.reduceClipRegion (paper.toNearestInt());
+    g.setColour (Colour (0xfff6efdd));
+    g.fillRect (paper);
+    const double snap = pump::snapBeats ((int) proc.apvts.getRawParameterValue ("snap")->load()) / pump::rateBeats (p.rate);
+    const int subs = (snap > 1.0 / 32.0 && snap < 1.0) ? (int) std::round (1.0 / snap) : 4;
     for (int c = 0; c <= cycles; ++c)
-    {
-        for (int k = 0; k < subs && c < cycles; ++k)
+        for (int k = 0; k < subs && (c < cycles || k == 0); ++k)
         {
-            g.setColour (Colours::white.withAlpha (k == 0 ? 0.33f : 0.08f));
-            g.drawVerticalLine ((int) (ca.getX() + c * cw + k * cw / subs), inner.getY(), inner.getBottom());
+            g.setColour (Colour (200, 60, 60).withAlpha (k == 0 ? 0.3f : 0.12f));
+            g.drawVerticalLine ((int) (ca.getX() + (float) c * cw + (float) k * cw / (float) subs), paper.getY(), paper.getBottom());
         }
-    }
-    for (int j = 1; j < 4; ++j)
+    for (int j = 0; j <= 20; ++j)
     {
-        g.setColour (Colours::white.withAlpha (0.05f));
-        g.drawHorizontalLine ((int) (ca.getY() + ca.getHeight() * j / 4.0f), ca.getX(), ca.getRight());
+        g.setColour (Colour (200, 60, 60).withAlpha (j % 5 == 0 ? 0.2f : 0.08f));
+        g.drawHorizontalLine ((int) (ca.getY() + ca.getHeight() * (float) j / 20.0f), paper.getX(), paper.getRight());
     }
 
-    // output audio
+    // the output audio, faint behind the trace
     const int w = (int) ca.getWidth();
-    g.setColour (skin::red.withAlpha (0.33f));
+    g.setColour (Colour (140, 90, 40).withAlpha (0.16f));
     for (int x = 0; x < w; x += 3)
     {
         const int slot = jmin (pump::Engine::kDisplaySlots - 1, x * pump::Engine::kDisplaySlots / jmax (1, w));
         const float a = jmin (1.0f, e.uiPeaks[(size_t) slot].load()) * ca.getHeight() * 0.48f;
-        g.fillRect (ca.getX() + x, ca.getCentreY() - a, 2.0f, a * 2.0f);
+        g.fillRect (ca.getX() + (float) x, ca.getCentreY() - a, 2.0f, a * 2.0f);
     }
 
-    // the curve
+    // the trace: inked behind the pen, still to come ahead of it
     const auto pts = e.getPoints();
     const double cycleMs = pump::rateBeats (p.rate) * 60000.0 / e.uiBpm.load();
-    Path line, fill;
+    const float penX = ca.getX() + e.uiPos.load() * ca.getWidth();
+    Path inked, ahead;
+    bool inkStarted = false, aheadStarted = false;
     for (int x = 0; x <= w; ++x)
     {
         float xc = (float) x / w * cycles;
         xc = jmin (xc - std::floor (xc), 0.9999f);
         if (x == w) xc = 0.9999f;
         const float gain = pump::gainAt (p, xc, (float) (xc * cycleMs), pts.data(), (int) pts.size());
-        const float y = ca.getBottom() - gain * ca.getHeight();
-        if (x == 0) { line.startNewSubPath (ca.getX(), y); fill.startNewSubPath (ca.getX(), ca.getBottom()); }
-        line.lineTo (ca.getX() + x, y);
-        fill.lineTo (ca.getX() + x, y);
+        const Point<float> pt (ca.getX() + (float) x, ca.getBottom() - gain * ca.getHeight());
+        if (pt.x <= penX)        { if (! inkStarted)   { inked.startNewSubPath (pt); inkStarted = true; }   else inked.lineTo (pt); }
+        if (pt.x >= penX - 1.0f) { if (! aheadStarted) { ahead.startNewSubPath (pt); aheadStarted = true; } else ahead.lineTo (pt); }
     }
-    fill.lineTo (ca.getRight(), ca.getBottom());
-    fill.closeSubPath();
-    g.setGradientFill (ColourGradient (skin::red2.withAlpha (0.25f), 0, ca.getY(), skin::red2.withAlpha (0.02f), 0, ca.getBottom(), false));
-    g.fillPath (fill);
-    for (int i = 3; i > 0; --i)
-    {
-        g.setColour (skin::red2.withAlpha (0.10f));
-        g.strokePath (line, PathStrokeType (2.5f + i * 3.0f, PathStrokeType::curved, PathStrokeType::rounded));
-    }
-    g.setColour (skin::red2);
-    g.strokePath (line, PathStrokeType (2.5f, PathStrokeType::curved, PathStrokeType::rounded));
+    Path dashed;
+    const float dashes[] = { 4.0f, 4.0f };
+    PathStrokeType (1.4f).createDashedStroke (dashed, ahead, dashes, 2);
+    g.setColour (Colour (30, 60, 120).withAlpha (0.35f));
+    g.fillPath (dashed);
+    g.setColour (skin::cobalt::ink);
+    g.strokePath (inked, PathStrokeType (2.2f, PathStrokeType::curved, PathStrokeType::rounded));
 
     if (p.shape == pump::Draw)
         for (int c = 0; c < cycles; ++c)
             for (auto& pt : pts)
             {
                 const auto sp = toScreen (pt, c, p);
-                g.setColour (Colours::white.withAlpha (c == 0 ? 1.0f : 0.45f));
+                g.setColour (Colour (0xff142c44).withAlpha (c == 0 ? 1.0f : 0.4f));
                 g.fillEllipse (sp.x - 4.5f, sp.y - 4.5f, 9.0f, 9.0f);
+                g.setColour (Colour (0xfff6efdd));
+                g.fillEllipse (sp.x - 2.0f, sp.y - 2.0f, 4.0f, 4.0f);
             }
 
-    // playhead and the live gain dot
-    const float px = ca.getX() + e.uiPos.load() * ca.getWidth();
-    for (int i = 3; i > 0; --i)
+    // the pen on its rail
+    const float penY = ca.getBottom() - e.uiGain.load() * ca.getHeight();
     {
-        g.setColour (Colours::white.withAlpha (0.08f));
-        g.fillRect (px - i * 2.0f, inner.getY(), 2.0f + i * 4.0f, inner.getHeight());
+        ColourGradient rail (Colour (0xff8a96a1), penX - 1.5f, 0, Colour (0xff8a96a1), penX + 1.5f, 0, false);
+        rail.addColour (0.5, Colour (0xffe9edf1));
+        g.setGradientFill (rail);
+        g.fillRect (penX - 1.5f, paper.getY(), 3.0f, paper.getHeight());
+        const Rectangle<float> carriage (penX - 4.0f, penY - 6.0f, 22.0f, 12.0f);
+        g.setColour (Colours::black.withAlpha (0.35f));
+        g.fillRoundedRectangle (carriage.translated (0, 2.0f), 4.0f);
+        g.setGradientFill (ColourGradient (Colour (0xffe9edf1), 0, carriage.getY(), Colour (0xff8a96a1), 0, carriage.getBottom(), false));
+        g.fillRoundedRectangle (carriage, 4.0f);
+        g.setColour (skin::cobalt::ink);
+        g.fillEllipse (penX - 6.0f, penY - 2.0f, 5.0f, 4.0f);
     }
-    g.setColour (Colours::white);
-    g.fillRect (px - 1.0f, inner.getY(), 2.0f, inner.getHeight());
-    const float gy = ca.getBottom() - e.uiGain.load() * ca.getHeight();
-    g.fillEllipse (px - 6.0f, gy - 6.0f, 12.0f, 12.0f);
 
-    // info line
+    // info, printed in the corner of the chart
     static const char* trig[] = { "SYNC", "MIDI", "AUDIO" };
-    const String dot = String::fromUTF8 ("  \xc2\xb7  ");
+    static const char* const shapeNames[] = { "PUMP", "HARD CUT", "SMOOTH", "EXPO", "LOG", "SAW DOWN", "TRIANGLE", "GATE", "BOUNCE", "DRAW" };
+    const String dot = String::fromUTF8 (" \xc2\xb7 ");
     const float pre = proc.apvts.getRawParameterValue ("pregain")->load();
     String info = String (trig[p.trigger]) + " " + pump::rateNames()[p.rate] + dot + "DEPTH " + String (roundToInt (p.depth * 100)) + "%"
                 + dot + "PRE-AMP " + (pre > 0 ? "+" : "") + String (pre, 1) + " dB";
     if (p.autoGain)
         info << " (AUTO +" << String (e.uiAutoDb.load(), 1) << ")";
-    info << dot << String (e.uiBpm.load(), 1) << " BPM";
-    if (p.shape == pump::Draw)
-        info << dot << "CLICK TO ADD, DRAG TO MOVE, RIGHT-CLICK TO DELETE";
-    g.setFont (skin::font (11.0f));
-    const float tw = GlyphArrangement::getStringWidth (g.getCurrentFont(), info) + 16.0f;
-    g.setColour (Colours::black.withAlpha (0.65f));
-    g.fillRoundedRectangle (inner.getX() + 6, inner.getY() + 6, tw, 18, 4);
-    g.setColour (skin::red2);
-    g.drawText (info, (int) inner.getX() + 14, (int) inner.getY() + 6, (int) tw, 18, Justification::left);
+    info << dot << (p.shape == pump::Draw ? String ("CLICK TO ADD, DRAG TO MOVE, RIGHT-CLICK TO DELETE")
+                                          : String (shapeNames[jlimit (0, 9, p.shape)]) + dot + String (e.uiBpm.load(), 1) + " BPM");
+    g.setFont (skin::monoFont (11.0f).withExtraKerningFactor (0.12f));
+    g.setColour (Colour (0xff8a1a10));
+    g.drawText (info, paper.reduced (10.0f, 6.0f).withHeight (16.0f), Justification::left);
+
+    g.setGradientFill (ColourGradient (Colours::black.withAlpha (0.18f), paper.getX(), 0, Colours::transparentBlack, paper.getX() + paper.getWidth() * 0.06f, 0, false));
+    g.fillRect (paper);
+    g.setGradientFill (ColourGradient (Colours::transparentBlack, paper.getRight() - paper.getWidth() * 0.06f, 0, Colours::black.withAlpha (0.18f), paper.getRight(), 0, false));
+    g.fillRect (paper);
+    g.restoreState();
+
+    // PUMP PSI: a pressure gauge reading how hard it is pumping right now
+    const float squeeze = jlimit (0.0f, 1.0f, 1.0f - e.uiGain.load());
+    const auto dial = Rectangle<float> (b.getRight() - 162.0f, 18.0f, 148.0f, 148.0f);
+    g.setColour (Colour (0xff3a4652));
+    g.fillEllipse (dial.expanded (8.0f));
+    g.setColour (Colour (0xffb9c3cc));
+    g.fillEllipse (dial.expanded (6.0f));
+    g.setGradientFill (ColourGradient (Colours::white, dial.getCentreX(), dial.getY() + dial.getHeight() * 0.4f, Colour (0xffe4e8ec), dial.getRight(), dial.getBottom(), true));
+    g.fillEllipse (dial);
+    const auto dc = dial.getCentre();
+    const float a0 = degreesToRadians (-130.0f), span = degreesToRadians (260.0f), ar = dial.getWidth() * 0.5f - 18.0f;
+    for (auto [from, to, col] : { std::tuple<float, float, Colour> { 0.0f, 150.0f / 260.0f, Colour (0xff2f8f5a) },
+                                  { 150.0f / 260.0f, 205.0f / 260.0f, Colour (0xffe8a21a) }, { 205.0f / 260.0f, 1.0f, Colour (0xffc8180a) } })
+    {
+        Path arc;
+        arc.addCentredArc (dc.x, dc.y, ar, ar, 0.0f, a0 + span * from, a0 + span * to, true);
+        g.setColour (col);
+        g.strokePath (arc, PathStrokeType (5.0f));
+    }
+    g.setColour (Colour (0xff3a4652));
+    g.setFont (skin::monoFont (10.0f).withExtraKerningFactor (0.18f));
+    g.drawText ("PUMP PSI", Rectangle<float> (dial.getX(), dial.getY() + 90.0f, dial.getWidth(), 13.0f), Justification::centred);
+    g.setColour (Colour (0xff142c44));
+    g.setFont (skin::monoFont (13.0f));
+    g.drawText (String (roundToInt (squeeze * 60.0f)) + " PSI", Rectangle<float> (dial.getX(), dial.getY() + 104.0f, dial.getWidth(), 16.0f), Justification::centred);
+    const float na = a0 + span * squeeze;
+    g.setColour (Colours::black.withAlpha (0.2f));
+    g.drawLine ({ dc.translated (2.0f, 2.0f), dc.getPointOnCircumference (ar - 4.0f, na).translated (2.0f, 2.0f) }, 2.0f);
+    g.setColour (skin::cobalt::ink);
+    g.drawLine ({ dc, dc.getPointOnCircumference (ar - 4.0f, na) }, 2.0f);
+    g.setGradientFill (ColourGradient (Colour (0xff999999), dc.x - 3.0f, dc.y - 3.0f, Colour (0xff222222), dc.x + 8.0f, dc.y + 8.0f, true));
+    g.fillEllipse (dc.x - 8.0f, dc.y - 8.0f, 16.0f, 16.0f);
+
+    // the piston: pushed in as the gain goes down
+    const auto well = Rectangle<float> (dial.getX() + 10.0f, dial.getBottom() + 14.0f, 128.0f, 40.0f);
+    g.setColour (skin::cobalt::lcd);
+    g.fillRoundedRectangle (well, 6.0f);
+    g.setGradientFill (ColourGradient (Colours::black, 0, well.getY(), Colours::transparentBlack, 0, well.getY() + 6.0f, false));
+    g.fillRoundedRectangle (well.withHeight (8.0f), 6.0f);
+    const float rod = 16.0f + 90.0f * (1.0f - squeeze);
+    ColourGradient steel (Colour (0xffe9edf1), 0, well.getY() + 6.0f, Colour (0xff5a6670), 0, well.getY() + 34.0f, false);
+    steel.addColour (0.6, Colour (0xff8a96a1));
+    g.setGradientFill (steel);
+    g.fillRoundedRectangle (well.getX() + 8.0f, well.getY() + 6.0f, rod, 28.0f, 3.0f);
+    ColourGradient head (skin::cobalt::ink, well.getX() + 8.0f + rod, 0, skin::cobalt::ink, well.getX() + 18.0f + rod, 0, false);
+    head.addColour (0.5, Colour (0xffff6a55));
+    g.setGradientFill (head);
+    g.fillRoundedRectangle (well.getX() + 8.0f + rod, well.getY() + 2.0f, 10.0f, 36.0f, 2.0f);
 }
 
 void PumpDisplay::mouseDown (const MouseEvent& ev)
@@ -354,6 +388,9 @@ PitaPumpEditor::PitaPumpEditor (PitaPumpProcessor& p)
     nextBtn.onClick = [this] { proc.loadPreset (proc.getCurrentPreset() + 1); };
     randomBtn.onClick = [this] { proc.randomizeAll(); };
     randomBtn.setToggleState (true, dontSendNotification); // always drawn lit red
+    for (auto* b : { &syncBtn, &midiBtn, &audioBtn, &autoBtn }) b->getProperties().set ("lamp", true);
+    lnf.setColour (ComboBox::textColourId, skin::cobalt::lcdText);
+    lnf.setColour (ComboBox::backgroundColourId, skin::cobalt::lcd);
     randomBtn.setTooltip ("Random pump: shape, rate, depth and feel (always on the grid)");
     syncBtn.onClick  = [this] { setChoice ("trigger", pump::Sync); };
     midiBtn.onClick  = [this] { setChoice ("trigger", pump::Midi); };
@@ -385,17 +422,17 @@ PitaPumpEditor::PitaPumpEditor (PitaPumpProcessor& p)
     setupCombo (rateBox, "rate", rateAtt);
     setupCombo (snapBox, "snap", snapAtt);
 
-    phase   = &addKnob ("phase", "PHASE", skin::white, "deg", 44);
-    swing   = &addKnob ("swing", "SWING", skin::white, "%", 44);
-    thresh  = &addKnob ("thresh", "THRESH", skin::white, "dB", 44);
-    depth   = &addKnob ("depth", "DEPTH", skin::red2, "%", 100);
-    curve   = &addKnob ("curve", "CURVE", skin::red2, "%", 48);
-    attack  = &addKnob ("attack", "ATTACK", skin::red2, "ms", 48);
-    release = &addKnob ("release", "RELEASE", skin::red2, "%", 48);
-    smooth  = &addKnob ("smooth", "SMOOTH", skin::red2, "ms", 48);
+    phase   = &addKnob ("phase", "PHASE", Colour (0xffe9edf1), "deg", 44);
+    swing   = &addKnob ("swing", "SWING", Colour (0xffe9edf1), "%", 44);
+    thresh  = &addKnob ("thresh", "THRESH", Colour (0xffe9edf1), "dB", 44);
+    depth   = &addKnob ("depth", "DEPTH", Colour (0xffff4a3a), "%", 100);
+    curve   = &addKnob ("curve", "CURVE", Colour (0xffff4a3a), "%", 48);
+    attack  = &addKnob ("attack", "ATTACK", Colour (0xffff4a3a), "ms", 48);
+    release = &addKnob ("release", "RELEASE", Colour (0xffff4a3a), "%", 48);
+    smooth  = &addKnob ("smooth", "SMOOTH", Colour (0xffff4a3a), "ms", 48);
     pregain = &addKnob ("pregain", "PRE GAIN", Colour (0xff22e3a5), "dB", 96);
-    mix     = &addKnob ("mix", "MIX", skin::white, "%", 50);
-    gain    = &addKnob ("gain", "GAIN", skin::white, "dB", 50);
+    mix     = &addKnob ("mix", "MIX", Colour (0xffe9edf1), "%", 50);
+    gain    = &addKnob ("gain", "GAIN", Colour (0xffe9edf1), "dB", 50);
 
     addAndMakeVisible (inMeter);
     addAndMakeVisible (grMeter);
@@ -440,39 +477,51 @@ void PitaPumpEditor::mouseDown (const MouseEvent&)
 
 void PitaPumpEditor::drawPanel (Graphics& g, Rectangle<int> r, const String& title)
 {
-    skin::drawInsetPanel (g, r.toFloat());
-    g.setColour (skin::white);
-    g.setFont (skin::font (12.0f));
-    g.drawText (title, r.getX() + 12, r.getY() + 8, 120, 20, Justification::left);
+    g.setColour (skin::cobalt::white);
+    g.setFont (skin::titleFont (21.0f).withExtraKerningFactor (0.14f));
+    g.drawText (title, r.getX() + 12, r.getY() + 6, 200, 22, Justification::left);
 }
 
 void PitaPumpEditor::paint (Graphics& g)
 {
     g.drawImageAt (faceplate, 0, 0);
+    g.setColour (Colour (0xff3a2a10));
+    g.fillRoundedRectangle (36.0f, 8.0f, 158.0f, 54.0f, 9.0f);
+    g.setColour (Colour (0xffd9b26a));
+    g.fillRoundedRectangle (37.0f, 9.0f, 156.0f, 52.0f, 8.0f);
     skin::drawLogoBadge (g, { 40.0f, 12.0f, 150.0f, 46.0f }, logo);
 
-    const auto tf = skin::titleFont (34.0f);
+    const auto tf = skin::titleFontForCap (29.0f);
     const float pitaW = GlyphArrangement::getStringWidth (tf, "PITA");
-    engrave (g, "PITA", { 204, 8, (int) pitaW + 4, 38 }, tf, Colour (0xff26282c), Justification::left);
-    engrave (g, "PUMP", { 204 + (int) pitaW, 8, 120, 38 }, tf, skin::red, Justification::left);
-    engrave (g, String::fromUTF8 ("SIDECHAIN LFO TOOL  \xc2\xb7  BY ASHER SWISSA"), { 205, 42, 260, 14 },
-             skin::font (10.5f), Colour (0xff3b3e43), Justification::left);
+    for (auto [text, x, ink] : { std::tuple<const char*, float, Colour> { "PITA", 204.0f, skin::cobalt::white }, { "PUMP", 204.0f + pitaW, skin::cobalt::red } })
+    {
+        GlyphArrangement ga;
+        ga.addLineOfText (tf, text, x, 38.0f);
+        g.setColour (Colours::black.withAlpha (0.45f));
+        ga.draw (g, AffineTransform::translation (0.0f, 1.5f));
+        g.setColour (ink);
+        ga.draw (g);
+    }
+    g.setColour (skin::cobalt::sub);
+    g.setFont (skin::font (10.5f).withExtraKerningFactor (0.14f));
+    g.drawText (String::fromUTF8 ("SIDECHAIN LFO TOOL  \xc2\xb7  BY ASHER SWISSA"), 205, 44, 330, 14, Justification::left);
 
     drawPanel (g, triggerArea, "TRIGGER");
     drawPanel (g, shapeArea, "SHAPE");
     drawPanel (g, preampArea, "PRE-AMP");
     drawPanel (g, outputArea, "OUTPUT");
 
-    g.setFont (skin::font (10.0f));
-    g.setColour (skin::textDim);
+    g.setFont (skin::font (10.0f).withExtraKerningFactor (0.12f));
+    g.setColour (skin::cobalt::caption);
     g.drawText ("RATE", rateBox.getBounds().translated (0, -14).withHeight (12), Justification::left);
     g.drawText ("GRID", snapBox.getBounds().translated (0, -14).withHeight (12), Justification::left);
     for (auto [m, label] : { std::pair<Meter*, const char*> { &inMeter, "IN" }, { &grMeter, "GR" }, { &outMeter, "OUT" } })
         g.drawText (label, m->getX() - 10, m->getBottom() + 3, m->getWidth() + 20, 12, Justification::centred);
 
-    engrave (g, String::fromUTF8 ("PITA PUMP v1.0  \xc2\xb7  VST3 / AU  \xc2\xb7  MAC & PC"), { 40, 594, 400, 18 },
-             skin::font (10.0f), Colour (0xff4a4d52), Justification::centredLeft);
-    engrave (g, "SKAZI", { 760, 594, 200, 18 }, skin::font (11.0f), Colour (0xff4a4d52), Justification::centredRight);
+    g.setColour (skin::cobalt::sub);
+    g.setFont (skin::font (10.0f).withExtraKerningFactor (0.14f));
+    g.drawText (String::fromUTF8 ("PITA PUMP v1.0  \xc2\xb7  VST3 / AU  \xc2\xb7  MAC & PC"), 40, 594, 400, 18, Justification::centredLeft);
+    g.drawText ("SKAZI", 760, 594, 200, 18, Justification::centredRight);
 
     Random r (11);
     for (auto pt : { Point<float> (17, 17), Point<float> ((float) kWidth - 17, 17),
@@ -482,7 +531,6 @@ void PitaPumpEditor::paint (Graphics& g)
 
 void PitaPumpEditor::resized()
 {
-    faceplate = skin::renderBrushedMetal (getWidth(), getHeight());
 
     undoBtn.setBounds (400, 22, 48, 26);
     redoBtn.setBounds (452, 22, 48, 26);
@@ -531,6 +579,52 @@ void PitaPumpEditor::resized()
     gain->setBounds (ox + 70, oy + 48, 66, 80);
     grMeter.setBounds (ox + 148, oy + 44, 14, 112);
     outMeter.setBounds (ox + 172, oy + 44, 14, 112);
+    renderFaceplate();
+}
+
+void PitaPumpEditor::renderFaceplate()
+{
+    // cobalt hammertone with navy panels baked in
+    const int w = getWidth(), h = getHeight();
+    faceplate = Image (Image::ARGB, w, h, true);
+    Graphics g (faceplate);
+    g.setColour (skin::cobalt::face);
+    g.fillRect (0, 0, w, h);
+    Random rnd (4242);
+    for (int i = 0; i < w * h / 40; ++i)
+    {
+        const float d = 5.0f + rnd.nextFloat() * 10.0f, x = rnd.nextFloat() * (float) w, y = rnd.nextFloat() * (float) h;
+        g.setColour (Colours::black.withAlpha (0.06f + rnd.nextFloat() * 0.05f));
+        g.fillEllipse (x - d * 0.5f + 0.8f, y - d * 0.5f + 0.8f, d, d);
+        g.setColour (Colours::white.withAlpha (0.04f + rnd.nextFloat() * 0.04f));
+        g.fillEllipse (x - d * 0.5f - 0.6f, y - d * 0.5f - 0.6f, d * 0.8f, d * 0.8f);
+    }
+    g.setGradientFill (ColourGradient (Colours::white.withAlpha (0.1f), 0, 0, Colours::transparentWhite, 0, h * 0.35f, false));
+    g.fillRect (0, 0, w, h);
+    g.setGradientFill (ColourGradient (Colours::transparentBlack, 0, h * 0.6f, Colours::black.withAlpha (0.25f), 0, (float) h, false));
+    g.fillRect (0, 0, w, h);
+    g.setColour (Colour (0xff142c44));
+    g.drawRect (0, 0, w, h, 2);
+    g.setColour (Colours::white.withAlpha (0.15f));
+    g.drawHorizontalLine (2, 2.0f, (float) w - 2.0f);
+
+    for (auto r : { triggerArea, shapeArea, preampArea, outputArea })
+    {
+        const auto f = r.toFloat();
+        g.setColour (Colours::black.withAlpha (0.4f));
+        g.fillRoundedRectangle (f.translated (0, 4.0f), 9.0f);
+        g.setGradientFill (ColourGradient (skin::cobalt::panelTop, 0, f.getY(), skin::cobalt::panelBottom, 0, f.getBottom(), false));
+        g.fillRoundedRectangle (f, 8.0f);
+        g.setColour (Colours::white.withAlpha (0.1f));
+        g.drawHorizontalLine (r.getY() + 2, f.getX() + 6, f.getRight() - 6);
+        g.setColour (skin::cobalt::panelEdge);
+        g.drawRoundedRectangle (f.reduced (0.5f), 8.0f, 1.0f);
+    }
+    const auto d = display.getBounds().toFloat();
+    g.setColour (Colours::black.withAlpha (0.4f));
+    g.fillRoundedRectangle (d.translated (0, 6.0f).expanded (3.0f), 11.0f);
+    g.setColour (skin::cobalt::keyEdge);
+    g.fillRoundedRectangle (d.expanded (3.0f), 11.0f);
 }
 
 void PitaPumpEditor::timerCallback()

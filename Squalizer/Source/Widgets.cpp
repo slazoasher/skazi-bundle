@@ -96,58 +96,57 @@ void Knob::paint (juce::Graphics& g)
     if (! active)
         g.beginTransparencyLayer (0.35f);
 
-    // Ring: a dark groove, the value in colour from the origin.
-    const float ringRadius = radius - 2.0f, ringWidth = juce::jmax (2.5f, radius * 0.07f);
-    juce::Path track;
-    track.addCentredArc (centre.x, centre.y, ringRadius, ringRadius, 0.0f, a0, a1, true);
-    g.setColour (juce::Colour (0xff0b0d0e));
-    g.strokePath (track, juce::PathStrokeType (ringWidth + 1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour (juce::Colour (0xff2a2f33));
-    g.strokePath (track, juce::PathStrokeType (ringWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    const float arcFrom = a0 + origin * (a1 - a0);
-    if (std::abs (angle - arcFrom) > 0.01f)
+    // A printed scale, a black skirt and a chrome cap with a line in the band's colour.
+    const float tickR = radius - 1.0f;
+    for (int i = 0; i <= 10; ++i)
     {
-        juce::Path arc;
-        arc.addCentredArc (centre.x, centre.y, ringRadius, ringRadius, 0.0f, juce::jmin (arcFrom, angle), juce::jmax (arcFrom, angle), true);
-        g.setColour (accent.withAlpha (hot ? 0.35f : 0.18f));
-        g.strokePath (arc, juce::PathStrokeType (ringWidth + 3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (hot ? accent.brighter (0.2f) : accent);
-        g.strokePath (arc, juce::PathStrokeType (ringWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        const float a = a0 + (a1 - a0) * (float) i / 10.0f;
+        const bool big = i % 5 == 0;
+        g.setColour (Theme::legendDim.withAlpha (big ? 1.0f : 0.8f));
+        g.drawLine ({ polar (centre, tickR - (big ? 6.0f : 4.5f), a), polar (centre, tickR, a) }, big ? 1.6f : 1.1f);
+    }
+    if (bipolar)
+    {
+        g.setColour (accent);
+        g.fillEllipse (juce::Rectangle<float> (3.0f, 3.0f).withCentre (polar (centre, tickR + 3.0f, a0 + 0.5f * (a1 - a0))));
     }
     if (scaleMin.isNotEmpty() && size > 70.0f)
     {
-        g.setFont (Theme::face (9.5f, false));
+        g.setFont (Theme::mono (10.0f));
         g.setColour (Theme::legendDim);
-        const auto pMin = polar (centre, ringRadius, a0), pMax = polar (centre, ringRadius, a1);
-        g.drawText (scaleMin, juce::Rectangle<float> (40.0f, 10.0f).withCentre (pMin.translated (-4.0f, 10.0f)), juce::Justification::centred);
-        g.drawText (scaleMax, juce::Rectangle<float> (40.0f, 10.0f).withCentre (pMax.translated (4.0f, 10.0f)), juce::Justification::centred);
+        const auto pMin = polar (centre, tickR, a0), pMax = polar (centre, tickR, a1);
+        g.drawText (scaleMin, juce::Rectangle<float> (40.0f, 10.0f).withCentre (pMin.translated (-8.0f, 10.0f)), juce::Justification::centred);
+        g.drawText (scaleMax, juce::Rectangle<float> (40.0f, 10.0f).withCentre (pMax.translated (8.0f, 10.0f)), juce::Justification::centred);
     }
 
-    // Body: soft drop shadow, skirt, then a slightly concave face.
-    const float bodyR = radius * 0.72f;
-    const auto body = juce::Rectangle<float> (bodyR * 2.0f, bodyR * 2.0f).withCentre (centre);
-    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.65f), centre.translated (0.0f, bodyR * 0.25f),
-                                             juce::Colours::transparentBlack, centre.translated (bodyR * 1.35f, bodyR * 0.25f), true));
-    g.fillEllipse (body.expanded (bodyR * 0.35f).translated (0.0f, bodyR * 0.2f));
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff50565c), body.getX(), body.getY(), juce::Colour (0xff1b1e21), body.getX(), body.getBottom(), false));
-    g.fillEllipse (body);
-    const auto face = body.reduced (bodyR * 0.1f);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2b2f33), face.getX(), face.getY(), juce::Colour (0xff3b4045), face.getX(), face.getBottom(), false));
-    g.fillEllipse (face);
-    g.setColour (juce::Colours::white.withAlpha (hot ? 0.16f : 0.09f));
-    g.drawEllipse (body.reduced (0.5f), 1.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.8f));
-    g.drawEllipse (body.expanded (0.5f), 1.0f);
-
-    // Pointer.
-    g.setColour (juce::Colours::black.withAlpha (0.5f));
-    g.drawLine ({ polar (centre, bodyR * 0.3f, angle).translated (0.0f, 1.0f), polar (centre, bodyR * 0.86f, angle).translated (0.0f, 1.0f) }, juce::jmax (2.0f, bodyR * 0.08f));
-    g.setColour (juce::Colour (0xffeef1f3));
-    g.drawLine ({ polar (centre, bodyR * 0.3f, angle), polar (centre, bodyR * 0.86f, angle) }, juce::jmax (2.0f, bodyR * 0.08f));
+    const float bodyR = radius * 0.74f;
+    Theme::dome (g, centre, bodyR, hot ? 1.2f : 1.0f);
+    const float capR = bodyR * 0.66f;
+    {
+        static const juce::uint32 stops[] = { 0xffe6e9ec, 0xff8c939a, 0xfff7f9fa, 0xff7f868d, 0xffe2e6ea, 0xff878e95, 0xfff1f4f6, 0xffe6e9ec };
+        const int segs = 48;
+        for (int i = 0; i < segs; ++i)
+        {
+            const float f = (float) i / (float) segs * 7.0f;
+            const int k = juce::jmin ((int) f, 6);
+            juce::Path wedge;
+            wedge.addPieSegment (centre.x - capR, centre.y - capR, capR * 2.0f, capR * 2.0f, (float) i * juce::MathConstants<float>::twoPi / (float) segs,
+                                 (float) (i + 1) * juce::MathConstants<float>::twoPi / (float) segs + 0.01f, 0.0f);
+            g.setColour (juce::Colour (stops[k]).interpolatedWith (juce::Colour (stops[k + 1]), f - (float) k));
+            g.fillPath (wedge);
+        }
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.drawEllipse (juce::Rectangle<float> (capR * 2.0f, capR * 2.0f).withCentre (centre), 1.0f);
+    }
+    const auto p1 = polar (centre, capR * 0.25f, angle), p2 = polar (centre, capR * 0.95f, angle);
+    g.setColour (accent.withAlpha (0.35f));
+    g.drawLine ({ p1, p2 }, juce::jmax (3.5f, capR * 0.22f));
+    g.setColour (hot ? accent.brighter (0.2f) : accent);
+    g.drawLine ({ p1, p2 }, juce::jmax (2.0f, capR * 0.13f));
 
     Theme::legendText (g, label, labelArea, juce::Justification::centred, hot ? Theme::legend.brighter (0.3f) : Theme::legend.withAlpha (0.85f), 0.12f, 10.5f);
     g.setFont (Theme::mono (11.5f, true));
-    g.setColour (hot ? accent.brighter (0.3f) : juce::Colour (0xffdfe5e2));
+    g.setColour (hot ? accent.brighter (0.3f) : Theme::legend);
     g.drawFittedText (getTextFromValue (getValue()), valueArea.toNearestInt(), juce::Justification::centred, 1, 0.7f);
 
     if (! active)
@@ -187,7 +186,11 @@ void LedSelector::paint (juce::Graphics& g)
             Theme::buttonCap (g, capArea, isOn || i == pressed, i == hovered, Theme::amber, isOn ? 1.0f : 0.0f);
             const auto text = capArea.translated (0.0f, (isOn || i == pressed) ? 1.5f : 0.0f);
             if (isOn)
-                Theme::glowText (g, labels[i], text, juce::Justification::centred, Theme::amber.brighter (0.4f), Theme::face (11.5f).withExtraKerningFactor (0.1f));
+            {
+                g.setFont (Theme::face (11.5f).withExtraKerningFactor (0.1f));
+                g.setColour (Theme::keyInk (Theme::amber, true));
+                g.drawText (labels[i], text, juce::Justification::centred);
+            }
             else
                 Theme::legendText (g, labels[i], text, juce::Justification::centred, Theme::legend.withAlpha (0.75f), 0.1f, 11.0f);
         }
@@ -202,7 +205,11 @@ void LedSelector::paint (juce::Graphics& g)
         Theme::buttonCap (g, capArea, isOn || i == pressed, i == hovered, Theme::amber, isOn ? 1.0f : 0.0f);
         const auto text = capArea.translated (0.0f, (isOn || i == pressed) ? 1.5f : 0.0f);
         if (isOn)
-            Theme::glowText (g, labels[i], text, juce::Justification::centred, Theme::amber.brighter (0.4f), Theme::face (12.0f).withExtraKerningFactor (0.1f));
+        {
+            g.setFont (Theme::face (12.0f).withExtraKerningFactor (0.1f));
+            g.setColour (Theme::keyInk (Theme::amber, true));
+            g.drawText (labels[i], text, juce::Justification::centred);
+        }
         else
             Theme::legendText (g, labels[i], text, juce::Justification::centred, Theme::legend.withAlpha (0.75f), 0.1f, 11.5f);
     }
@@ -254,7 +261,11 @@ void LedToggle::paintButton (juce::Graphics& g, bool highlighted, bool down)
 
     Theme::led (g, { cap.getX() + 13.0f, cap.getCentreY() }, 3.4f, ledColour, on ? 1.0f : 0.0f);
     if (on)
-        Theme::glowText (g, getButtonText(), cap.withTrimmedLeft (20.0f), juce::Justification::centred, ledColour.brighter (0.5f), Theme::face (11.5f).withExtraKerningFactor (0.12f));
+    {
+        g.setFont (Theme::face (11.5f).withExtraKerningFactor (0.12f));
+        g.setColour (Theme::keyInk (ledColour, true));
+        g.drawText (getButtonText(), cap.withTrimmedLeft (20.0f), juce::Justification::centred);
+    }
     else
         Theme::legendText (g, getButtonText(), cap.withTrimmedLeft (20.0f), juce::Justification::centred, Theme::legend.withAlpha (0.8f), 0.12f, 11.5f);
 }

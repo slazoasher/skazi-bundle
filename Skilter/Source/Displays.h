@@ -173,7 +173,7 @@ private:
     void showMenu();
 
     LowpassAudioProcessor& proc;
-    NeonButton previous { "<", Theme::cyan }, next { ">", Theme::cyan }, random { "RANDOM", Theme::magenta, true };
+    NeonButton previous { "<", juce::Colour (0xff4a4038) }, next { ">", juce::Colour (0xff4a4038) }, random { "RANDOM", Theme::red, true };
     juce::Rectangle<int> nameArea;
     juce::String shownName;
     float hover = 0.0f;

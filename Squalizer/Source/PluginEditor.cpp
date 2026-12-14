@@ -314,49 +314,32 @@ void SqualizerAudioProcessorEditor::renderBackground()
     g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.25f), 0.0f, bounds.getBottom(), juce::Colours::transparentBlack, 0.0f, bounds.getBottom() - 160.0f, false));
     g.fillRect (bounds);
 
-    // Rack ears with mounting slots and front handles.
+    // Walnut cheeks with brass screws.
     for (float x : { 0.0f, bounds.getRight() - earWidth })
     {
         const auto ear = juce::Rectangle<float> (x, 0.0f, earWidth, bounds.getHeight());
         const bool left = x < 1.0f;
-        g.setGradientFill (juce::ColourGradient (Theme::ear.brighter (0.08f), ear.getX(), 0.0f, Theme::ear, ear.getRight(), 0.0f, false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6a3a1c), ear.getX(), 0.0f, juce::Colour (0xff3a1e0e), ear.getRight(), 0.0f, false));
+        g.fillRect (ear);
+        juce::Random grain (left ? 11 : 12);
+        for (int i = 0; i < 70; ++i)
+        {
+            // long wavy grain lines down the board
+            juce::Path line;
+            const float gx = ear.getX() + grain.nextFloat() * earWidth, phase = grain.nextFloat() * 6.0f, amp = 0.6f + grain.nextFloat() * 2.0f;
+            line.startNewSubPath (gx, 0.0f);
+            for (float y = 0.0f; y <= bounds.getHeight(); y += 24.0f)
+                line.lineTo (gx + std::sin (y * 0.013f + phase) * amp, y);
+            g.setColour ((grain.nextBool() ? juce::Colour (0xff2a1408) : juce::Colour (0xff8a5a32)).withAlpha (0.12f + grain.nextFloat() * 0.2f));
+            g.strokePath (line, juce::PathStrokeType (0.6f + grain.nextFloat() * 1.2f));
+        }
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (left ? 0.12f : 0.0f), ear.getX(), 0.0f,
+                                                 juce::Colours::white.withAlpha (left ? 0.0f : 0.1f), ear.getRight(), 0.0f, false));
         g.fillRect (ear);
         g.setColour (juce::Colours::black.withAlpha (0.8f));
         g.fillRect (left ? ear.getRight() - 1.0f : ear.getX(), 0.0f, 1.0f, ear.getHeight());
-        g.setColour (Theme::bevel.withAlpha (0.4f));
-        g.fillRect (left ? ear.getRight() : ear.getX() - 1.0f, 0.0f, 1.0f, ear.getHeight());
-        for (float y : { 52.0f, bounds.getBottom() - 52.0f })
-        {
-            const auto slot = juce::Rectangle<float> (16.0f, 26.0f).withCentre ({ ear.getCentreX(), y });
-            g.setColour (juce::Colours::black);
-            g.fillRoundedRectangle (slot, 8.0f);
-            g.setColour (Theme::bevel.withAlpha (0.35f));
-            g.drawRoundedRectangle (slot.translated (0.0f, 1.0f), 8.0f, 0.8f);
-            Theme::screw (g, slot.getCentre().translated (0.0f, -3.0f), 6.5f);
-        }
-
-        const float hx = ear.getCentreX(), top = 112.0f, bottom = bounds.getBottom() - 112.0f;
-        juce::Path tube;
-        tube.addRoundedRectangle (juce::Rectangle<float> (hx - 7.0f, top, 14.0f, bottom - top), 7.0f);
-        juce::DropShadow (juce::Colours::black.withAlpha (0.85f), 10, { 4, 6 }).drawForPath (g, tube);
-        juce::ColourGradient chrome (juce::Colour (0xff2a2c30), hx - 7.0f, 0.0f, juce::Colour (0xff1a1b1d), hx + 7.0f, 0.0f, false);
-        chrome.addColour (0.28, juce::Colour (0xffd9dce1));
-        chrome.addColour (0.45, juce::Colour (0xff8e9196));
-        chrome.addColour (0.75, juce::Colour (0xff3c3f43));
-        g.setGradientFill (chrome);
-        g.fillPath (tube);
-        for (float y : { top, bottom - 30.0f })
-        {
-            const auto block = juce::Rectangle<float> (hx - 12.0f, y - 2.0f, 24.0f, 34.0f);
-            juce::Path b;
-            b.addRoundedRectangle (block, 4.0f);
-            juce::DropShadow (juce::Colours::black.withAlpha (0.8f), 8, { 2, 4 }).drawForPath (g, b);
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3d41), block.getX(), block.getY(), juce::Colour (0xff141517), block.getX(), block.getBottom(), false));
-            g.fillPath (b);
-            g.setColour (juce::Colours::white.withAlpha (0.15f));
-            g.drawHorizontalLine ((int) block.getY() + 1, block.getX() + 3.0f, block.getRight() - 3.0f);
-            Theme::screw (g, block.getCentre(), 4.5f);
-        }
+        for (float y : { 18.0f, bounds.getBottom() - 18.0f })
+            Theme::screw (g, { ear.getCentreX(), y }, 7.0f);
     }
     g.setColour (Theme::bevel.withAlpha (0.8f));
     g.fillRect (earWidth, 0.0f, bounds.getWidth() - earWidth * 2.0f, 1.0f);
