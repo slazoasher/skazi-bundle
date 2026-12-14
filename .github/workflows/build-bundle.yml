@@ -24,12 +24,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # one Intel runner needs over 6 hours for every plugin (GitHub's job limit), so 4 runners build a quarter each
   mac:
     runs-on: macos-15-intel   # GitHub's Apple Silicon (macos-14) pool kept dropping our job; the build is still universal
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-      - name: Build plugins and SKAZI Bundle.pkg
+      - name: Build plugins (part ${{ matrix.shard }} of 4)
         run: bash mac/build_mac.sh
+        env:
+          MAC_MODE: build
+          MAC_SHARD: ${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-stage-${{ matrix.shard }}
+          path: dist/mac-stage-${{ matrix.shard }}.tar
+          retention-days: 3
+
+  mac-package:
+    needs: mac
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-stage-*
+          path: mac-stages
+          merge-multiple: true
+      - name: Sign and package SKAZI Bundle.pkg
+        run: bash mac/build_mac.sh
+        env:
+          MAC_MODE: package
       - uses: actions/upload-artifact@v4
         with:
           name: SKAZI-Bundle-Mac
@@ -48,7 +76,7 @@ jobs:
           path: dist/SKAZI Bundle Setup.exe
 
   release:
-    needs: [mac, windows]
+    needs: [mac-package, windows]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -59,6 +87,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
+          pattern: SKAZI-Bundle-*
           path: art
       - name: Publish the next release
         env:
