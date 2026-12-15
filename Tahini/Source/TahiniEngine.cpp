@@ -161,7 +161,8 @@ void Engine::prepare (double sampleRate, int)
 {
     sr = sampleRate;
     for (auto& d : dl) d.init ((int) (sr * 17.0)); // room for reverse heads (2x the echo), tape stops and 16 drawn repeats
-    for (auto& sh : shift) { sh.window = juce::jmax (256, (int) (sr * 0.045)); sh.line.init (sh.window + 4); sh.phase = 0; }
+    for (auto* group : { shift, drawShift })
+        for (int c = 0; c < 2; ++c) { auto& sh = group[c]; sh.window = juce::jmax (256, (int) (sr * 0.045)); sh.line.init (sh.window + 4); sh.phase = 0; }
     revPhase = 0; stopEnv = 0; stopping = false; stopCount = 0; dropEnv = 1.0f;
     pre.init ((int) (sr * 0.3));
     for (int i = 0; i < 4; ++i)
@@ -243,13 +244,17 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
 
     // TAIL DRAW: no feedback loop. Up to 16 heads at 1x..16x the echo time, each at its drawn level and
     // filtered as if it had been round the loop that many times, so a drawn tail still gets darker as it goes.
-    const bool draw = s.draw;
+    const float drawTarget = s.draw ? 1.0f : 0.0f;
+    const float aDraw = (float) (1.0 - std::exp (-1.0 / (0.02 * sr))), aTap = (float) (1.0 - std::exp (-1.0 / (0.005 * sr)));
+    const bool drawing = s.draw || drawAmt > 0.0f;   // TAIL DRAW on, or still fading out
     EchoCoeffs tapEc[kTaps];
     int lastTap = 0;
-    if (draw)
+    if (! drawing)
+        for (int k = 0; k < kTaps; ++k) tapGain[k] = s.taps[(size_t) k];
+    else
         for (int k = 0; k < kTaps; ++k)
         {
-            if (s.taps[(size_t) k] > 0.0005f) lastTap = k + 1;
+            if (juce::jmax (s.taps[(size_t) k], tapGain[k]) > 0.0005f) lastTap = k + 1;
             const float sc = tapCutScale (k + 1);
             tapEc[k] = k == 0 ? ec : loopEc;
             const float lo = juce::jmin (nyq, juce::jmax (20.0f, loTarget) / sc), hi = juce::jlimit (20.0f, nyq, hiTarget * sc);
@@ -332,12 +337,19 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
         const float lR = softLoop ? loopFx[1].process (rawR, loopEc) : pR;
         float eL = pL, eR = pR;
 
-        if (draw)
+        if (drawing)
+        {
+            drawAmt += (drawTarget - drawAmt) * aDraw;
+            if (std::abs (drawTarget - drawAmt) < 1.0e-4f) drawAmt = drawTarget;
+        }
+        const float fbAmt = 1.0f - drawAmt;
+        if (drawAmt > 0.0f)
         {
             float dL = 0.0f, dR = 0.0f;
             for (int k = 0; k < lastTap; ++k)
             {
-                const float lvl = s.taps[(size_t) k];
+                tapGain[k] += (s.taps[(size_t) k] - tapGain[k]) * aTap;
+                const float lvl = tapGain[k];
                 if (lvl <= 0.0005f) continue;
                 const double rdL = dBase * (k + 1) + mod + lag, rdR = dBaseR * (k + 1) + modR + lag;
                 if (juce::jmax (rdL, rdR) > maxRead) break;
@@ -353,17 +365,17 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
                 }
             }
             // PITCH moves the whole drawn tail (there is no loop to spiral round)
-            const float sL = shift[0].process (dL, pitchRatio), sR = shift[1].process (dR, pitchRatio);
-            eL = sL * s.pitchMix + dL * (1.0f - s.pitchMix);
-            eR = sR * s.pitchMix + dR * (1.0f - s.pitchMix);
+            const float sL = drawShift[0].process (dL, pitchRatio), sR = drawShift[1].process (dR, pitchRatio);
+            eL = fbAmt * eL + drawAmt * (sL * s.pitchMix + dL * (1.0f - s.pitchMix));
+            eR = fbAmt * eR + drawAmt * (sR * s.pitchMix + dR * (1.0f - s.pitchMix));
         }
 
         // MULTI-TAP: extra heads at 1/4, 1/2 and 3/4 of the echo, spread left / right / left
-        if (multi && ! draw)
+        if (multi && fbAmt > 0.0f)
         {
             auto tap = [&] (int c, double frac) { return dl[c].read (juce::jlimit (1.0, maxRead, dBase * frac + (c ? modR : mod) + lag)); };
-            eL += tapFx[0].process (0.3f * tap (0, 0.25) + 0.55f * tap (0, 0.75), ec);
-            eR += tapFx[1].process (0.45f * tap (1, 0.5), ec);
+            eL += fbAmt * tapFx[0].process (0.3f * tap (0, 0.25) + 0.55f * tap (0, 0.75), ec);
+            eR += fbAmt * tapFx[1].process (0.45f * tap (1, 0.5), ec);
         }
 
         // REVERSE: a second head runs backwards through the last echo-length of tape
@@ -394,20 +406,21 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
             const float shifted = shift[c].process (x, pitchRatio);
             return (shifted * s.pitchMix + x * (1.0f - s.pitchMix)) * fb;
         };
-        if (draw)
+        // the loop fades out as TAIL DRAW fades in (the drawn heads read the plain dry signal)
+        if (fbAmt <= 0.0f)
         {
             dl[0].write (dryL);
             dl[1].write (dryR);
         }
         else if (s.mode == PingPong)
         {
-            dl[0].write (0.5f * (dryL + dryR) + feedback (lR, 1));
-            dl[1].write (feedback (lL, 0));
+            dl[0].write (fbAmt * (0.5f * (dryL + dryR) + feedback (lR, 1)) + drawAmt * dryL);
+            dl[1].write (fbAmt * feedback (lL, 0) + drawAmt * dryR);
         }
         else
         {
-            dl[0].write (dryL + feedback (lL, 0));
-            dl[1].write (dryR + feedback (lR, 1));
+            dl[0].write (dryL + fbAmt * feedback (lL, 0));
+            dl[1].write (dryR + fbAmt * feedback (lR, 1));
         }
 
         // reverb: pre-delay -> 4 diffusers -> 8-line FDN with Householder mixing

@@ -122,8 +122,10 @@ private:
     double sr = 44100.0;
     // delay
     Line dl[2];
-    Shifter shift[2];
+    Shifter shift[2], drawShift[2];
     EchoFx drawFx[kTaps][2];                  // TAIL DRAW: one filter + drive per repeat and side
+    float drawAmt = 0.0f;                     // 0 = FEEDBACK, 1 = TAIL DRAW; glides over 20 ms so switching never clicks
+    float tapGain[kTaps] {};                  // the drawn levels, smoothed over 5 ms while you drag
     EchoFx echoFx[2], tapFx[2], loopFx[2]; // heard, multi-tap heads, softer copy for the loop
     double delaySmoothR = 0, pitchSmooth = 0, bbdPh = 0;
     float loSmooth = 0, hiSmooth = 0;
