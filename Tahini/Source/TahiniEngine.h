@@ -22,12 +22,19 @@ struct Settings
     float duck = 0.6f, duckRelMs = 200, delayMix = 0.4f, reverbMix = 0.3f; bool dry = true; float gain = 1.0f;
     float pitch = 0, reverse = 0, tapeStop = 0, age = 0; // tape FX
     float loRes = 0, hiRes = 0; int driveType = DriveTape; float pitchMix = 1.0f; bool pitchSnap = true; // 1.1 echo FX
+    bool sync = true; float timeMs = 375;                         // 1.2: SYNC off = free time in ms
+    bool draw = false; std::array<float, 16> taps {};             // 1.2: TAIL DRAW, the level of every repeat (0..1)
     static Settings fromValues (const std::function<float (const char*)>& v);
 };
 
 // The echo filters as the engine runs them (TAPE, BBD and AGE darken the high cut), for the engine and the curve on screen
 float echoLowCut (const Settings& s);
 float echoHighCut (const Settings& s);
+constexpr int kTaps = 16;
+// The echo time in seconds: the note at the host tempo, or the free time with SYNC off
+double echoSeconds (const Settings& s, double bpm);
+// How the filters on repeat k (1..16) of a drawn tail compare to the first: k passes of the loop folded into one filter
+float tapCutScale (int k);
 double resoQ (float reso);
 double echoFilterGain (const Settings& s, double hz);
 
@@ -116,6 +123,7 @@ private:
     // delay
     Line dl[2];
     Shifter shift[2];
+    EchoFx drawFx[kTaps][2];                  // TAIL DRAW: one filter + drive per repeat and side
     EchoFx echoFx[2], tapFx[2], loopFx[2]; // heard, multi-tap heads, softer copy for the loop
     double delaySmoothR = 0, pitchSmooth = 0, bbdPh = 0;
     float loSmooth = 0, hiSmooth = 0;

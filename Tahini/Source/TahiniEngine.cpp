@@ -41,6 +41,15 @@ float echoHighCut (const Settings& s)
     return hi * (1.0f - 0.6f * s.age); // old tape is darker
 }
 
+double echoSeconds (const Settings& s, double bpm)
+{
+    const double sec = s.sync ? skazi::noteBeats (s.time) * 60.0 / juce::jmax (1.0, bpm) : s.timeMs * 0.001;
+    return juce::jlimit (0.001, 4.0, sec);
+}
+
+// A 2-pole filter run k times rolls off like one filter with its corner moved by (2^(1/k) - 1)^(1/4)
+float tapCutScale (int k) { return k <= 1 ? 1.0f : (float) std::pow (std::exp2 (1.0 / k) - 1.0, 0.25); }
+
 double echoFilterGain (const Settings& s, double hz)
 {
     return pairGain (hz, echoLowCut (s), resoQ (s.loRes), echoHighCut (s), resoQ (s.hiRes));
@@ -112,6 +121,18 @@ const std::vector<skazi::ParamDef>& paramDefs()
         { "dist", "Drive Type", P::Choice, 0, 3, 0, "", 1, 1, { "TAPE", "TUBE", "FUZZ", "CRUSH" } },
         { "pmix", "Pitch Blend", P::Float, 0, 100, 100, "%", 0.1f },
         { "psnap", "Pitch Snap", P::Bool, 0, 1, 1 },
+        // 1.2: appended too. SYNC on by default: the echoes follow the host tempo.
+        { "sync", "Tempo Sync", P::Bool, 0, 1, 1 },
+        { "dms", "Delay Time (ms)", P::Float, 1, 4000, 375, "ms", 0.1f, 0.35f },
+        { "tdraw", "Tail Draw", P::Bool, 0, 1, 0 },
+        { "tap1", "Tail Repeat 1", P::Float, 0, 100, 100, "%", 0.1f }, { "tap2", "Tail Repeat 2", P::Float, 0, 100, 72, "%", 0.1f },
+        { "tap3", "Tail Repeat 3", P::Float, 0, 100, 52, "%", 0.1f },  { "tap4", "Tail Repeat 4", P::Float, 0, 100, 38, "%", 0.1f },
+        { "tap5", "Tail Repeat 5", P::Float, 0, 100, 28, "%", 0.1f },  { "tap6", "Tail Repeat 6", P::Float, 0, 100, 20, "%", 0.1f },
+        { "tap7", "Tail Repeat 7", P::Float, 0, 100, 15, "%", 0.1f },  { "tap8", "Tail Repeat 8", P::Float, 0, 100, 11, "%", 0.1f },
+        { "tap9", "Tail Repeat 9", P::Float, 0, 100, 8, "%", 0.1f },   { "tap10", "Tail Repeat 10", P::Float, 0, 100, 6, "%", 0.1f },
+        { "tap11", "Tail Repeat 11", P::Float, 0, 100, 0, "%", 0.1f }, { "tap12", "Tail Repeat 12", P::Float, 0, 100, 0, "%", 0.1f },
+        { "tap13", "Tail Repeat 13", P::Float, 0, 100, 0, "%", 0.1f }, { "tap14", "Tail Repeat 14", P::Float, 0, 100, 0, "%", 0.1f },
+        { "tap15", "Tail Repeat 15", P::Float, 0, 100, 0, "%", 0.1f }, { "tap16", "Tail Repeat 16", P::Float, 0, 100, 0, "%", 0.1f },
     };
     return defs;
 }
@@ -129,13 +150,17 @@ Settings Settings::fromValues (const std::function<float (const char*)>& v)
     s.pitch = v ("pitch"); s.reverse = v ("reverse") * 0.01f; s.tapeStop = v ("tstop") * 0.01f; s.age = v ("age") * 0.01f;
     s.loRes = v ("hpres") * 0.01f; s.hiRes = v ("lpres") * 0.01f; s.driveType = (int) v ("dist");
     s.pitchMix = v ("pmix") * 0.01f; s.pitchSnap = v ("psnap") > 0.5f;
+    s.sync = v ("sync") > 0.5f; s.timeMs = v ("dms"); s.draw = v ("tdraw") > 0.5f;
+    static const char* tapIds[kTaps] = { "tap1", "tap2", "tap3", "tap4", "tap5", "tap6", "tap7", "tap8",
+                                         "tap9", "tap10", "tap11", "tap12", "tap13", "tap14", "tap15", "tap16" };
+    for (int k = 0; k < kTaps; ++k) s.taps[(size_t) k] = v (tapIds[k]) * 0.01f;
     return s;
 }
 
 void Engine::prepare (double sampleRate, int)
 {
     sr = sampleRate;
-    for (auto& d : dl) d.init ((int) (sr * 9.0)); // room for reverse heads (2x the echo) and tape stops
+    for (auto& d : dl) d.init ((int) (sr * 17.0)); // room for reverse heads (2x the echo), tape stops and 16 drawn repeats
     for (auto& sh : shift) { sh.window = juce::jmax (256, (int) (sr * 0.045)); sh.line.init (sh.window + 4); sh.phase = 0; }
     revPhase = 0; stopEnv = 0; stopping = false; stopCount = 0; dropEnv = 1.0f;
     pre.init ((int) (sr * 0.3));
@@ -149,6 +174,7 @@ void Engine::prepare (double sampleRate, int)
     delaySmooth = delaySmoothR = 0; env = 0; pitchSmooth = 0; bbdPh = 0; loSmooth = hiSmooth = 0;
     for (auto* fx : { echoFx, tapFx, loopFx })
         for (int c = 0; c < 2; ++c) fx[c].reset();
+    for (auto& t : drawFx) for (auto& f : t) f.reset();
 }
 
 void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce::AudioPlayHead* playHead)
@@ -161,7 +187,7 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
 
     const auto ht = skazi::hostTime (playHead);
     uiBpm.store (ht.bpm);
-    const double target = juce::jlimit (1.0, sr * 4.0, skazi::noteBeats (s.time) * 60.0 / ht.bpm * sr);
+    const double target = juce::jlimit (1.0, sr * 4.0, echoSeconds (s, ht.bpm) * sr);
     const bool dual = s.mode == Dual, multi = s.mode == MultiTap;
     // STEREO SPREAD: the right side runs up to 12 ms behind the left (WIDTH), so even a mono sound
     // echoes wide. PING-PONG is already left/right and DUAL has its own 3/4 timing.
@@ -170,7 +196,8 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
     if (delaySmooth <= 0.0) delaySmooth = target;
     if (delaySmoothR <= 0.0) delaySmoothR = targetR;
     const bool tape = s.mode == Tape, bbd = s.mode == Bbd;
-    const double smooth = tape ? 0.00005 : bbd ? 0.0003 : 0.0015;
+    const double srScale = 48000.0 / sr;      // the glides were tuned at 48 kHz: same time at any rate
+    const double smooth = (tape ? 0.00005 : bbd ? 0.0003 : 0.0015) * srScale;
     const double wowDepth = ((tape ? juce::jmax (0.2f, s.wow) : s.wow) + s.age * 0.8f) * 0.003 * sr;
     const double bbdDepth = bbd ? 0.0008 * sr : 0.0; // bucket-brigade chorus wobble, opposite on each side
     const bool invertR = s.mode == Stereo || bbd || dual;
@@ -213,6 +240,22 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
     // while the two match, the loop copy just follows the heard one, so it starts warm (no click) when RESO goes up
     const bool softLoop = qLoLoop != qLo || qHiLoop != qHi;
     if (! softLoop) { loopFx[0] = echoFx[0]; loopFx[1] = echoFx[1]; }
+
+    // TAIL DRAW: no feedback loop. Up to 16 heads at 1x..16x the echo time, each at its drawn level and
+    // filtered as if it had been round the loop that many times, so a drawn tail still gets darker as it goes.
+    const bool draw = s.draw;
+    EchoCoeffs tapEc[kTaps];
+    int lastTap = 0;
+    if (draw)
+        for (int k = 0; k < kTaps; ++k)
+        {
+            if (s.taps[(size_t) k] > 0.0005f) lastTap = k + 1;
+            const float sc = tapCutScale (k + 1);
+            tapEc[k] = k == 0 ? ec : loopEc;
+            const float lo = juce::jmin (nyq, juce::jmax (20.0f, loTarget) / sc), hi = juce::jlimit (20.0f, nyq, hiTarget * sc);
+            tapEc[k].gLo = (float) std::tan (juce::MathConstants<double>::pi * lo / sr);
+            tapEc[k].gHi = (float) std::tan (juce::MathConstants<double>::pi * hi / sr);
+        }
 
     const double pitchTarget = s.pitchSnap ? std::round (s.pitch) : s.pitch;
     const double aPitch = 1.0 - std::exp (-1.0 / (0.05 * sr));
@@ -289,8 +332,34 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
         const float lR = softLoop ? loopFx[1].process (rawR, loopEc) : pR;
         float eL = pL, eR = pR;
 
+        if (draw)
+        {
+            float dL = 0.0f, dR = 0.0f;
+            for (int k = 0; k < lastTap; ++k)
+            {
+                const float lvl = s.taps[(size_t) k];
+                if (lvl <= 0.0005f) continue;
+                const double rdL = dBase * (k + 1) + mod + lag, rdR = dBaseR * (k + 1) + modR + lag;
+                if (juce::jmax (rdL, rdR) > maxRead) break;
+                if (s.mode == PingPong) // first repeat left, then right, left...
+                {
+                    const float y = drawFx[k][0].process (0.5f * (dl[0].read (rdL) + dl[1].read (rdL)), tapEc[k]) * lvl;
+                    if ((k & 1) == 0) dL += y; else dR += y;
+                }
+                else
+                {
+                    dL += drawFx[k][0].process (dl[0].read (rdL), tapEc[k]) * lvl;
+                    dR += drawFx[k][1].process (dl[1].read (rdR), tapEc[k]) * lvl;
+                }
+            }
+            // PITCH moves the whole drawn tail (there is no loop to spiral round)
+            const float sL = shift[0].process (dL, pitchRatio), sR = shift[1].process (dR, pitchRatio);
+            eL = sL * s.pitchMix + dL * (1.0f - s.pitchMix);
+            eR = sR * s.pitchMix + dR * (1.0f - s.pitchMix);
+        }
+
         // MULTI-TAP: extra heads at 1/4, 1/2 and 3/4 of the echo, spread left / right / left
-        if (multi)
+        if (multi && ! draw)
         {
             auto tap = [&] (int c, double frac) { return dl[c].read (juce::jlimit (1.0, maxRead, dBase * frac + (c ? modR : mod) + lag)); };
             eL += tapFx[0].process (0.3f * tap (0, 0.25) + 0.55f * tap (0, 0.75), ec);
@@ -311,8 +380,8 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
         // AGE: hiss and the odd dropout
         if (s.age > 0.0f)
         {
-            if (rng.nextFloat() < s.age * 0.00004f) dropEnv = 0.15f + 0.3f * rng.nextFloat();
-            dropEnv += (1.0f - dropEnv) * 0.0004f;
+            if (rng.nextFloat() < s.age * 0.00004f * (float) srScale) dropEnv = 0.15f + 0.3f * rng.nextFloat();
+            dropEnv += (1.0f - dropEnv) * 0.0004f * (float) srScale;
             const float dip = 1.0f - s.age * (1.0f - dropEnv);
             eL = eL * dip + (rng.nextFloat() - 0.5f) * 0.006f * s.age;
             eR = eR * dip + (rng.nextFloat() - 0.5f) * 0.006f * s.age;
@@ -325,7 +394,12 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
             const float shifted = shift[c].process (x, pitchRatio);
             return (shifted * s.pitchMix + x * (1.0f - s.pitchMix)) * fb;
         };
-        if (s.mode == PingPong)
+        if (draw)
+        {
+            dl[0].write (dryL);
+            dl[1].write (dryR);
+        }
+        else if (s.mode == PingPong)
         {
             dl[0].write (0.5f * (dryL + dryR) + feedback (lR, 1));
             dl[1].write (feedback (lL, 0));
