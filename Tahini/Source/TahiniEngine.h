@@ -24,6 +24,8 @@ struct Settings
     float loRes = 0, hiRes = 0; int driveType = DriveTape; float pitchMix = 1.0f; bool pitchSnap = true; // 1.1 echo FX
     bool sync = true; float timeMs = 375;                         // 1.2: SYNC off = free time in ms
     bool draw = false; std::array<float, 16> taps {};             // 1.2: TAIL DRAW, the level of every repeat (0..1)
+    float swing = 0, feelMs = 0, swell = 0, diffusion = 0;        // 1.3: GROOVE (swing, feel), DUB SWELL, DIFFUSION
+    bool hold = false, throwOnly = false, throwOn = false;        // 1.3: HOLD the loop, THROW sends
     static Settings fromValues (const std::function<float (const char*)>& v);
 };
 
@@ -127,6 +129,18 @@ private:
     float drawAmt = 0.0f;                     // 0 = FEEDBACK, 1 = TAIL DRAW; glides over 20 ms so switching never clicks
     float tapGain[kTaps] {};                  // the drawn levels, smoothed over 5 ms while you drag
     EchoFx echoFx[2], tapFx[2], loopFx[2]; // heard, multi-tap heads, softer copy for the loop
+    Allpass echoDiff[2][4];                   // 1.3 DIFFUSION: smears every trip round the loop
+    float diffMix = 0.0f, sendGain = 1.0f, holdAmt = 0.0f;
+    // 1.3 SWING: a second loop on its own tape that makes two echoes per trip. Head A plays the odd repeats
+    // (pushed late), head B the even ones; every echo still gets the filters + drive once per repeat.
+    // It only runs while SWING is up, so with SWING at 0 TAHINI sounds exactly like before.
+    Line swTape[2];
+    EchoFx swA[2], swLoop1[2], swB[2], swLoop2[2];
+    Shifter swShift1[2], swShift2[2];
+    Allpass swDiff[2][4];
+    float swingMix = 0.0f;
+    double swingSmooth = 0.0;                 // the swing amount glides (30 ms), so moving the knob never jumps a head
+    bool primed = false;                      // first block after prepare: switches start where they are, no fade
     double delaySmoothR = 0, pitchSmooth = 0, bbdPh = 0;
     float loSmooth = 0, hiSmooth = 0;
     double revPhase = 0;                      // reverse heads: position inside the current echo
