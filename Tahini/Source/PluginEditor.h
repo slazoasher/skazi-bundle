@@ -49,6 +49,17 @@ private:
     TahiniProcessor& proc;
 };
 
+// THROW: on while you hold the mouse down (a dub throw), with a host gesture so it records as automation
+class ThrowButton : public juce::TextButton
+{
+public:
+    explicit ThrowButton (juce::RangedAudioParameter& p) : juce::TextButton ("THROW"), param (p) {}
+    void mouseDown (const juce::MouseEvent& e) override { param.beginChangeGesture(); param.setValueNotifyingHost (1.0f); juce::TextButton::mouseDown (e); }
+    void mouseUp (const juce::MouseEvent& e) override { param.setValueNotifyingHost (0.0f); param.endChangeGesture(); juce::TextButton::mouseUp (e); }
+private:
+    juce::RangedAudioParameter& param;
+};
+
 class TahiniEditor : public skazi::EditorBase
 {
 public:
@@ -68,6 +79,9 @@ private:
     juce::TextButton shapesBtn { juce::String::fromUTF8 ("SHAPES \xe2\x96\xbe") };
     skazi::Knob *fb, *locut, *hicut, *wow, *drive, *size, *decay, *predelay, *damp, *width, *duck, *duckrel, *dmix, *rmix, *gain;
     skazi::Knob *pitch, *reverse, *tstop, *age, *hpres, *lpres, *pmix, *msTime;
+    skazi::Knob *swing, *feel, *diffusion, *swell;            // 1.3: GROOVE + DUB
+    skazi::ParamToggle *hold, *throwOnly;
+    std::unique_ptr<ThrowButton> throwBtn;
     skazi::Meter *outMeter, *duckMeter;
     bool shownSync = true, shownDraw = false;
 };

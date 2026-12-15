@@ -194,6 +194,27 @@ namespace
         drawn ("Long Desert Fade", { 100, 92, 85, 78, 72, 66, 61, 56, 52, 48, 44, 40, 37, 34, 31, 28 }, { { "dmode", Tape }, { "dtime", 2 }, { "wow", 30 }, { "age", 20 }, { "hicut", 4000 }, { "rmix", 30 } });
         drawn ("Shimmer Steps", { 100, 60, 80, 45, 60, 30, 40, 20 }, { { "dmode", Digital }, { "dtime", 12 }, { "pitch", 12 }, { "pmix", 40 }, { "size", 85 }, { "decay", 8 }, { "rmix", 40 } });
         drawn ("Crush Stutter Tail", { 100, 80, 100, 60, 100, 40, 100, 20 }, { { "dmode", MultiTap }, { "dtime", 5 }, { "dist", DriveCrush }, { "ddrive", 45 }, { "locut", 500 }, { "rmix", 10 } });
+
+        // 1.3: GROOVE + DUB. Appended too.
+        auto groove = [&] (const char* name, std::initializer_list<std::pair<const char*, float>> changes)
+        {
+            factory (name, {});
+            auto& p = list.back();
+            p.category = "GROOVE + DUB";
+            for (auto& [id, v] : changes) p.values[id] = v;
+        };
+        groove ("Swung Psy Eighths", { { "dmode", PingPong }, { "dtime", 3 }, { "swing", 40 }, { "fb", 55 }, { "locut", 350 }, { "hicut", 6000 }, { "rmix", 15 }, { "duck", 60 } });
+        groove ("Triplet Swing Dub", { { "dmode", Tape }, { "dtime", 3 }, { "swing", 66 }, { "fb", 70 }, { "hicut", 3200 }, { "ddrive", 30 }, { "wow", 35 }, { "rmix", 20 } });
+        groove ("Lazy Feel Vocal", { { "dmode", Stereo }, { "dtime", 11 }, { "feel", 12 }, { "fb", 45 }, { "locut", 400 }, { "hicut", 6500 }, { "size", 70 }, { "decay", 3 }, { "rmix", 30 }, { "duck", 80 } });
+        groove ("Rushing Hats", { { "dmode", Digital }, { "dtime", 4 }, { "feel", -6 }, { "swing", 25 }, { "fb", 40 }, { "locut", 1200 }, { "hicut", 12000 }, { "rmix", 10 } });
+        groove ("Diffused Cloud", { { "dmode", Tape }, { "dtime", 2 }, { "diff", 80 }, { "fb", 75 }, { "hicut", 4500 }, { "size", 85 }, { "decay", 6 }, { "rmix", 35 }, { "duck", 50 } });
+        groove ("Smeared Ping-Pong", { { "dmode", PingPong }, { "dtime", 12 }, { "diff", 60 }, { "fb", 65 }, { "locut", 300 }, { "hicut", 5500 }, { "rmix", 25 }, { "duck", 60 } });
+        groove ("Dub Swell Siren", { { "dmode", Tape }, { "dtime", 11 }, { "swell", 60 }, { "fb", 90 }, { "ddrive", 30 }, { "hicut", 2500 }, { "lpres", 40 }, { "wow", 40 }, { "rmix", 15 } });
+        groove ("Runaway Spring", { { "dmode", Bbd }, { "dtime", 3 }, { "swell", 100 }, { "fb", 88 }, { "diff", 40 }, { "hicut", 3000 }, { "rmix", 20 }, { "gain", -4 } });
+        groove ("Throw Station", { { "dmode", Tape }, { "dtime", 11 }, { "thonly", 1 }, { "fb", 72 }, { "hicut", 3000 }, { "ddrive", 25 }, { "wow", 35 }, { "rmix", 20 } });
+        groove ("Throw The Snare", { { "dmode", PingPong }, { "dtime", 3 }, { "thonly", 1 }, { "fb", 70 }, { "swell", 30 }, { "locut", 450 }, { "hicut", 5000 }, { "rmix", 25 } });
+        groove ("Swing Diffusion Pad", { { "dmode", Stereo }, { "dtime", 12 }, { "swing", 50 }, { "diff", 70 }, { "fb", 70 }, { "pitch", 12 }, { "pmix", 30 }, { "size", 90 }, { "decay", 8 }, { "rmix", 40 } });
+        groove ("Late Psy Gallop", { { "dmode", PingPong }, { "dtime", 4 }, { "swing", 55 }, { "feel", 4 }, { "fb", 60 }, { "locut", 500 }, { "hicut", 7000 }, { "rmix", 10 }, { "duck", 70 } });
         return list;
     }
 }
@@ -212,6 +233,10 @@ skazi::Preset randomPreset (juce::Random& rng)
     juce::Random r (rng.nextInt64());
     skazi::PresetGen gen { r, p.values };
     cat.style (gen);
+    // now and then some groove, smear or dub swell
+    if (gen.chance (0.2f)) gen.set ("swing", gen.rr (20, 66));
+    if (gen.chance (0.15f)) gen.set ("diff", gen.rr (15, 70));
+    if (gen.chance (0.08f)) gen.set ("swell", gen.rr (10, 50));
     // now and then a drawn tail instead of FEEDBACK: decaying, with a few gaps and lifts
     if (gen.chance (0.2f))
     {

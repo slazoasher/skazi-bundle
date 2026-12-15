@@ -62,8 +62,14 @@ int TahiniDisplay::tapAt (float x) const
 {
     const auto g = geometry();
     const double t = (x - g.in.getX()) / g.in.getWidth() * g.span;
-    const int k = roundToInt (t / g.echoSec);
-    return k >= 1 && k <= kTaps && g.echoSec * k < 16.9 ? k - 1 : -1;
+    const double sw = 0.5 * proc.settings().swing;
+    int best = -1; double dist = g.echoSec * 0.5;
+    for (int k = 0; k < kTaps; ++k)
+    {
+        const double tk = g.echoSec * (k + 1 + ((k & 1) == 0 ? sw : 0.0));
+        if (tk < 16.9 && std::abs (tk - t) < dist) { dist = std::abs (tk - t); best = k; }
+    }
+    return best;
 }
 
 void TahiniDisplay::setTap (int k, float level)
@@ -227,7 +233,7 @@ void TahiniDisplay::paint (Graphics& g)
         bool started = false;
         for (int k = 0; k < kTaps; ++k)
         {
-            const double t = echoSec * (k + 1);
+            const double t = echoSec * (k + 1 + ((k & 1) == 0 ? 0.5 * s.swing : 0.0));   // SWING: odd repeats late
             if (t > 16.9 || t > span) break;
             const float lvl = s.taps[(size_t) k], h = lvl * full;
             const float x = X (t);
@@ -271,7 +277,7 @@ void TahiniDisplay::paint (Graphics& g)
         {
             if (echoSec * (k - 1) > span || amp < 0.01f) break;
             const float h = amp * s.delayMix * full;
-            const double t = echoSec * k;
+            const double t = echoSec * (k + (k % 2 == 1 ? 0.5 * s.swing : 0.0));          // SWING: odd repeats late
             if (s.mode == PingPong) bar (t, h, k % 2 == 1, c::paprika);
             else if (s.mode == Dual) { bar (t, h, true, c::paprika); bar (t * 0.75, h, false, c::paprika); }
             else
@@ -286,7 +292,7 @@ void TahiniDisplay::paint (Graphics& g)
                     bar (t - echoSec * 0.25, h * 0.55f, true, sub);
                 }
             }
-            amp *= s.feedback;
+            amp *= s.hold ? 1.0f : jmin (1.0f, s.feedback + s.swell * 0.3f);
         }
     }
 
@@ -313,6 +319,12 @@ void TahiniDisplay::paint (Graphics& g)
     String info = "DELAY " + timeText (s) + " " + modes[s.mode] + dot;
     info << (s.sync ? String ("SYNC ") + String (bpm, 1) + " BPM" : String ("FREE")) << dot;
     info << (s.draw ? String ("TAIL DRAWN") : "FB " + String (roundToInt (s.feedback * 100)) + "%");
+    if (s.hold) info << dot << "HOLD";
+    if (s.swing > 0.005f) info << dot << "SWING " << roundToInt (s.swing * 100) << "%";
+    if (std::abs (s.feelMs) >= 0.5f) info << dot << "FEEL " << (s.feelMs > 0 ? "+" : "") << String (s.feelMs, 1) << " ms";
+    if (s.swell > 0.005f) info << dot << "SWELL " << roundToInt (s.swell * 100) << "%";
+    if (s.diffusion > 0.005f) info << dot << "DIFF " << roundToInt (s.diffusion * 100) << "%";
+    if (s.throwOnly) info << dot << (s.throwOn ? "THROWING" : "THROW ONLY");
     info << dot << "REVERB " << (s.freeze ? String ("FROZEN") : String (s.decay, 1) + " s") << dot << "DUCK " << roundToInt (s.duck * 100) << "%";
     if (s.drive > 0.005f && (s.driveType != DriveTape || s.drive > 0.3f)) info << dot << drives[jlimit (0, 3, s.driveType)] << " " << roundToInt (s.drive * 100) << "%";
     const float st = s.pitchSnap ? (float) roundToInt (s.pitch) : s.pitch;
@@ -371,7 +383,7 @@ void FilterCurve::paint (Graphics& g)
 //==============================================================================
 TahiniEditor::TahiniEditor (TahiniProcessor& p)
     : EditorBase (p, "TAH", "INI", String::fromUTF8 ("SPACE DELAY + REVERB  \xc2\xb7  BY ASHER SWISSA"),
-                  String::fromUTF8 ("TAHINI v1.2  \xc2\xb7  TAIL DRAW  \xc2\xb7  VST3 / AU  \xc2\xb7  EFFECT")),
+                  String::fromUTF8 ("TAHINI v1.3  \xc2\xb7  GROOVE  \xc2\xb7  DUB  \xc2\xb7  TAIL DRAW  \xc2\xb7  VST3 / AU")),
       tp (p), display (p), curve (p)
 {
     namespace c = tahini::ui;
@@ -463,7 +475,29 @@ TahiniEditor::TahiniEditor (TahiniProcessor& p)
     duckMeter = &addMeter (p.engine.uiDuck, true);
     duck->slider.setTooltip ("Pushes the echoes and reverb down while you play, so they swell in the gaps");
 
-    setSize (1000, 720);
+    // 1.3: GROOVE + DUB
+    swing = &addKnob ("swing", "SWING", gold, "%", 40);
+    swing->slider.setTooltip ("Pushes every other repeat late: 66% = triplet swing. The repeats stay on the beat in between");
+    feel = &addKnob ("feel", "FEEL", gold, "ms", 40);
+    feel->slider.setTooltip ("Every repeat a little ahead of (-) or behind (+) the beat");
+    diffusion = &addKnob ("diff", "DIFFUSION", green, "%", 40);
+    diffusion->slider.setTooltip ("Smears each repeat a little more than the last, from crisp echoes into a wash");
+    swell = &addKnob ("swell", "DUB SWELL", red, "%", 40);
+    swell->slider.setTooltip ("Feedback past 100%: the echoes grow instead of fading; a soft limiter in the loop keeps them in check");
+    hold = &addToggle ("hold", "HOLD");
+    hold->setTooltip ("Loops what is on the tape now, for ever, and lets no new sound in");
+    throwOnly = &addToggle ("thonly", "THROW ONLY");
+    throwOnly->setTooltip ("The delay only hears what you throw into it with THROW; the tail carries on");
+    if (auto* tpParam = dynamic_cast<RangedAudioParameter*> (p.apvts.getParameter ("throw")))
+    {
+        throwBtn = std::make_unique<ThrowButton> (*tpParam);
+        throwBtn->setClickingTogglesState (false);
+        throwBtn->setTooltip ("Hold to send into the delay (dub throw). With THROW ONLY, nothing else goes in");
+        throwBtn->setColour (TextButton::buttonOnColourId, c::paprika);
+        addAndMakeVisible (*throwBtn);
+    }
+
+    setSize (1000, 812);
     tick();
 }
 
@@ -476,8 +510,20 @@ void TahiniEditor::layout()
     panel ({ 20, 272, 960, 36 }, "TYPE");
     modeRow->setBounds (84, 279, 888, 22);
 
+    // GROOVE + DUB
+    const int gy = 316, gh = 84;
+    panel ({ 20, gy, 300, gh }, "GROOVE");
+    put (*swing, 140, gy + 12, 40, 66);
+    put (*feel, 230, gy + 12, 40, 66);
+    panel ({ 328, gy, 652, gh }, "DUB");
+    put (*diffusion, 410, gy + 12, 40, 66);
+    put (*swell, 494, gy + 12, 40, 66);
+    hold->setBounds (580, gy + 30, 84, 24);
+    if (throwBtn != nullptr) throwBtn->setBounds (690, gy + 20, 140, 44);
+    throwOnly->setBounds (848, gy + 30, 120, 24);
+
     // echo FX: everything here acts on the repeats, inside the feedback loop
-    const int fy = 316, fh = 150;
+    const int fy = 316 + 92, fh = 150;
     panel ({ 20, fy, 440, fh }, "ECHO FILTER");
     curve.setBounds (30, fy + 30, 180, 110);
     int kx = 216;
@@ -496,7 +542,7 @@ void TahiniEditor::layout()
     put (*pmix, 832, fy + 46, 40, 64);
     snap->setBounds (906, fy + 70, 58, 22);
 
-    const int y = 474, h = 196;
+    const int y = 474 + 92, h = 196;
     panel ({ 20, y, 336, h }, "DELAY");
     sync->setBounds (32, y + 34, 84, 20);
     label ({ 32, y + 66, 84, 12 }, "TIME");
@@ -547,6 +593,7 @@ void TahiniEditor::tick()
         fb->setAlpha (s.draw ? 0.35f : 1.0f);
         shapesBtn.setEnabled (true);
     }
+    if (throwBtn != nullptr && throwBtn->getToggleState() != s.throwOn) throwBtn->setToggleState (s.throwOn, dontSendNotification);
     display.push (tp.engine.uiWet.load());
     display.repaint();
 }

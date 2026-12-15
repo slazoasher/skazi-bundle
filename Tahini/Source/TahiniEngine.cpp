@@ -43,7 +43,8 @@ float echoHighCut (const Settings& s)
 
 double echoSeconds (const Settings& s, double bpm)
 {
-    const double sec = s.sync ? skazi::noteBeats (s.time) * 60.0 / juce::jmax (1.0, bpm) : s.timeMs * 0.001;
+    const double sec = (s.sync ? skazi::noteBeats (s.time) * 60.0 / juce::jmax (1.0, bpm) : s.timeMs * 0.001)
+                     + s.feelMs * 0.001;      // FEEL: every repeat a little ahead of (-) or behind (+) the beat
     return juce::jlimit (0.001, 4.0, sec);
 }
 
@@ -133,6 +134,14 @@ const std::vector<skazi::ParamDef>& paramDefs()
         { "tap11", "Tail Repeat 11", P::Float, 0, 100, 0, "%", 0.1f }, { "tap12", "Tail Repeat 12", P::Float, 0, 100, 0, "%", 0.1f },
         { "tap13", "Tail Repeat 13", P::Float, 0, 100, 0, "%", 0.1f }, { "tap14", "Tail Repeat 14", P::Float, 0, 100, 0, "%", 0.1f },
         { "tap15", "Tail Repeat 15", P::Float, 0, 100, 0, "%", 0.1f }, { "tap16", "Tail Repeat 16", P::Float, 0, 100, 0, "%", 0.1f },
+        // 1.3: appended. All off by default, so older projects and presets sound the same.
+        { "swing", "Swing", P::Float, 0, 100, 0, "%", 0.1f },
+        { "feel", "Feel", P::Float, -20, 20, 0, "ms", 0.1f },
+        { "diff", "Diffusion", P::Float, 0, 100, 0, "%", 0.1f },
+        { "swell", "Dub Swell", P::Float, 0, 100, 0, "%", 0.1f },
+        { "hold", "Hold", P::Bool, 0, 1, 0 },
+        { "thonly", "Throw Only", P::Bool, 0, 1, 0 },
+        { "throw", "Throw", P::Bool, 0, 1, 0 },
     };
     return defs;
 }
@@ -154,6 +163,8 @@ Settings Settings::fromValues (const std::function<float (const char*)>& v)
     static const char* tapIds[kTaps] = { "tap1", "tap2", "tap3", "tap4", "tap5", "tap6", "tap7", "tap8",
                                          "tap9", "tap10", "tap11", "tap12", "tap13", "tap14", "tap15", "tap16" };
     for (int k = 0; k < kTaps; ++k) s.taps[(size_t) k] = v (tapIds[k]) * 0.01f;
+    s.swing = v ("swing") * 0.01f; s.feelMs = v ("feel"); s.diffusion = v ("diff") * 0.01f; s.swell = v ("swell") * 0.01f;
+    s.hold = v ("hold") > 0.5f; s.throwOnly = v ("thonly") > 0.5f; s.throwOn = v ("throw") > 0.5f;
     return s;
 }
 
@@ -161,7 +172,8 @@ void Engine::prepare (double sampleRate, int)
 {
     sr = sampleRate;
     for (auto& d : dl) d.init ((int) (sr * 17.0)); // room for reverse heads (2x the echo), tape stops and 16 drawn repeats
-    for (auto* group : { shift, drawShift })
+    for (auto& t : swTape) t.init ((int) (sr * 10.0));      // SWING: two echoes of up to 4 s, plus swing and tape stops
+    for (auto* group : { shift, drawShift, swShift1, swShift2 })
         for (int c = 0; c < 2; ++c) { auto& sh = group[c]; sh.window = juce::jmax (256, (int) (sr * 0.045)); sh.line.init (sh.window + 4); sh.phase = 0; }
     revPhase = 0; stopEnv = 0; stopping = false; stopCount = 0; dropEnv = 1.0f;
     pre.init ((int) (sr * 0.3));
@@ -173,9 +185,20 @@ void Engine::prepare (double sampleRate, int)
     for (int i = 0; i < N; ++i) fdn[i].init ((int) ((kFdnMs[i] * 1.6 + 12.0) * 0.001 * sr));
     std::fill (std::begin (fdnLp), std::end (fdnLp), 0.0f);
     delaySmooth = delaySmoothR = 0; env = 0; pitchSmooth = 0; bbdPh = 0; loSmooth = hiSmooth = 0;
-    for (auto* fx : { echoFx, tapFx, loopFx })
+    for (auto* fx : { echoFx, tapFx, loopFx, swA, swLoop1, swB, swLoop2 })
         for (int c = 0; c < 2; ++c) fx[c].reset();
     for (auto& t : drawFx) for (auto& f : t) f.reset();
+    static const double diffMs[4] = { 4.7, 7.3, 11.3, 17.9 };
+    for (auto* set : { echoDiff, swDiff })
+        for (int c = 0; c < 2; ++c)
+            for (int k = 0; k < 4; ++k)
+            {
+                auto& a = set[c][k];
+                a.length = juce::jmax (1, (int) (diffMs[k] * (c ? 1.07 : 1.0) * 0.001 * sr));
+                a.line.init (a.length + 2);
+                a.g = 0.7f;
+            }
+    diffMix = 0.0f; sendGain = 1.0f; holdAmt = 0.0f; drawAmt = 0.0f; swingMix = 0.0f; swingSmooth = 0.0; primed = false;
 }
 
 void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce::AudioPlayHead* playHead)
@@ -242,9 +265,29 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
     const bool softLoop = qLoLoop != qLo || qHiLoop != qHi;
     if (! softLoop) { loopFx[0] = echoFx[0]; loopFx[1] = echoFx[1]; }
 
+    // 1.3: GROOVE, HOLD, THROW, DIFFUSION, DUB SWELL
+    const double swingFrac = 0.5 * s.swing;                 // SWING: odd repeats late by up to half an echo (66% = triplet)
+    const float fbLoop = fb + s.swell * 0.3f;                // DUB SWELL: up to 125% feedback; a soft limiter in the loop holds it
+    const bool swellOn = s.swell > 0.0f;
+    const float holdTarget = s.hold ? 1.0f : 0.0f;
+    const float sendTarget = s.throwOnly ? (s.throwOn ? 1.0f : 0.0f) : 1.0f;
+    const float aGlide = (float) (1.0 - std::exp (-1.0 / (0.02 * sr))), aSend = (float) (1.0 - std::exp (-1.0 / (0.003 * sr)));
+    const float swingTarget = s.swing > 0.0f ? 1.0f : 0.0f;
+    const bool swinging = s.swing > 0.0f || swingMix > 0.0f;
+    // while SWING fades out, its heads stay where they were; otherwise they glide to the new amount
+    const double swingGoal = s.swing > 0.0f ? swingFrac : swingSmooth;
+    const double aSwing = 1.0 - std::exp (-1.0 / (0.15 * sr));       // moving the knob bends the odd repeats like a tape head
+    if (swingMix <= 0.0f && s.swing > 0.0f) swingSmooth = swingFrac;   // switching SWING on: start right there, silently
+    if (! primed)
+    {
+        primed = true;
+        holdAmt = holdTarget; sendGain = sendTarget; swingMix = swingTarget; swingSmooth = swingFrac;
+        drawAmt = s.draw && ! s.hold ? 1.0f : 0.0f; diffMix = s.diffusion;
+    }
+
     // TAIL DRAW: no feedback loop. Up to 16 heads at 1x..16x the echo time, each at its drawn level and
     // filtered as if it had been round the loop that many times, so a drawn tail still gets darker as it goes.
-    const float drawTarget = s.draw ? 1.0f : 0.0f;
+    const float drawTarget = s.draw && ! s.hold ? 1.0f : 0.0f;   // HOLD loops the tape, so it takes over from the drawn heads
     const float aDraw = (float) (1.0 - std::exp (-1.0 / (0.02 * sr))), aTap = (float) (1.0 - std::exp (-1.0 / (0.005 * sr)));
     const bool drawing = s.draw || drawAmt > 0.0f;   // TAIL DRAW on, or still fading out
     EchoCoeffs tapEc[kTaps];
@@ -266,7 +309,7 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
     const double aPitch = 1.0 - std::exp (-1.0 / (0.05 * sr));
     const double beatSamples = 60.0 / ht.bpm * sr;
     const float stopIn = (float) (1.0 - std::exp (-1.0 / (0.25 * sr))), stopOut = (float) (1.0 - std::exp (-1.0 / (0.15 * sr)));
-    const double maxRead = dl[0].buf.size() - 8.0;
+    const double maxRead = dl[0].buf.size() - 8.0, swMax = swTape[0].buf.size() - 8.0;
 
     const float att = (float) (1.0 - std::exp (-1.0 / (0.001 * sr)));
     const float rel = (float) (1.0 - std::exp (-1.0 / (s.duckRelMs * 0.001 * sr)));
@@ -328,6 +371,34 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
         const double lag = stopEnv * 0.25 * sr;
 
         const double modR = invertR ? -mod : mod;
+        holdAmt += (holdTarget - holdAmt) * aGlide;
+        if (std::abs (holdTarget - holdAmt) < 1.0e-4f) holdAmt = holdTarget;
+        sendGain += (sendTarget - sendGain) * aSend;
+        diffMix += (s.diffusion - diffMix) * aGlide;
+        if (s.diffusion <= 0.0f && diffMix < 1.0e-4f) diffMix = 0.0f;
+        if (swinging)
+        {
+            swingSmooth += (swingGoal - swingSmooth) * aSwing;
+            swingMix += (swingTarget - swingMix) * aGlide;
+            if (std::abs (swingTarget - swingMix) < 1.0e-4f) swingMix = swingTarget;
+        }
+        // THROW ONLY: the delay hears the input only while THROW is held; the tail carries on
+        const float inL = dryL * sendGain, inR = dryR * sendGain;
+
+        // PITCH: every trip round the tape is shifted again, so the echoes spiral up or down.
+        // BLEND under 100% keeps the unshifted echo too: at +12 that stacks octaves (shimmer).
+        auto pitched = [&] (Shifter& sh, float x) { return sh.process (x, pitchRatio) * s.pitchMix + x * (1.0f - s.pitchMix); };
+        // DIFFUSION: four short allpasses on every trip, so each repeat is smeared a little more than the last
+        auto diffuse = [&] (Allpass* set, float x)
+        {
+            if (diffMix <= 0.0f) return x;
+            float y = x;
+            for (int k = 0; k < 4; ++k) y = set[k].process (y);
+            return x + (y - x) * diffMix;
+        };
+        // DUB SWELL: feedback past 100%; this soft limiter in the loop keeps it from running away (~unity when quiet, tops out near 0.8)
+        auto limit = [swellOn] (float x) { return swellOn ? x / std::sqrt (1.0f + 1.6f * x * x) : x; };
+
         // every echo goes through the filters + drive before you hear it, and again on each trip round the loop
         const float rawL = dl[0].read (juce::jlimit (1.0, maxRead, dBase + mod + lag));
         const float rawR = dl[1].read (juce::jlimit (1.0, maxRead, dBaseR + modR + lag));
@@ -336,6 +407,36 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
         const float lL = softLoop ? loopFx[0].process (rawL, loopEc) : pL; // what goes back round the loop
         const float lR = softLoop ? loopFx[1].process (rawR, loopEc) : pR;
         float eL = pL, eR = pR;
+
+        // SWING: the two-echoes-per-trip loop on its own tape, faded in over 20 ms
+        {
+            const bool pp = s.mode == PingPong;
+            float hA[2] = {}, hB[2] = {}, back[2] = {}, rawB[2] = {};
+            if (swinging)
+            {
+                const float fbHeard = fbLoop + (1.0f - fbLoop) * holdAmt;
+                for (int c = 0; c < (pp ? 1 : 2); ++c)
+                {
+                    const double base = c ? dBaseR : dBase, m = c ? modR : mod;
+                    const float rawA = swTape[c].read (juce::jlimit (1.0, swMax, base * (1.0 + swingSmooth) + m + lag));
+                    rawB[c] = swTape[c].read (juce::jlimit (1.0, swMax, 2.0 * (base + m + lag)));
+                    hA[c] = swA[c].process (rawA, ec);
+                    // what the plain loop would hold as the 2nd echo: one trip of filters, drive, pitch and diffusion
+                    const float u = diffuse (swDiff[c], pitched (swShift1[c], swLoop1[c].process (rawB[c], loopEc)));
+                    hB[c] = swB[c].process (u * fbHeard, ec);
+                    back[c] = limit (diffuse (swDiff[c], pitched (swShift2[c], swLoop2[c].process (u * fbLoop, loopEc))) * fbLoop);
+                }
+                const float sL = pp ? hA[0] : hA[0] + hB[0], sR = pp ? hB[0] : hA[1] + hB[1]; // PING-PONG: odd left, even right
+                eL += (sL - eL) * swingMix;
+                eR += (sR - eR) * swingMix;
+            }
+            // its tape always takes the input, so it starts with the last few seconds already on it
+            auto swHeld = [&] (float normal, int c) { return holdAmt > 0.0f ? normal + (rawB[c] - normal) * holdAmt : normal; };
+            const float sendIn0 = pp ? 0.5f * (inL + inR) : inL;
+            // the repeats going back on fade with SWING too, so switching it off leaves no cut on the tape to come round later
+            swTape[0].write (swHeld (sendIn0 + back[0] * swingMix, 0));
+            swTape[1].write (swHeld (inR + (pp ? 0.0f : back[1] * swingMix), 1));
+        }
 
         if (drawing)
         {
@@ -351,7 +452,9 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
                 tapGain[k] += (s.taps[(size_t) k] - tapGain[k]) * aTap;
                 const float lvl = tapGain[k];
                 if (lvl <= 0.0005f) continue;
-                const double rdL = dBase * (k + 1) + mod + lag, rdR = dBaseR * (k + 1) + modR + lag;
+                const bool odd = (k & 1) == 0;                          // repeats 1, 3, 5... swing late
+                const double sw = odd ? (s.swing > 0.0f ? swingFrac : 0.0) : 0.0;
+                const double rdL = dBase * (k + 1 + sw) + mod + lag, rdR = dBaseR * (k + 1 + sw) + modR + lag;
                 if (juce::jmax (rdL, rdR) > maxRead) break;
                 if (s.mode == PingPong) // first repeat left, then right, left...
                 {
@@ -399,28 +502,27 @@ void Engine::process (juce::AudioBuffer<float>& buffer, const Settings& s, juce:
             eR = eR * dip + (rng.nextFloat() - 0.5f) * 0.006f * s.age;
         }
 
-        // PITCH: every trip round the tape is shifted again, so the echoes spiral up or down.
-        // BLEND under 100% keeps the unshifted echo too: at +12 that stacks octaves (shimmer).
         auto feedback = [&] (float x, int c)
         {
-            const float shifted = shift[c].process (x, pitchRatio);
-            return (shifted * s.pitchMix + x * (1.0f - s.pitchMix)) * fb;
+            return limit (diffuse (echoDiff[c], pitched (shift[c], x) * fbLoop));
         };
-        // the loop fades out as TAIL DRAW fades in (the drawn heads read the plain dry signal)
+        // HOLD: the tape stops taking new sound and copies itself, unfiltered: the echoes go round for ever
+        auto held = [&] (float normal, float copy) { return holdAmt > 0.0f ? normal + (copy - normal) * holdAmt : normal; };
+        // the loop fades out as TAIL DRAW fades in (the drawn heads read the plain input)
         if (fbAmt <= 0.0f)
         {
-            dl[0].write (dryL);
-            dl[1].write (dryR);
+            dl[0].write (held (inL, rawL));
+            dl[1].write (held (inR, rawR));
         }
         else if (s.mode == PingPong)
         {
-            dl[0].write (fbAmt * (0.5f * (dryL + dryR) + feedback (lR, 1)) + drawAmt * dryL);
-            dl[1].write (fbAmt * feedback (lL, 0) + drawAmt * dryR);
+            dl[0].write (held (fbAmt * (0.5f * (inL + inR) + feedback (lR, 1)) + drawAmt * inL, rawR));
+            dl[1].write (held (fbAmt * feedback (lL, 0) + drawAmt * inR, rawL));
         }
         else
         {
-            dl[0].write (dryL + fbAmt * feedback (lL, 0));
-            dl[1].write (dryR + fbAmt * feedback (lR, 1));
+            dl[0].write (held (inL + fbAmt * feedback (lL, 0), rawL));
+            dl[1].write (held (inR + fbAmt * feedback (lR, 1), rawR));
         }
 
         // reverb: pre-delay -> 4 diffusers -> 8-line FDN with Householder mixing
