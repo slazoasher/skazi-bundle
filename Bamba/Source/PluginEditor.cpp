@@ -301,7 +301,7 @@ void SampleBrowser::showMenu()
         menu.addItem (scanning ? "Scanning for risers..." : "Nothing here: try ALL / ANY, or another folder", false, false, nullptr);
     else
     {
-        menu.addSubMenu ("Splice risers (" + String ((int) list.size()) + ")", packs);
+        menu.addSubMenu ("Your risers (" + String ((int) list.size()) + ")", packs);
         menu.addItem ("Random one", [this]
         {
             if (! list.empty() && proc.loadSample (list[(size_t) Random::getSystemRandom().nextInt ((int) list.size())].file))
@@ -325,7 +325,7 @@ void SampleBrowser::showMenu()
     menu.addItem ("Folder: " + folder.getFullPathName(), false, false, nullptr);
     menu.addItem ("Change folder...", [this]
     {
-        chooser = std::make_unique<FileChooser> ("Folder with your Splice samples", proc.library->getFolder());
+        chooser = std::make_unique<FileChooser> ("Folder with your riser samples", proc.library->getFolder());
         chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectDirectories, [this] (const FileChooser& fc)
         {
             if (fc.getResult().isDirectory())
@@ -406,7 +406,7 @@ BambaEditor::BambaEditor (BambaProcessor& p)
     synfx = &addKnob ("synfx", "SYNTH FX", green, "%", 34);
     smpfx = &addKnob ("smpfx", "SAMPLE FX", green, "%", 34);
     synfx->slider.setTooltip ("How much of the synth goes into the delay and reverb");
-    smpfx->slider.setTooltip ("How much of the Splice sample goes into the delay and reverb");
+    smpfx->slider.setTooltip ("How much of the sample goes into the delay and reverb");
     stune = &addKnob ("stune", "TUNE", blue, "st", 30);
     sshape = &addKnob ("sshape", "FOLLOW", blue, "%", 30);
     fitBox = &addCombo ("sfit");
@@ -440,7 +440,7 @@ void BambaEditor::layout()
     // Splice layer strip
     {
         const int sy = 326;
-        panel ({ 20, sy, 960, 88 }, "SPLICE LAYER");
+        panel ({ 20, sy, 960, 88 }, "SAMPLE LAYER");
         playBtn.setBounds (32, sy + 34, 96, 22);
         label ({ 32, sy + 62, 100, 12 }, "YOUR RISERS");
         browser.setBounds (140, sy + 8, 500, 28);
