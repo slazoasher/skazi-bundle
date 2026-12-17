@@ -18,12 +18,14 @@
  const barsFor=session=>profiles[session]?.bars??4;
  const midiHz=n=>440*Math.pow(2,(n-69)/12);
  function plan(session,bar,step,patterns,layers,edits){
-  const p=profiles[session]||profiles.roll,events=[];
+  const p=profiles[session]||profiles.roll,events=[],phrase=bar%4;
+  const patternAt=track=>{const value=patterns?.[track];return Array.isArray(value?.[0])?value[phrase]:value;};
+  const editAt=track=>{const value=edits?.[track];return Array.isArray(value?.[0])?value[phrase]:value;};
   for(const track of ['kick','bass','acid','space','fx']){
-   if(!layers[track]||!patterns[track]?.[step])continue;
+   if(!layers[track]||!patternAt(track)?.[step])continue;
    let accent=step%4===0||step===11||step===14;
    let note=track==='kick'?33:track==='bass'?33+p.bass[step]:track==='acid'?45+p.acid[(step+(bar===3?2:0))%16]:[69,72,76,79][(step/2+bar|0)%4];
-   let slide=track==='acid'&&step>0&&!!patterns.acid[step-1];
+   let slide=track==='acid'&&step>0&&!!patternAt('acid')[step-1];
    let previous=45+p.acid[(step-1+(bar===3?2:0)+16)%16];
    let velocity=track==='bass'?[.72,.92,.83,1][step%4]:track==='fx'?(step%4===0?.85:.6):accent?1:.78;
    let length, toneOffset, riser;
@@ -31,9 +33,9 @@
     const phraseBar=bar%4;
     const breakdown=bar===8||bar===9;
     const peak=bar>=12;
-    if(breakdown&&['kick','bass'].includes(track)&&!edits?.[track]?.[step])continue;
-    if(breakdown&&track==='acid'&&step!==0&&step!==8&&!edits?.acid?.[step])continue;
-    if(phraseBar===1&&step>=12&&['kick','bass','acid'].includes(track)&&!edits?.[track]?.[step])continue;
+    if(breakdown&&['kick','bass'].includes(track)&&!editAt(track)?.[step])continue;
+    if(breakdown&&track==='acid'&&step!==0&&step!==8&&!editAt('acid')?.[step])continue;
+    if(phraseBar===1&&step>=12&&['kick','bass','acid'].includes(track)&&!editAt(track)?.[step])continue;
     if(track==='kick')length=.53;
     if(track==='bass'){
      note=forestBass[phraseBar][step]??note;
@@ -46,12 +48,12 @@
     if(track==='fx'){
      velocity=step%4===2?(phraseBar===2?.9:.7):step%4===0?.84:.48;
      riser=bar===9&&step===10;
-     if(breakdown&&!riser&&step!==14&&!edits?.fx?.[step])continue;
+     if(breakdown&&!riser&&step!==14&&!editAt('fx')?.[step])continue;
     }
     if(track==='acid'){
      const phrase=forestLead[phraseBar];
      note=phrase[step]??note;
-     slide=Boolean(step>0&&patterns.acid[step-1]&&phrase[step-1]!==undefined);
+     slide=Boolean(step>0&&patternAt('acid')[step-1]&&phrase[step-1]!==undefined);
      previous=phrase[step-1]??previous;
      const lift=(bar>=4&&bar<8&&step>=8)||(peak&&step<8)?12:0;
      note+=lift;
@@ -66,7 +68,7 @@
    }
    events.push({track,note,accent,slide,previous,velocity,length,toneOffset,riser,variant:bar%4===3&&step>=12});
   }
-  return events.map(event=>{const edit=edits?.[event.track]?.[step];if(event.track==='acid')event.previous=edits?.acid?.[(step+15)%16]?.note??event.previous;if(!edit)return event;return {...event,note:edit.note??event.note,velocity:edit.velocity===undefined?event.velocity:Math.max(.01,Math.min(1,edit.velocity/100)),length:edit.length===undefined?event.length:Math.max(.25,Math.min(1.75,edit.length/100)),accent:edit.accent??event.accent,slide:edit.slide??event.slide};});
+  return events.map(event=>{const edit=editAt(event.track)?.[step];if(event.track==='acid')event.previous=editAt('acid')?.[(step+15)%16]?.note??event.previous;if(!edit)return event;return {...event,note:edit.note??event.note,velocity:edit.velocity===undefined?event.velocity:Math.max(.01,Math.min(1,edit.velocity/100)),length:edit.length===undefined?event.length:Math.max(.25,Math.min(1.75,edit.length/100)),accent:edit.accent??event.accent,slide:edit.slide??event.slide};});
  }
  function mastering(ctx,input,destination){
   const highpass=ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=24;highpass.Q.value=.5;
