@@ -66,7 +66,7 @@
   motionToggle.addEventListener('click',()=>setMotion(!motionPaused));
   new IntersectionObserver(entries=>ticker.classList.toggle('in-view',entries[0].isIntersecting)).observe(ticker);
   const links=[...document.querySelectorAll('#main-navigation a')];
-  const navSections=[...document.querySelectorAll('#sound,#collection,#story,#download')];
+  const navSections=[...document.querySelectorAll('#sound,#collection,#watch,#whats-new,#download')];
   function updateNavigation(){
     const height=document.querySelector('header').offsetHeight,probe=height+(innerHeight-height)*.35;
     let current='';for(const section of navSections)if(section.getBoundingClientRect().top<=probe)current='#'+section.id;

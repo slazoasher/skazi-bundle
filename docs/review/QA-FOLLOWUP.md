@@ -78,7 +78,14 @@ Checked at 1440×900, 1366×768, 1024×768, 768×1024, 375×812 and 360×740: he
 
 ### Findings outside this pass
 
-- **The live release is ahead of this page.** GitHub release v1.13 lists 19 plugins; the page and this branch have 15. Missing on the page: SKACID, SKILTER, SKWIDE and SKAZI REVERB. The "15 plugins" and "8,168 presets" claims and the page title are therefore stale against the current installer. This branch has no screenshots or copy for the four, so they were not added.
+- **The live release is ahead of this page.** GitHub release v1.13 lists 27 plugins; the page and this branch have 15. Missing on the page: SKACID, SKILTER, SKWIDE and SKAZI REVERB. The "15 plugins" and "8,168 presets" claims and the page title are therefore stale against the current installer. This branch has no screenshots or copy for the four, so they were not added.
 - Hover-state rendering could not be captured by the browser tooling; the hover swap on the hero control is verified by its CSS and by screenshots taken while the pointer rested on a segment, not by an automated assertion.
 - The DAW icons remain seven focusable list items with no action (pre-existing). Firefox and Safari were not available.
 - The two artist tracks in docs/audio (skazi-junam.mp3, asher-imani.mp3) are no longer referenced and can be deleted; the generated WAV sketches are untracked and unused.
+
+
+## PR #8 follow-up - 17 December 2026
+
+Resolved in the current branch: 27-plugin counts, real update badges, What's New page, Watch section, TWISTER link without email, Specs/FAQ, live download fallback, self-hosted fonts, static catalog markup, accessible dialog navigation, draft restore, project files, central undo/redo and four-bar editing. The full evidence is in `QA-HANDOFF.md` under Revision 43.
+
+Still open for external validation: Safari/Firefox/iOS, physical touch devices, live screen readers, high-contrast OS modes, native installer execution, and the Lighthouse >=95 mobile performance target. The measured local accessibility, best-practices and SEO scores are 100; performance is documented as below target rather than claimed.

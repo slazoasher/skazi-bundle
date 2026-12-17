@@ -13,10 +13,12 @@ One installer for Windows. One for Mac.</p>
   <a href="https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.pkg"><strong>Download for Mac</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/slazoasher/skazi-bundle/releases/latest">Release notes</a>
+  &nbsp;·&nbsp;
+  <a href="https://slazoasher.github.io/skazi-bundle/whats-new/">What’s New</a>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#plugin-collection">Plugin collection</a> · <a href="#try-it-in-your-browser">Browser studio</a> · <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#install">Install</a> · <a href="#plugin-collection">Plugin collection</a> · <a href="#try-it-in-your-browser">Browser studio</a> · <a href="https://slazoasher.github.io/skazi-bundle/whats-new/">What’s New</a> · <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
 ## Install
@@ -293,8 +295,10 @@ The script builds for Intel and Apple silicon and writes `dist/SKAZI Bundle.pkg`
 1. Add the plugin folder with bundle-style CMake (JUCE 8.0.4, vendor **SKAZI**, AU on Mac). Keep existing plugin IDs stable so DAW projects keep loading.
    Give it an app icon: `python Resources/icons/make_icon.py Resources/icons/skazi_A.png Resources/icons/<Folder>.png "<NAME>"` and add `ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/<Folder>.png"` to `juce_add_plugin` (no icon means a blank white app on Mac).
 2. Register it in `build_bundle.ps1`, `mac/build_mac.sh`, `mac/welcome.html`, `mac/Uninstall SKAZI Bundle.command` and `BundleInstaller/SetupMain.cpp`.
-3. Add it to the [website catalog](docs/demo/plugins.json), to the collection above, and update the plugin and preset counts on the site and in this README.
-4. Push to `main`. CI builds both installers and publishes them as the next release (v1.3, v1.4, ...); the download links point at `releases/latest`, so they serve the new installer as soon as the release is up.
+3. Add it to the [website catalog](docs/demo/plugins.json) and the collection above. Each record needs `folder`, `name`, `nameParts`, `category`, `subtitle`, `description`, `presets`, `image`, `tags`, `preview`, `version`, `updated`, `isNew` and `whatsNew`. Add a 480 px and a 960 px WebP screenshot (`docs/img/<folder>-480.webp` and `-960.webp`) plus a concept preview in `docs/audio/`.
+4. Add the release to [docs/demo/changelog.json](docs/demo/changelog.json) with a real date, version, summary and plugin folders. Then run `python scripts/site/render_site.py` and `python scripts/site/validate_site.py`.
+5. Update the plugin and preset counts on the site and in this README.
+6. Push to `main`. CI builds both installers and publishes them as the next release (v1.3, v1.4, ...); the download links point at `releases/latest`, so they serve the new installer as soon as the release is up.
 
 Shared UI components live in [Common](Common/).
 

@@ -1,0 +1,74 @@
+name: Site quality
+
+on:
+  push:
+    branches: [codex/website-gallery-refresh, main]
+    paths:
+      - "docs/**"
+      - "README.md"
+      - "scripts/site/**"
+      - ".github/workflows/site-quality.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "README.md"
+      - "scripts/site/**"
+      - ".github/workflows/site-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Content, SEO and studio checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate site data, links and metadata
+        run: python scripts/site/validate_site.py
+      - name: Check generated blocks are current
+        run: python scripts/site/render_site.py --check
+      - name: Studio state tests
+        run: node docs/demo/tests/studio-state.cjs
+      - name: Studio sequence and audio tests
+        run: |
+          node docs/demo/tests/studio-sequence.cjs
+          node docs/demo/tests/audio-lifecycle.cjs
+          node docs/demo/tests/native-voices.cjs
+          node docs/demo/tests/opening-lifecycle.cjs
+
+  browser:
+    name: Axe, overflow and studio browser checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scripts/site/qa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: scripts/site/qa/package-lock.json
+      - name: Install QA dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser QA
+        run: node run.mjs
+      - name: Upload screenshots and axe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-qa-artifacts
+          path: |
+            docs/review/pr8-site-*.png
+            docs/review/pr8-studio.png
+            docs/review/pr8-axe-*.json
+          if-no-files-found: warn

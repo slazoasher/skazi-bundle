@@ -38,7 +38,7 @@ Tested in the Chromium-based Codex browser on Windows. These results do not cons
 - Device artwork now has its own bounded frame. The 44 px expand control is positioned against that frame and retains the dialog, accessible name, keyboard focus and focus return. Verified in Chromium with the TAHINI dialog. [Device screenshot](device-frame-38.png).
 - At 320 and 390 px portrait widths, the arrangement remains horizontally scrollable. At 844 × 390 landscape it fits in the visible studio width (777 px), so a small dismissible tip appears only while the studio is visible in portrait. Dismissal lasts the session. It does not lock orientation or prevent playback. [Portrait screenshot](rotate-tip-38.png).
 - The mobile menu's old direction.css values used brown-tinted text, background and border colors. Final computed open-state values are neutral: menu text `rgb(255,255,255)`, nav background `rgb(20,20,20)`, links `rgb(238,238,238)`, border `rgb(75,75,75)`. Hover/focus use neutral gray and `#e50914`. [Menu screenshot](mobile-menu-38.png).
-- The ticker now uses two equal measured cycles, including the joining gap. It fills wide viewports, measures again after font load or resize, and preserves progress when resized. Hover no longer pauses it. Intersection pausing, visual motion toggle and reduced motion remain. Copy is ordered: 19 FREE PLUGINS → PUBLIC SOURCE → MAKE YOUR SOUND → SKAZI.
+- The ticker now uses two equal measured cycles, including the joining gap. It fills wide viewports, measures again after font load or resize, and preserves progress when resized. Hover no longer pauses it. Intersection pausing, visual motion toggle and reduced motion remain. Copy is ordered: 27 FREE PLUGINS → PUBLIC SOURCE → MAKE YOUR SOUND → SKAZI.
 - `audio-lifecycle.cjs`, `opening-lifecycle.cjs`, `studio-sequence.cjs`, JS syntax and diff whitespace checks passed. Visual QA used the Chromium-based Codex browser at 320 × 700, 390 × 844, 844 × 390 and default desktop size. Physical device rotation, Safari/Firefox and a frame-by-frame capture of a full ticker loop were not tested.
 
 
@@ -96,3 +96,31 @@ Kick, Bass and Acid now use 128 recordings rendered from the actual KICKASS, SUB
 [Reproduction, pinned dependencies and musical limits](../tools/native-audio/README.md). The renderer uses the original native binaries; it does not recreate their DSP in Python. No installer, plugin binary or Python runtime is committed. Physical devices, Safari/Firefox and native screen readers remain outside this run's verification scope.
 
 Revision 42 regression results: **90 transport assertions, 72 layout cases, 29 workflow assertions, 28 axe-core cases with zero violations, and four Node suites passed**. The full-pitch stress case checks finite output, clipping and DC; its high-frequency adjacent-sample slope is reported rather than judged against the bass-pattern slope limit. [Studio screenshot](studio-native-42.png).
+
+
+## Revision 43 - PR #8 content sync, Watch and Studio
+
+**Date:** 17 December 2026. Branch `codex/website-gallery-refresh`. Not merged to `main`.
+
+### Content
+- 27 plugin records with real `version`, `updated`, `isNew` and `whatsNew` values, 12 changelog entries from 7 Nov to 16 Dec 2026, and a static v1.37 release fallback (Windows 166,584,055 bytes / Mac 326,540,916 bytes).
+- Update bar, What's New page, three-up home teaser, Watch section (promo + six how-tos, no autoplay), TWISTER card without a form or worker, Specs/FAQ and live download metadata with a static fallback.
+- `python scripts/site/validate_site.py` passes: unique plugins, 480/960 images, previews, changelog links, banned legacy strings, canonical/OG/JSON-LD, sitemap/robots/404, internal links, noindex pages and rendered blocks.
+- `python scripts/site/render_site.py --check` passes after rendering the catalog and What's New page.
+
+### UI, accessibility and performance
+- Browser QA: 320/390/768/1024/1440 px, axe WCAG A/AA through 2.2 = **0 serious or critical violations**, no console errors, no document overflow, no broken images. Full-page and studio screenshots are `pr8-site-<width>.png` and `pr8-studio.png`.
+- Lighthouse (gzip static server): mobile **87** performance, desktop **73**; Accessibility **100**, Best Practices **100** and SEO **100** on both. Mobile DevTools throttling measured a 2.7 s LCP and 89 performance. The >=95 performance target is **not met in this local harness**. This is recorded as a limit, not a pass: the local server is not the GitHub Pages CDN, and the page still ships one combined 156 KB CSS file. No score was fabricated.
+- The combined stylesheet and self-hosted fonts remove Google Fonts; unused `site-experience.*`, `film-gallery.*` and two MP3 files were deleted. The hero uses a pre-grayscaled 640/1280 WebP, the colour reveal loads only on pointer intent, and studio CSS is deferred.
+- Local browser checks use Playwright Chromium and `scripts/site/qa/run.mjs`; CI is defined in `.github/workflows/site-quality.yml`.
+
+### Studio
+- `studio-state.js` defines `skazi-studio/v1`, four phrase bars, legacy 16-step migration, limits, project serialization and per-session 50-entry history.
+- Save project, Open project with validation and replace confirmation, local draft with explicit Restore/Dismiss/Discard, central Undo/Redo with labels and shortcuts, and per-bar editing with bar tabs, duplicate/clear/reset.
+- `node docs/demo/tests/studio-state.cjs` passes schema, migration, limits, project round-trip, corrupt input, history and bar isolation. `studio-sequence.cjs`, `audio-lifecycle.cjs`, `native-voices.cjs` and `opening-lifecycle.cjs` still pass.
+- No audio engine or transport logic was changed. The default four-bar render is asserted equal to the legacy flat default in the state test.
+
+### Limits
+- Headless Chromium only. No physical phone, Safari/Firefox, live screen reader, zoom/text-resize or installer execution was tested.
+- Lighthouse performance is below the aspirational target as stated above. The accessibility and SEO scores are measured, not certified.
+- The `/review/` and `/demo/qa/` pages carry `noindex`; this is not an access-control boundary.
