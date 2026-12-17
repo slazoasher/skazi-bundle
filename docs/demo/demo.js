@@ -330,7 +330,7 @@ function redoHistory(){
 }
 function saveDraft(){
  if(!edited)return;
- try{const state=snapshotState();if(!state)return;state.savedAt=new Date().toISOString();localStorage.setItem(DRAFT_KEY,JSON.stringify(state));}catch{}
+ try{const state=snapshotState();if(!state)return;state.savedAt=new Date().toISOString();localStorage.setItem(DRAFT_KEY,JSON.stringify(state));}catch{setHistoryStatus('Draft could not be saved in this browser.');const status=$('#project-status');if(status)status.textContent='Draft could not be saved in this browser.';}
 }
 function saveDraftSoon(){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,500);}
 function formatDraftTime(iso){try{return new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}catch{return 'earlier';}}
