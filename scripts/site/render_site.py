@@ -211,6 +211,7 @@ def whats_new_page() -> str:
 <h1>THE BUNDLE<br><em>KEEPS MOVING.</em></h1>
 <p class="intro">SKAZI Bundle <strong>{esc(latest['tag_name'])}</strong> · {esc(date_label)}. Every update since 7 Nov 2026, newest first.</p>
 <div class="whats-new-release">
+<p class="download-meta" id="download-meta">SKAZI Bundle {esc(latest['tag_name'])} · {esc(date_label)} · Windows ~{win_mb} MB / Mac ~{mac_mb} MB</p>
 <span class="release-chip">Windows ~{win_mb} MB</span><span class="release-chip">Mac ~{mac_mb} MB</span><span class="release-chip">VST3 · AU · Standalone</span>
 <a class="button" href="../#download">Download free</a>
 </div>
@@ -223,6 +224,7 @@ def whats_new_page() -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
+<script src="../demo/site.js?v=1" defer></script>
 </body></html>
 """
 

@@ -8,3 +8,5 @@
 .video-duration{display:inline-flex;align-items:center;margin-left:7px;padding:1px 6px;border:1px solid #555;border-radius:999px;color:#d8d3ca;font:700 9px/1.6 Manrope,sans-serif;letter-spacing:.05em;vertical-align:middle}
 .howto-clip figcaption .video-duration{float:right;margin-left:0}
 .promo-frame .note .video-duration{margin-left:6px}
+
+@media print{.update-bar,.mobile-download,.studio-history{display:none!important}}

@@ -83,6 +83,25 @@ try {
     await context.close();
   }
 
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`${origin}/whats-new/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(400);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) failures.push(`whats-new ${width}px: horizontal overflow of ${overflow}px`);
+    if ((await page.locator('.timeline-item').count()) !== 12) failures.push(`whats-new ${width}px: expected 12 timeline entries`);
+    await page.addScriptTag({ content: axeSource });
+    const result = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+    for (const violation of result.violations.filter(v => ['serious', 'critical'].includes(v.impact))) failures.push(`whats-new ${width}px: axe ${violation.impact} ${violation.id} - ${violation.help}`);
+    for (const error of errors) failures.push(`whats-new ${width}px: console error ${error}`);
+    await page.screenshot({ path: join(review, `pr8-whats-new-${width}.png`) });
+    await context.close();
+  }
+
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
   const page = await context.newPage();
   const errors = [];

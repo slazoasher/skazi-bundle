@@ -69,6 +69,7 @@ jobs:
           name: site-qa-artifacts
           path: |
             docs/review/pr8-site-*.png
+            docs/review/pr8-whats-new-*.png
             docs/review/pr8-studio.png
             docs/review/pr8-axe-*.json
           if-no-files-found: warn
