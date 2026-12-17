@@ -455,7 +455,7 @@ int main()
         for (auto& p : list) folders.addIfNotAlreadyThere (p.category);
         bool all = true;
         for (auto* f : { "SNARE ROLLS", "QUANTIZED UPLIFTS", "SHORT RISES", "LONG RISES", "FX: DOWNLIFTERS", "FX: LASER + SIREN", "NOISE SWEEPS", "PITCHED UPLIFTS", "FILTERED BUILDS", "REVERSE SWELLS",
-                         "FX: IMPACTS", "PSYTRANCE", "TECHNO", "HOUSE", "SPLICE LAYER" })
+                         "FX: IMPACTS", "PSYTRANCE", "TECHNO", "HOUSE", "SAMPLE LAYER" })
             all = all && folders.contains (f);
         expect (all, "new preset folders", folders.joinIntoString (", "));
 
@@ -473,13 +473,13 @@ int main()
         expect (fxLast && fxSorted, "impacts, downlifters and other FX: own section at the end");
     }
 
-    // SPLICE LAYER presets with a sample loaded: clean and audible
+    // SAMPLE LAYER presets with a sample loaded: clean and audible
     {
         int badSplice = 0, n = 0;
         const auto smp = testSample (5.0);
         for (auto& p : list)
         {
-            if (p.category != "SPLICE LAYER") continue;
+            if (p.category != "SAMPLE LAYER") continue;
             ++n;
             auto ps = Settings::fromValues ([&p] (const char* id) { return p.values.at (id); });
             ps.trigger = Sync;
@@ -487,7 +487,7 @@ int main()
             if (! (r.finite && r.peak <= 1.0f && r.rms > 0.002))
                 if (++badSplice <= 5) std::printf ("  bad splice preset %s rms %.4f peak %.3f\n", p.name.toRawUTF8(), r.rms, r.peak);
         }
-        expect (n >= 12 && badSplice == 0, "SPLICE LAYER presets with a sample: clean and audible", juce::String (n) + " presets, " + juce::String (badSplice) + " bad");
+        expect (n >= 12 && badSplice == 0, "SAMPLE LAYER presets with a sample: clean and audible", juce::String (n) + " presets, " + juce::String (badSplice) + " bad");
     }
     expect (pnames.size() == list.size(), "every preset name unique");
     expect (values.size() == list.size(), "every preset's settings different");

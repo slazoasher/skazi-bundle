@@ -128,6 +128,62 @@ int main()
         expect (clean (o.L) && clean (o.R), "multiband at full drive stays clean");
     }
 
+    // SKAZI WARMER (the drive section is mixed out, so only the leveler and the tube stage act)
+    {
+        auto tone = [] (double hz, float amp) { return [hz, amp] (int i) { const float x = amp * (float) std::sin (twoPi * hz * i / sr); return std::make_pair (x, x); }; };
+        auto warm = [&] (std::function<void (Settings&)> f) { auto s = base; s.mix = 0.0f; s.warmOn = true; s.peak = 0; s.warmth = 0; s.warmGainDb = 0; s.emphasis = 1; s.warmMix = 1; f (s); return s; };
+        auto thdOf = [] (const Out& o)
+        {
+            double num = 0, den = 0;
+            for (size_t i = 24000; i < o.L.size() - 64; ++i) { const double ref = o.inL[i - (size_t) o.latency]; num += o.L[i] * ref; den += ref * ref; }
+            const double k = num / den;
+            double resid = 0, total = 0;
+            for (size_t i = 24000; i < o.L.size() - 64; ++i) { const double ref = o.inL[i - (size_t) o.latency]; resid += std::pow (o.L[i] - k * ref, 2.0); total += (double) o.L[i] * o.L[i]; }
+            return std::sqrt (resid / total);
+        };
+        const auto quiet = tone (220.0, 0.125f * 1.4142f);        // -18 dB RMS
+        const auto loud = tone (220.0, 0.5f);
+
+        const auto unity = run (warm ([] (Settings&) {}), 48000, quiet);
+        expect (std::abs (db (rms (unity.L, 24000), rms (unity.inL, 24000))) < 0.3, "WARMER at rest is unity gain", juce::String (db (rms (unity.L, 24000), rms (unity.inL, 24000)), 2) + " dB");
+        expect (thdOf (unity) < 0.002, "WARMER with WARMTH 0 stays clean", juce::String (thdOf (unity) * 100, 3) + "%");
+
+        double last = 0; bool rising = true; juce::String grs;
+        for (float pk : { 0.2f, 0.45f, 0.7f, 1.0f })
+        {
+            const auto o = run (warm ([pk] (Settings& s) { s.peak = pk; }), 96000, loud);
+            const double gr = -db (rms (o.L, 72000), rms (o.inL, 72000));
+            rising = rising && gr > last; last = gr; grs << juce::String (gr, 1) << " ";
+        }
+        expect (rising && last > 10.0, "PEAK REDUCTION turns the level down more and more", grs + "dB");
+
+        const auto comp = run (warm ([] (Settings& s) { s.peak = 0.8f; }), 96000, loud);
+        const auto lim = run (warm ([] (Settings& s) { s.peak = 0.8f; s.warmLimit = true; }), 96000, loud);
+        expect (rms (lim.L, 72000) < rms (comp.L, 72000) * 0.9, "LIMIT holds harder than COMPRESS", juce::String (db (rms (lim.L, 72000), rms (comp.L, 72000)), 1) + " dB");
+
+        const auto hiFlat = run (warm ([] (Settings& s) { s.peak = 0.6f; }), 96000, tone (6000.0, 0.3f));
+        const auto hiEmph = run (warm ([] (Settings& s) { s.peak = 0.6f; s.emphasis = 0.0f; }), 96000, tone (6000.0, 0.3f));
+        expect (rms (hiEmph.L, 72000) < rms (hiFlat.L, 72000) * 0.9, "EMPHASIS makes the highs push the cell harder", juce::String (db (rms (hiEmph.L, 72000), rms (hiFlat.L, 72000)), 1) + " dB");
+
+        const auto boosted = run (warm ([] (Settings& s) { s.warmGainDb = 20.0f; }), 48000, tone (220.0, 0.01f));
+        const double gainDb = db (rms (boosted.L, 24000), rms (boosted.inL, 24000));
+        expect (gainDb > 19.0 && gainDb < 21.0, "GAIN 100 adds 20 dB", juce::String (gainDb, 2) + " dB");
+
+        const auto hot = run (warm ([] (Settings& s) { s.warmth = 1.0f; }), 48000, quiet);
+        expect (thdOf (hot) > 0.005 && std::abs (db (rms (hot.L, 24000), rms (hot.inL, 24000))) < 1.5, "WARMTH 100 adds harmonics at the same level",
+                juce::String (thdOf (hot) * 100, 2) + "%, " + juce::String (db (rms (hot.L, 24000), rms (hot.inL, 24000)), 2) + " dB");
+
+        const auto half = run (warm ([] (Settings& s) { s.peak = 1.0f; s.warmMix = 0.0f; }), 48000, loud);
+        double err = 0;
+        for (size_t i = 24000; i < half.L.size(); ++i) err = std::max (err, (double) std::abs (half.L[i] - half.inL[i - (size_t) half.latency]));
+        expect (err < 1.0e-4, "WARMER MIX 0 passes the signal untouched", juce::String (err, 6));
+
+        juce::Random rnd (5);
+        const auto wild = run (warm ([] (Settings& s) { s.peak = 1; s.warmth = 1; s.warmGainDb = 20; s.emphasis = 0; s.warmLimit = true; }), 48000,
+                               [&rnd] (int) { const float x = (rnd.nextFloat() - 0.5f) * 1.8f; return std::make_pair (x, -x); });
+        expect (clean (wild.L) && clean (wild.R), "WARMER flat out on noise stays clean");
+    }
+
     // presets on a bass-ish loop
     const auto& list = presets();
     std::set<juce::String> pnames;

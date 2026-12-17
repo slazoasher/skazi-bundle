@@ -1405,7 +1405,7 @@ std::unique_ptr<juce::XmlElement> AcidanceProcessor::createStateXml()
     extra->setAttribute ("presetName", currentPresetName);
     extra->setAttribute ("presetFolder", currentPresetFolder);
     extra->setAttribute ("skin", skin.load());
-    extra->setAttribute ("skinVersion", 2);   // 2: BULLY skin exists (and is the default)
+    extra->setAttribute ("skinVersion", 3);   // 3: graphite + red studio skin is the default
     extra->setAttribute ("uiScale", (double) uiScale.load());
     juce::String shapes;
     for (auto& l : lfoCustom)
@@ -1473,10 +1473,10 @@ void AcidanceProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (xml == nullptr) return;
     if (auto* extra = xml->getChildByName ("ACIDANCE_DATA"))
     {
-        // the skin only comes from the session, not presets. Sessions from before the BULLY skin
-        // that still had the old default (Hyper) move to the new default look.
+        // the skin only comes from the session, not presets. Sessions saved before the graphite + red
+        // studio skin open in it once; after that the user's own pick is kept.
         int s = juce::jlimit (0, 5, extra->getIntAttribute ("skin", 5));
-        if (extra->getIntAttribute ("skinVersion", 1) < 2 && s == 4) s = 5;
+        if (extra->getIntAttribute ("skinVersion", 1) < 3) s = 5;
         skin = s;
         uiScale = (float) juce::jlimit (0.5, 1.5, extra->getDoubleAttribute ("uiScale", 0.9));
     }

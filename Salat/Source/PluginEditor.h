@@ -33,7 +33,7 @@ private:
     SalatProcessor& proc;
 };
 
-// MAKE A SALAT
+// MAKE A SALAT: a gumball machine; the balls tumble when you press it
 class SalatButton : public juce::Button
 {
 public:
@@ -50,6 +50,7 @@ public:
 protected:
     void layout() override;
     void tick() override;
+    void paintExtras (juce::Graphics&) override;
 
 private:
     SalatProcessor& sp;

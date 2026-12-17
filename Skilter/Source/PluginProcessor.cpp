@@ -209,6 +209,7 @@ bool LowpassAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) 
 void LowpassAudioProcessor::prepareToPlay (double newSampleRate, int samplesPerBlock)
 {
     baseRate = newSampleRate;
+    maxBlock = juce::jmax (1, samplesPerBlock);
     liveSampleRate.store (newSampleRate);
 
     for (int i = 0; i < 2; ++i)
@@ -271,6 +272,20 @@ void LowpassAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     for (auto i = getTotalNumInputChannels(); i < getTotalNumOutputChannels(); ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
+    if (maxBlock == 0)
+        return;
+
+    // Some hosts send more samples than prepareToPlay promised; the oversamplers would overrun, so split.
+    const int total = buffer.getNumSamples();
+    for (int start = 0; start < total; start += maxBlock)
+    {
+        juce::AudioBuffer<float> chunk (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), start, juce::jmin (maxBlock, total - start));
+        processChunk (chunk);
+    }
+}
+
+void LowpassAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer)
+{
     const int numChannels = juce::jmin (2, buffer.getNumChannels());
     const int numSamples = buffer.getNumSamples();
     if (numChannels == 0 || numSamples == 0)
@@ -289,9 +304,10 @@ void LowpassAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     for (int n = 0; n < numSamples; ++n)
     {
         const float g = inGain.getNextValue();
-        left[n] *= g;
+        // A single NaN/inf from upstream would poison the filter state for good, so it becomes silence here.
+        left[n] = std::isfinite (left[n]) ? left[n] * g : 0.0f;
         if (right != nullptr)
-            right[n] *= g;
+            right[n] = std::isfinite (right[n]) ? right[n] * g : 0.0f;
         const float l = left[n], r = right != nullptr ? right[n] : l;
         inPeak = juce::jmax (inPeak, std::abs (l), std::abs (r));
         inputRing.push (0.5f * (l + r));

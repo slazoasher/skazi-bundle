@@ -99,7 +99,66 @@ static void report (const char* name, const Score& s, double minRecall, double m
 }
 
 // One loop of a factory preset, converted back from its own audio
-static void roundTrip (const char* name, int genre, int role, int mode, double minRecall, double minPrecision, bool withKick = false)
+// Real recordings are not the preview synth: these make the test audio dirtier the way real tracks are
+enum Dirt { Clean, Drive, Reverb, FullKit, Noise, Chorus, Quiet, AllOfIt };
+
+static void dirty (juce::AudioBuffer<float>& audio, int dirt, const Pattern& pat, const Settings& s, double bpm, double sr)
+{
+    const int n = audio.getNumSamples();
+    auto drive = [&] { for (int ch = 0; ch < 2; ++ch) { auto* d = audio.getWritePointer (ch); for (int i = 0; i < n; ++i) d[i] = std::tanh (d[i] * 8.0f) * 0.5f; } };
+    auto reverb = [&]
+    {
+        juce::Reverb rv;
+        juce::Reverb::Parameters rp; rp.roomSize = 0.75f; rp.wetLevel = 0.35f; rp.dryLevel = 0.8f; rp.width = 1.0f;
+        rv.setSampleRate (sr); rv.setParameters (rp);
+        rv.processStereo (audio.getWritePointer (0), audio.getWritePointer (1), n);
+    };
+    auto kit = [&]
+    {
+        Settings ds = s;
+        ds.role = Drums;
+        auto drums = render (generate (ds), Drums, bpm, sr, 1);
+        for (int ch = 0; ch < 2; ++ch) audio.addFrom (ch, 0, drums, ch, 0, juce::jmin (n, drums.getNumSamples()), 0.9f);
+    };
+    auto noise = [&]
+    {
+        juce::Random r (5);
+        const float level = audio.getMagnitude (0, n) * 0.04f; // about -28 dB under the peak
+        for (int ch = 0; ch < 2; ++ch) { auto* d = audio.getWritePointer (ch); for (int i = 0; i < n; ++i) d[i] += (r.nextFloat() * 2.0f - 1.0f) * level; }
+    };
+    auto chorus = [&]
+    {
+        // a second, slowly wobbling copy (8-14 ms late), like unison / chorus on a synth
+        juce::AudioBuffer<float> dry (audio);
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            auto* d = audio.getWritePointer (ch);
+            const auto* x = dry.getReadPointer (ch);
+            for (int i = 0; i < n; ++i)
+            {
+                const double delay = (0.011 + 0.003 * std::sin (juce::MathConstants<double>::twoPi * 0.7 * i / sr + ch)) * sr;
+                const double pos = i - delay;
+                if (pos < 1.0) continue;
+                const int k = (int) pos; const float f = (float) (pos - k);
+                d[i] = 0.7f * x[i] + 0.7f * (x[k] + (x[k + 1] - x[k]) * f);
+            }
+        }
+    };
+    juce::ignoreUnused (pat);
+    switch (dirt)
+    {
+        case Drive:   drive(); break;
+        case Reverb:  reverb(); break;
+        case FullKit: kit(); break;
+        case Noise:   noise(); break;
+        case Chorus:  chorus(); break;
+        case Quiet:   audio.applyGain (0.016f); break; // -36 dB
+        case AllOfIt: chorus(); drive(); reverb(); kit(); noise(); audio.applyGain (0.3f); break;
+        default: break;
+    }
+}
+
+static void roundTrip (const char* name, int genre, int role, int mode, double minRecall, double minPrecision, bool withKick = false, int dirt = Clean)
 {
     const auto& list = presets();
     const auto it = std::find_if (list.begin(), list.end(), [&] (const skazi::Preset& p)
@@ -119,6 +178,10 @@ static void roundTrip (const char* name, int genre, int role, int mode, double m
         auto k = render (kit, Drums, bpm, sr, 1);
         for (int ch = 0; ch < 2; ++ch) audio.addFrom (ch, 0, k, ch, 0, juce::jmin (audio.getNumSamples(), k.getNumSamples()), 0.8f);
     }
+
+    dirty (audio, dirt, pat, s, bpm, sr);
+    if (auto* wavDir = std::getenv ("MG_WAVS"))
+        writeWav (juce::File (wavDir).getChildFile (juce::String (name).replaceCharacters (" +/", "___") + ".wav"), audio, sr);
 
     const auto t0 = juce::Time::getMillisecondCounterHiRes();
     auto res = convertAudio (audio, sr, mode, 0.5f, bpm);
@@ -181,6 +244,17 @@ int main (int argc, char* argv[])
 {
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File outDir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]) : juce::File();
+
+    // MG_FILE=<audio> [MG_MODE=0..3] [MG_BPM=142]: convert one real file and list the notes
+    if (auto* f = std::getenv ("MG_FILE"))
+    {
+        const int mode = std::getenv ("MG_MODE") ? std::atoi (std::getenv ("MG_MODE")) : 0;
+        const double bpm = std::getenv ("MG_BPM") ? std::atof (std::getenv ("MG_BPM")) : 142.0;
+        const auto res = convertFile (juce::File (f), mode, 0.5f, bpm);
+        std::printf ("%s %d notes, %.1f beats\n", res.error.toRawUTF8(), (int) res.notes.size(), res.lengthBeats);
+        for (auto& n : res.notes) std::printf ("%6.2f  %-4s %3d  len %.2f  vel %d\n", n.start, juce::MidiMessage::getMidiNoteName (n.pitch, true, true, 4).toRawUTF8(), n.pitch, n.length, n.velocity);
+        return 0;
+    }
 
     // 1. every genre x role x length x grid x a few variations makes a valid loop
     int loops = 0;
@@ -320,6 +394,38 @@ int main (int argc, char* argv[])
         std::printf ("  full-on dip loop: %d notes, %d bends  [%s]\n", (int) p.notes.size(), wheels, p.detail.toRawUTF8());
     }
 
+    // 2c. QUANTIZE: starts land on the chosen grid, triplets and swing included, lengths stay
+    {
+        std::vector<Note> v { { 60, 0.1, 0.2, 100 }, { 62, 0.9, 0.3, 100 }, { 64, 1.45, 0.2, 100 } };
+        auto q = v;
+        quantizeNotes (q, 4.0, gridBeats (4), 0.5f); // 1/8
+        auto at = [&] (int pitch) { for (auto& n : q) if (n.pitch == pitch) return n; return Note { -1, -1.0, 0.0, 0 }; };
+        check (q.size() == 3 && std::abs (at (60).start - 0.0) < 1e-9 && std::abs (at (62).start - 1.0) < 1e-9 && std::abs (at (64).start - 1.5) < 1e-9,
+               "quantize 1/8 starts");
+        check (std::abs (at (60).length - 0.2) < 1e-9, "quantize keeps lengths");
+        std::vector<Note> w { { 65, 3.98, 0.1, 100 } };
+        quantizeNotes (w, 4.0, gridBeats (4), 0.5f);
+        check (w.size() == 1 && std::abs (w[0].start - 0.0) < 1e-9, "quantize wraps the loop end");
+        // a 16th line on a 1/4 grid: one note per beat, never stacked into chords; a real chord stays whole
+        std::vector<Note> line;
+        for (int k = 0; k < 16; ++k) line.push_back ({ k % 3 == 0 ? 47 : 43, k * 0.25 + 0.02, 0.2, 100 });
+        quantizeNotes (line, 4.0, gridBeats (3), 0.5f);
+        bool stacked = false;
+        for (size_t i = 0; i < line.size(); ++i) for (size_t j = i + 1; j < line.size(); ++j) stacked |= std::abs (line[i].start - line[j].start) < 1e-9;
+        check (line.size() == 4 && ! stacked, "quantize never stacks a line into chords");
+        std::vector<Note> ch { { 60, 0.98, 1.0, 100 }, { 63, 1.0, 1.0, 100 }, { 67, 1.03, 1.0, 100 } };
+        quantizeNotes (ch, 4.0, gridBeats (3), 0.5f);
+        check (ch.size() == 3, "quantize keeps a chord whole");
+        q = v;
+        quantizeNotes (q, 4.0, gridBeats (9), 0.5f); // 1/8T = 1/3 beat
+        for (auto& n : q) check (std::abs (n.start * 3.0 - std::round (n.start * 3.0)) < 1e-6, "quantize 1/8T on thirds");
+        q = { { 60, 0.55, 0.1, 100 } };
+        quantizeNotes (q, 4.0, gridBeats (4), swingAmount (4)); // 1/8 at 66%: the off-beat lands at 0.66
+        check (std::abs (q[0].start - 0.66) < 1e-6, "quantize swing pushes the off-beat");
+        check (gridBeats (0) == 0.0 && gridBeats (1) == 4.0 && std::abs (gridBeats (11) - 0.125 * 2.0 / 3.0) < 1e-12, "quantize grid table");
+        std::printf ("quantize: 1/8, 1/8T, swing OK\n");
+    }
+
     // 3. audio to MIDI on loops rendered from known notes
     std::printf ("audio to midi:\n");
     roundTrip ("full-on bass", FullOn, Bass, BassLine, 0.9, 0.9);
@@ -331,6 +437,21 @@ int main (int argc, char* argv[])
     roundTrip ("psy-tech acid", PsyTech, Acid, BassLine, 0.65, 0.75);
     roundTrip ("trance drums", Trance, Drums, DrumHits, 0.75, 0.85);
     roundTrip ("tech house drums", TechHouse, Drums, DrumHits, 0.75, 0.75);
+    // real-world audio: the same loops after drive, reverb, a full kit, noise, chorus, very quiet, and all at once
+    std::printf ("audio to midi, real-world sound:\n");
+    for (auto [label, dirt] : std::vector<std::pair<const char*, int>> { { "drive", Drive }, { "reverb", Reverb }, { "kit", FullKit },
+                                                                        { "noise", Noise }, { "chorus", Chorus }, { "quiet", Quiet }, { "everything", AllOfIt } })
+    {
+        const auto d = juce::String (label);
+        // floors a little under what the engine scores now, so a change that makes real-world audio worse shows up.
+        // A house kick tuned to the bass note on the same beats can't be told apart in a mono mix: no floor there.
+        const bool kit = dirt == FullKit || dirt == AllOfIt;
+        roundTrip (("bass + " + d).toRawUTF8(), FullOn, Bass, BassLine, 0.85, 0.75, false, dirt);
+        roundTrip (("tech bass + " + d).toRawUTF8(), TechHouse, Bass, BassLine, kit ? 0.0 : 0.9, kit ? 0.0 : 0.65, false, dirt);
+        roundTrip (("lead + " + d).toRawUTF8(), Trance, Lead, Melody, kit || dirt == Reverb ? 0.65 : 0.85, kit || dirt == Reverb ? 0.4 : 0.85, false, dirt);
+        roundTrip (("pluck + " + d).toRawUTF8(), ProgPsy, Pluck, Melody, 0.7, kit || dirt == Reverb ? 0.6 : 0.85, false, dirt);
+        if (dirt != FullKit) roundTrip (("drums + " + d).toRawUTF8(), Trance, Drums, DrumHits, 0.45, 0.4, false, dirt);
+    }
     roundTrip ("trance pad chords", Trance, Pad, ChordTrack, 0, 0);
     roundTrip ("deep house chords", DeepHouse, Chords, ChordTrack, 0, 0);
 

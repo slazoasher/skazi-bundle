@@ -143,41 +143,47 @@ namespace
     }
 }
 
-WaveBank::WaveBank()
+WaveBank::WaveBank() : WaveBank (12, [] (int table, int fi, Cx* spec)
+    {
+        static juce::dsp::FFT fft (11);
+        const auto fr = makeFrame (table, (float) fi / (kFrames - 1), fi);
+        if (! fr.time.empty())
+        {
+            std::vector<Cx> in ((size_t) N);
+            for (int i = 0; i < N; ++i) in[(size_t) i] = { fr.time[(size_t) i], 0.0f };
+            fft.perform (in.data(), spec, false);
+            return;
+        }
+        std::fill (spec, spec + N, Cx { 0.0f, 0.0f });
+        for (size_t k = 1; k < fr.amp.size() && k < (size_t) N / 2; ++k)
+        {
+            const float a = fr.amp[k] * 0.5f, ph = fr.phase[k];
+            spec[k] = { a * std::sin (ph), -a * std::cos (ph) };
+            spec[(size_t) N - k] = { a * std::sin (ph), a * std::cos (ph) };
+        }
+    })
+{
+}
+
+WaveBank::WaveBank (int tables, const Spectrum& spectrum)
 {
     juce::dsp::FFT fft (11);
-    std::vector<Cx> in ((size_t) N), spec ((size_t) N), work ((size_t) N), out ((size_t) N);
+    std::vector<Cx> spec ((size_t) N), work ((size_t) N), out ((size_t) N);
 
     size_t total = 0;
-    for (int t = 0; t < 12; ++t)
+    for (int t = 0; t < tables; ++t)
         for (int m = 0; m < kMips; ++m)
             total += (size_t) kFrames * (size_t) (size (m) + 1);
     data.resize (total);
-    offsets.resize ((size_t) (12 * kMips * kFrames));
+    offsets.resize ((size_t) (tables * kMips * kFrames));
 
     size_t at = 0;
-    for (int table = 0; table < 12; ++table)
+    for (int table = 0; table < tables; ++table)
     {
-        std::vector<std::vector<float>> mips ((size_t) kMips);
         for (int fi = 0; fi < kFrames; ++fi)
         {
-            const auto fr = makeFrame (table, (float) fi / (kFrames - 1), fi);
-            if (! fr.time.empty())
-            {
-                for (int i = 0; i < N; ++i) in[(size_t) i] = { fr.time[(size_t) i], 0.0f };
-                fft.perform (in.data(), spec.data(), false);
-            }
-            else
-            {
-                std::fill (spec.begin(), spec.end(), Cx { 0.0f, 0.0f });
-                for (size_t k = 1; k < fr.amp.size() && k < (size_t) N / 2; ++k)
-                {
-                    const float a = fr.amp[k] * 0.5f, ph = fr.phase[k];
-                    spec[k] = { a * std::sin (ph), -a * std::cos (ph) };
-                    spec[(size_t) N - k] = { a * std::sin (ph), a * std::cos (ph) };
-                }
-            }
-
+            spectrum (table, fi, spec.data());
+            spec[0] = {}; // no DC
             float scale = 0.0f;
             for (int m = 0; m < kMips; ++m)
             {
@@ -202,6 +208,76 @@ WaveBank::WaveBank()
             }
         }
     }
+}
+
+std::unique_ptr<WaveBank> WaveBank::fromFrames (const std::vector<float>& frames)
+{
+    if ((int) frames.size() != kFrames * kSource) return nullptr;
+    return std::unique_ptr<WaveBank> (new WaveBank (1, [&frames] (int, int fi, Cx* spec)
+    {
+        static thread_local juce::dsp::FFT fft (11);
+        std::vector<Cx> in ((size_t) N);
+        for (int i = 0; i < N; ++i) in[(size_t) i] = { frames[(size_t) (fi * kSource + i)], 0.0f };
+        fft.perform (in.data(), spec, false);
+    }));
+}
+
+std::vector<float> WaveBank::framesFromAudio (const float* audio, int n)
+{
+    std::vector<float> f ((size_t) (kFrames * kSource), 0.0f);
+    if (audio == nullptr || n < 16) return f;
+    // Serum style: whole 2048-sample cycles one after another
+    const bool serum = n % kSource == 0;
+    const int cycles = serum ? n / kSource : 0;
+    for (int fi = 0; fi < kFrames; ++fi)
+    {
+        float* dst = f.data() + (size_t) (fi * kSource);
+        if (serum)
+        {
+            const int c = cycles == 1 ? 0 : (int) std::round ((double) fi * (cycles - 1) / (kFrames - 1));
+            std::copy (audio + (size_t) (c * kSource), audio + (size_t) ((c + 1) * kSource), dst);
+        }
+        else
+        {
+            // any sound: find the pitch period at this point (autocorrelation) and stretch exactly one period
+            // into the cycle, so a bass note stays a bass note. No clear pitch (noise): a short faded window.
+            const int look = juce::jmin (n, 2048 + 2400);
+            const int start = (int) ((double) fi / (kFrames - 1) * (n - look));
+            const float* x = audio + start;
+            const int maxLag = juce::jmin (2400, look / 2), len = look - maxLag;
+            double r0 = 1.0e-12;
+            for (int i = 0; i < len; ++i) r0 += (double) x[i] * x[i];
+            std::vector<double> r ((size_t) maxLag + 1, 0.0);
+            double best = 0.0;
+            for (int lag = 20; lag <= maxLag; ++lag)
+            {
+                double s = 0.0, e = 1.0e-12;
+                for (int i = 0; i < len; ++i) { s += (double) x[i] * x[i + lag]; e += (double) x[i + lag] * x[i + lag]; }
+                r[(size_t) lag] = s / std::sqrt (r0 * e);
+                best = juce::jmax (best, r[(size_t) lag]);
+            }
+            int period = 0;
+            if (best > 0.4) // the first peak close to the best one (avoids picking an octave too low)
+                for (int lag = 21; lag < maxLag; ++lag)
+                    if (r[(size_t) lag] > 0.9 * best && r[(size_t) lag] >= r[(size_t) lag - 1] && r[(size_t) lag] >= r[(size_t) lag + 1]) { period = lag; break; }
+            const int win = period > 0 ? period : juce::jmin (look, 2048);
+            for (int i = 0; i < kSource; ++i)
+            {
+                const double xi = (double) i / kSource * win;
+                const int j = (int) xi;
+                const float fr = (float) (xi - j);
+                const float a = x[juce::jmin (look - 1, j)], b = x[juce::jmin (look - 1, j + 1)];
+                const float w = period > 0 ? 1.0f : std::sin (juce::MathConstants<float>::pi * (float) i / kSource);
+                dst[i] = (a + (b - a) * fr) * w;
+            }
+        }
+        // centre each frame (DC would only thump)
+        float mean = 0.0f;
+        for (int i = 0; i < kSource; ++i) mean += dst[i];
+        mean /= kSource;
+        for (int i = 0; i < kSource; ++i) dst[i] -= mean;
+    }
+    return f;
 }
 
 const WaveBank& WaveBank::get()

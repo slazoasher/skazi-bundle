@@ -3,14 +3,36 @@
 #include "PluginProcessor.h"
 #include "../../Common/SkaziUI.h"
 
-// The loop as a piano roll, with the play position
+// The loop as a piano roll, with the play position. Click a note to pick it, drag it or use the arrows to move it
+// (left/right one grid step, up/down a semitone, shift = octave), DELETE removes it.
 class PianoRoll : public juce::Component
 {
 public:
-    explicit PianoRoll (MidiGodProcessor& p) : proc (p) {}
+    explicit PianoRoll (MidiGodProcessor& p) : proc (p) { setWantsKeyboardFocus (true); }
     void paint (juce::Graphics& g) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override { dragging = false; }
+    void mouseMove (const juce::MouseEvent&) override;
+    bool keyPressed (const juce::KeyPress&) override;
 private:
+    const midigod::Note* noteAt (juce::Point<float>) const;
+    double beatAt (float x) const { return (x - area.getX()) / juce::jmax (1.0f, area.getWidth()) * length; }
+    bool moveSelected (double newStart, int newPitch);
+    int pitchStep (int pitch, int rowsDown) const;
+
     MidiGodProcessor& proc;
+    // geometry of the last paint, used to find notes under the mouse
+    std::shared_ptr<const midigod::Pattern> shown;
+    std::vector<int> rows;
+    juce::Rectangle<float> area;
+    float rowH = 1.0f;
+    double length = 16.0;
+    // the picked note, by its pitch and start in beats
+    bool hasSel = false, dragging = false;
+    int selPitch = 0, downPitch = 0;
+    double selStart = 0.0, downStart = 0.0;
+    juce::Point<float> downPos;
 };
 
 // GOD MODE: a new variation
@@ -50,7 +72,7 @@ private:
     MidiGodProcessor& proc;
 };
 
-class MidiGodEditor : public skazi::EditorBase, public juce::FileDragAndDropTarget
+class MidiGodEditor : public skazi::EditorBase, public juce::FileDragAndDropTarget, public juce::TextDragAndDropTarget
 {
 public:
     explicit MidiGodEditor (MidiGodProcessor&);
@@ -59,6 +81,12 @@ public:
     void fileDragEnter (const juce::StringArray&, int, int) override { dropZone.hover = true; }
     void fileDragExit (const juce::StringArray&) override { dropZone.hover = false; }
     void filesDropped (const juce::StringArray& files, int, int) override;
+    // some DAWs drag a clip as a path or file:// URL instead of a file
+    bool isInterestedInTextDrag (const juce::String& text) override { return droppedFile (text).existsAsFile(); }
+    void textDragEnter (const juce::String&, int, int) override { dropZone.hover = true; }
+    void textDragExit (const juce::String&) override { dropZone.hover = false; }
+    void textDropped (const juce::String& text, int, int) override;
+    static juce::File droppedFile (const juce::String& text);
 
 protected:
     void layout() override;
@@ -76,7 +104,7 @@ private:
     juce::TextButton saveBtn { "SAVE .MID" }, genBtn { "GENERATOR" }, mutateBtn { "MUTATE" };
     std::unique_ptr<juce::FileChooser> chooser;
 
-    skazi::ChoiceRow *genreRow, *roleRow, *keyRow, *barsRow, *gridRow, *modeRow, *quantRow, *styleRow;
+    skazi::ChoiceRow *genreRow, *roleRow, *keyRow, *barsRow, *gridRow, *modeRow, *quantRow, *swingRow, *styleRow;
     juce::ComboBox* scaleBox;
     skazi::Knob *density, *swing, *gate, *dyn, *move, *human, *octave, *seed, *sens, *vol;
     skazi::ParamToggle *snap, *midiOut, *freeRun;

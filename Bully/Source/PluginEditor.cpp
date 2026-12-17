@@ -13,15 +13,12 @@ Font font (float size, bool bold) { return Font (FontOptions (size, bold ? Font:
 
 namespace
 {
-    const Colour glass { 0xd40a0618 }, glassHi { 0xe0140c2c }, line { 0xff3a2c66 };
+    const Colour glass { 0xff1a1a1d }, glassHi { 0xff1e1e21 }, line { 0xff2a2a2e };
 
     ColourGradient rainbow (float x0, float y0, float x1, float y1)
     {
-        ColourGradient g (Colour (0xffff00c8), x0, y0, Colour (0xff7a2bff), x1, y1, false);
-        g.addColour (0.25, Colour (0xffffe600));
-        g.addColour (0.5, Colour (0xff39ff7a));
-        g.addColour (0.75, Colour (0xff00e5ff));
-        return g;
+        // graphite rim: one flat colour (kept as a gradient so the call sites stay)
+        return ColourGradient (Colour (0xff2e2e33), x0, y0, Colour (0xff2e2e33), x1, y1, false);
     }
 
     String fmt (double v, const String& suffix)
@@ -36,14 +33,13 @@ namespace
 
     void glowPath (Graphics& g, const Path& p, Colour c, float w)
     {
-        g.setColour (c.withAlpha (0.18f)); g.strokePath (p, PathStrokeType (w + 5.0f, PathStrokeType::curved, PathStrokeType::rounded));
-        g.setColour (c.withAlpha (0.35f)); g.strokePath (p, PathStrokeType (w + 2.0f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour (c.withAlpha (0.15f)); g.strokePath (p, PathStrokeType (w + 3.0f, PathStrokeType::curved, PathStrokeType::rounded));
         g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded));
     }
 
     void screen (Graphics& g, Rectangle<float> r)
     {
-        g.setColour (Colour (0xff05030c));
+        g.setColour (Colour (0xff0c0c0e));
         g.fillRoundedRectangle (r, 6.0f);
         g.setColour (Colours::white.withAlpha (0.04f));
         for (int i = 1; i < 8; ++i) g.drawVerticalLine ((int) (r.getX() + r.getWidth() * i / 8), r.getY() + 2, r.getBottom() - 2);
@@ -56,17 +52,17 @@ namespace
 //==============================================================================
 Look::Look()
 {
-    setColour (ComboBox::backgroundColourId, Colour (0xff120a26));
+    setColour (ComboBox::backgroundColourId, Colour (0xff1c1c1f));
     setColour (ComboBox::textColourId, text);
     setColour (ComboBox::arrowColourId, cyan);
     setColour (ComboBox::outlineColourId, line);
-    setColour (PopupMenu::backgroundColourId, Colour (0xff120a26));
+    setColour (PopupMenu::backgroundColourId, Colour (0xff1c1c1f));
     setColour (PopupMenu::textColourId, text);
     setColour (PopupMenu::highlightedBackgroundColourId, pink.withAlpha (0.8f));
     setColour (PopupMenu::highlightedTextColourId, Colours::white);
     setColour (TextButton::textColourOffId, text);
     setColour (TextButton::textColourOnId, Colours::black);
-    setColour (TooltipWindow::backgroundColourId, Colour (0xf0120a26));
+    setColour (TooltipWindow::backgroundColourId, Colour (0xf01c1c1f));
     setColour (MidiKeyboardComponent::whiteNoteColourId, Colour (0xffe9edf2));
     setColour (MidiKeyboardComponent::blackNoteColourId, Colour (0xff151a20));
     setColour (MidiKeyboardComponent::keySeparatorLineColourId, Colour (0xff8a93a0));
@@ -143,7 +139,7 @@ void Look::drawRotarySlider (Graphics& g, int x, int y, int w, int h, float pos,
 void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos, float, float, Slider::SliderStyle, Slider& s)
 {
     auto r = Rectangle<float> ((float) x, y + h * 0.5f - 3.0f, (float) w, 6.0f);
-    g.setColour (Colour (0xff05030c));
+    g.setColour (Colour (0xff0c0c0e));
     g.fillRoundedRectangle (r, 3.0f);
     const float mid = r.getCentreX(), px = jlimit (r.getX(), r.getRight(), pos);
     const auto c = s.findColour (Slider::trackColourId);
@@ -158,7 +154,7 @@ void Look::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos,
 void Look::drawComboBox (Graphics& g, int w, int h, bool, int, int, int, int, ComboBox& box)
 {
     auto r = Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
-    g.setColour (Colour (0xff120a26));
+    g.setColour (Colour (0xff1c1c1f));
     g.fillRoundedRectangle (r, 4.0f);
     g.setColour (box.isMouseOver (true) ? pink : line);
     g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -189,7 +185,7 @@ void Look::drawButtonBackground (Graphics& g, Button& b, const Colour&, bool ove
     }
     else
     {
-        g.setColour (down ? Colour (0xff24183f) : Colour (0xff150c2c));
+        g.setColour (down ? Colour (0xff2a2a2e) : Colour (0xff1f1f23));
         g.fillRoundedRectangle (r, 4.0f);
         g.setColour (over ? c : line);
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -205,7 +201,7 @@ void Look::drawButtonText (Graphics& g, TextButton& b, bool, bool)
 
 void Look::drawTooltip (Graphics& g, const String& t, int w, int h)
 {
-    g.setColour (Colour (0xf0120a26));
+    g.setColour (Colour (0xf01c1c1f));
     g.fillRoundedRectangle (0, 0, (float) w, (float) h, 4.0f);
     g.setColour (pink);
     g.drawRoundedRectangle (0.5f, 0.5f, w - 1.0f, h - 1.0f, 4.0f, 1.0f);
@@ -355,7 +351,7 @@ SourceTag::SourceTag (int src, String l, Colour c) : source (src), label (std::m
 void SourceTag::paint (Graphics& g)
 {
     auto r = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (selected ? colour.withAlpha (0.9f) : Colour (0xff150c2c));
+    g.setColour (selected ? colour.withAlpha (0.9f) : Colour (0xff1f1f23));
     g.fillRoundedRectangle (r, 4.0f);
     g.setColour (selected ? colour : line);
     g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -421,7 +417,7 @@ void ChoiceButtons::paint (Graphics& g)
     {
         auto r = Rectangle<float> (i * (w + gap), 0, w, (float) getHeight()).reduced (0.5f);
         const bool on = i == sel;
-        g.setColour (on ? colour : Colour (0xff150c2c));
+        g.setColour (on ? colour : Colour (0xff1f1f23));
         g.fillRoundedRectangle (r, 4.0f);
         g.setColour (on ? colour : line);
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
@@ -447,9 +443,10 @@ void WaveView::update()
     const int tab = (int) proc.v (paramDefs()[(size_t) p.tab].id);
     const float w[4] = { proc.v (paramDefs()[(size_t) p.w1t].id), proc.v (paramDefs()[(size_t) p.w1].id),
                          proc.v (paramDefs()[(size_t) p.w2t].id), proc.v (paramDefs()[(size_t) p.on].id) };
-    if (std::abs (pos - lastPos) > 0.2f || tab != lastTab || std::memcmp (w, lastW, sizeof (w)) != 0)
+    const auto* user = proc.engine.userBank[(size_t) o].load();
+    if (std::abs (pos - lastPos) > 0.2f || tab != lastTab || user != lastUser || std::memcmp (w, lastW, sizeof (w)) != 0)
     {
-        lastPos = pos; lastTab = tab; std::memcpy (lastW, w, sizeof (w));
+        lastPos = pos; lastTab = tab; lastUser = user; std::memcpy (lastW, w, sizeof (w));
         repaint();
     }
 }
@@ -459,7 +456,9 @@ void WaveView::paint (Graphics& g)
     auto b = getLocalBounds().toFloat();
     screen (g, b);
     const bool on = lastW[3] > 0.5f;
-    const auto& bank = WaveBank::get();
+    const bool isUser = lastTab >= kUserTable;
+    const auto& bank = isUser && lastUser != nullptr ? *lastUser : WaveBank::get();
+    const int shownTab = isUser ? 0 : jmax (0, lastTab);
     const int frames = 14;
     const float depth = 26.0f, w = b.getWidth() - depth - 16.0f, h = b.getHeight() * 0.32f;
     const float pos = jlimit (0.0f, 1.0f, lastPos * 0.01f);
@@ -471,11 +470,11 @@ void WaveView::paint (Graphics& g)
         for (int i = 0; i <= 64; ++i)
         {
             const float x = i / 64.0f;
-            const float y = y0 - bank.preview (jmax (0, lastTab), t, x) * h;
+            const float y = y0 - bank.preview (shownTab, t, x) * h;
             if (i == 0) p.startNewSubPath (x0 + x * w, y); else p.lineTo (x0 + x * w, y);
         }
         const float hue = std::fmod (0.83f + t * 0.6f, 1.0f);
-        g.setColour (Colour::fromHSV (hue, 0.9f, 1.0f, 1.0f).withAlpha (on ? 0.22f + 0.3f * (1 - t) : 0.08f));
+        g.setColour (bui::pink.withAlpha (on ? 0.12f + 0.25f * (1 - t) : 0.06f));
         g.strokePath (p, PathStrokeType (1.1f));
     }
     // the playing frame
@@ -484,15 +483,20 @@ void WaveView::paint (Graphics& g)
     for (int i = 0; i <= 128; ++i)
     {
         const float x = i / 128.0f;
-        const float y = y0 - bank.preview (jmax (0, lastTab), pos, x) * h;
+        const float y = y0 - bank.preview (shownTab, pos, x) * h;
         if (i == 0) p.startNewSubPath (x0 + x * w, y); else p.lineTo (x0 + x * w, y);
     }
-    if (on) glowPath (g, p, Colour::fromHSV (std::fmod (0.83f + pos * 0.6f, 1.0f), 0.8f, 1.0f, 1.0f), 1.8f);
+    if (on) glowPath (g, p, bui::pink, 1.8f);
     g.setColour (on ? Colours::white : dim);
     g.strokePath (p, PathStrokeType (on ? 1.4f : 1.0f));
     g.setFont (font (10.0f));
     g.setColour (on ? yellow : dim);
     g.drawText (on ? "WAVETABLE  " + String (roundToInt (pos * 255)) + " / 256" : "OFF", b.reduced (8, 4).toNearestInt(), Justification::topRight);
+    g.setColour (dim);
+    if (isUser)
+        g.drawText (lastUser != nullptr ? "USER: " + proc.userTableName (o).toUpperCase() : "DROP A WAV HERE", b.reduced (8, 4).toNearestInt(), Justification::topLeft);
+    else
+        g.drawText ("DROP A WAV TO LOAD", b.reduced (8, 4).toNearestInt(), Justification::bottomLeft);
 }
 
 //==============================================================================
@@ -673,7 +677,7 @@ void ChaosView::paint (Graphics& g)
         const int a = (head - filled + i - 1 + (int) trail.size()) % (int) trail.size(), c = (a + 1) % (int) trail.size();
         const float t = (float) i / filled;
         auto P = [&] (Point<float> p) { return Point<float> (in.getCentreX() + p.x * in.getWidth() * 0.48f, in.getCentreY() - p.y * in.getHeight() * 0.48f); };
-        g.setColour (Colour::fromHSV (std::fmod (0.5f + t * 0.5f, 1.0f), 0.9f, 1.0f, t));
+        g.setColour (bui::pink.withAlpha (t));
         g.drawLine (Line<float> (P (trail[(size_t) a]), P (trail[(size_t) c])), 1.0f + t);
     }
 }
@@ -728,7 +732,7 @@ void Wheel::refresh()
 void Meter::paint (Graphics& g)
 {
     auto r = getLocalBounds().toFloat();
-    g.setColour (Colour (0xff05030c));
+    g.setColour (Colour (0xff0c0c0e));
     g.fillRoundedRectangle (r, 3.0f);
     const float h = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (shown, -60.0f) + 60.0f) / 60.0f) * (r.getHeight() - 2);
     ColourGradient c (green, 0, r.getBottom(), red, 0, r.getY(), false);
@@ -748,12 +752,12 @@ void Page::paint (Graphics& g)
         for (auto& p : panels)
         {
             auto r = p.r.toFloat();
-            DropShadow (Colours::black.withAlpha (0.6f), 14, { 0, 4 }).drawForRectangle (lg, p.r);
+            DropShadow (Colours::black.withAlpha (0.35f), 8, { 0, 2 }).drawForRectangle (lg, p.r);
             lg.setGradientFill (ColourGradient (glassHi, 0, r.getY(), glass, 0, r.getBottom(), false));
-            lg.fillRoundedRectangle (r, 11.0f);
+            lg.fillRoundedRectangle (r, 6.0f);
             auto rb = rainbow (r.getX(), r.getY(), r.getRight(), r.getBottom());
             lg.setGradientFill (rb);
-            lg.drawRoundedRectangle (r.reduced (0.5f), 11.0f, 1.4f);
+            lg.drawRoundedRectangle (r.reduced (0.5f), 6.0f, 1.0f);
             lg.setColour (Colours::white.withAlpha (0.05f));
             lg.drawHorizontalLine ((int) r.getY() + 2, r.getX() + 10, r.getRight() - 10);
             if (p.title.isNotEmpty())
@@ -822,6 +826,69 @@ void Page::tickKnobs()
 
 //==============================================================================
 // MAIN page
+//==============================================================================
+void SeqView::update()
+{
+    const int step = proc.engine.uiSeqStep.load();
+    bool changed = step != lastStep;
+    for (int k = 0; k < kSteps; ++k)
+    {
+        const float v = proc.v (paramDefs()[(size_t) Ix::get().seq[k]].id);
+        if (v != last[k]) { last[k] = v; changed = true; }
+    }
+    lastStep = step;
+    if (changed) repaint();
+}
+
+void SeqView::paint (Graphics& g)
+{
+    auto b = getLocalBounds().toFloat();
+    screen (g, b);
+    const int len = (int) proc.v ("seqlen");
+    const bool note = proc.v ("seqmode") > 0.5f;
+    const float cw = (b.getWidth() - 16.0f) / kSteps, mid = b.getCentreY(), half = b.getHeight() * 0.5f - 12.0f;
+    g.setColour (Colours::white.withAlpha (0.12f));
+    g.drawHorizontalLine ((int) mid, b.getX() + 8, b.getRight() - 8);
+    for (int k = 0; k < kSteps; ++k)
+    {
+        const float x = b.getX() + 8.0f + k * cw;
+        const bool active = k < len, playing = k == lastStep;
+        const Colour c = (k / 4) % 2 == 0 ? cyan : pink;
+        const float h = last[k] * 0.01f * half;
+        auto bar = Rectangle<float> (x + 3, h >= 0 ? mid - h : mid, cw - 6, jmax (2.0f, std::abs (h)));
+        if (playing) { g.setColour (c.withAlpha (0.18f)); g.fillRoundedRectangle (x + 1, b.getY() + 6, cw - 2, b.getHeight() - 12, 4.0f); }
+        g.setColour (c.withAlpha (active ? (playing ? 1.0f : 0.75f) : 0.18f));
+        g.fillRoundedRectangle (bar, 2.5f);
+        g.setFont (font (9.0f));
+        g.setColour (active ? text : dim.withAlpha (0.4f));
+        const int semis = (int) std::round (last[k] * 0.12f);
+        const String lab = note ? (semis > 0 ? "+" : "") + String (semis) : String (k + 1);
+        g.drawText (lab, (int) x, (int) b.getBottom() - 16, (int) cw, 12, Justification::centred);
+    }
+}
+
+void SeqView::mouseDrag (const MouseEvent& e)
+{
+    auto b = getLocalBounds().toFloat();
+    const float cw = (b.getWidth() - 16.0f) / kSteps, half = b.getHeight() * 0.5f - 12.0f;
+    const int k = jlimit (0, kSteps - 1, (int) ((e.position.x - 8.0f) / cw));
+    const float v = jlimit (-100.0f, 100.0f, (b.getCentreY() - e.position.y) / half * 100.0f);
+    // a fast drag skips columns: fill the ones in between on a straight line
+    const int from = e.mouseWasDraggedSinceMouseDown() ? jlimit (0, kSteps - 1, dragStep) : k;
+    for (int j = jmin (from, k); j <= jmax (from, k); ++j)
+    {
+        const float t = from == k ? 1.0f : (float) (j - from) / (float) (k - from);
+        proc.setParam ("sq" + String (j + 1), std::round (dragValue + (v - dragValue) * t));
+    }
+    dragStep = k; dragValue = v;
+}
+
+void SeqView::mouseDoubleClick (const MouseEvent& e)
+{
+    const float cw = (getWidth() - 16.0f) / kSteps;
+    proc.setParam ("sq" + String (jlimit (0, kSteps - 1, (int) ((e.position.x - 8.0f) / cw)) + 1), 0.0f);
+}
+
 namespace
 {
     String sid (const char* prefix, int n, const char* what) { return String (prefix) + String (n) + what; }
@@ -1208,7 +1275,7 @@ namespace
             label ("MONO retriggers every note (psy basses), LEGATO glides between held notes, POLY plays chords. "
                    "For a tight psy bass set the oscillator's PHASE to 0 and RAND to 0 so every hit is identical.",
                    { r.getX() + 24, r.getY() + 140, r.getWidth() - 48, 60 }, dim, 12.0f, Justification::topLeft);
-            label ("BULLY 1.0  by Asher Swissa  -  SKAZI", { r.getX() + 24, r.getBottom() - 40, 500, 20 }, pink, 13.0f);
+            label ("BULLY 2.0  by Asher Swissa  -  SKAZI", { r.getX() + 24, r.getBottom() - 40, 500, 20 }, pink, 13.0f);
 
             const Rectangle<int> c (160, 372, 920, 230);
             panels.push_back ({ c, "ANALOG CHARACTER", pink });
@@ -1221,6 +1288,71 @@ namespace
         }
         void tick() override { tickKnobs(); }
     };
+
+    //==========================================================================
+    // 2.0: SUB, FILTER 3, CHORD, STEP SEQ, SHIMMER, WIDENER, COMP
+    class SuperPage : public Page
+    {
+    public:
+        explicit SuperPage (BullyProcessor& p) : Page (p), seq (p)
+        {
+            auto card = [&] (Rectangle<int> r, const String& title, Colour c, const String& onId)
+            {
+                panels.push_back ({ r, title, c });
+                if (onId.isNotEmpty()) toggle (onId, "ON", c, { r.getRight() - 46, r.getY() + 5, 38, 18 });
+                return r;
+            };
+            auto row = [&] (Rectangle<int> r, Colour c, std::initializer_list<std::pair<const char*, const char*>> ks, int y, int size = 40)
+            {
+                const int n = (int) ks.size(), cell = jmin (78, (r.getWidth() - 20) / n);
+                int x = r.getX() + (r.getWidth() - n * cell) / 2;
+                for (auto [id, name] : ks) { knob (id, name, c, size, x, r.getY() + y, cell); x += cell; }
+            };
+            auto note = [&] (Rectangle<int> r, const String& t) { label (t, { r.getX() + 12, r.getBottom() - 30, r.getWidth() - 24, 28 }, dim, 9.5f, Justification::topLeft); };
+
+            auto r = card ({ 10, 0, 300, 196 }, "SUB OSC", green, "subon");
+            choices ("subwave", green, { r.getX() + 12, r.getY() + 34, 190, 20 });
+            toggle ("subf1", "TO F1", green, { r.getX() + 212, r.getY() + 34, 76, 20 });
+            row (r, green, { { "suboct", "OCTAVE" }, { "sublvl", "LEVEL" } }, 64);
+            note (r, "A clean wave under every note, straight to the output (or into FILTER 1).");
+
+            r = card ({ 318, 0, 420, 196 }, "FILTER 3", orange, "f3on");
+            combo ("f3type", { r.getX() + 100, r.getY() + 5, 150, 19 });
+            row (r, orange, { { "f3cut", "CUTOFF" }, { "f3res", "RES" }, { "f3drv", "DRIVE" }, { "f3var", "VAR" }, { "f3key", "KEY" }, { "f3mix", "MIX" } }, 40);
+            note (r, "After FILTER 1 + 2, before the SUB. Every BULLY filter type.");
+
+            r = card ({ 746, 0, 484, 196 }, "CHORD MEMORY", yellow, {});
+            choices ("chord", yellow, { r.getX() + 12, r.getY() + 36, r.getWidth() - 24, 48 });
+            note (r, "One key plays the whole chord. Works with the ARP: hold one note, get an arpeggio.");
+
+            r = card ({ 10, 204, 1220, 226 }, "STEP SEQUENCER", cyan, "seqon");
+            choices ("seqmode", cyan, { r.getX() + 150, r.getY() + 5, 120, 18 });
+            combo ("seqrate", { r.getX() + 280, r.getY() + 5, 90, 18 });
+            seq.setBounds (r.getX() + 10, r.getY() + 30, r.getWidth() - 200, r.getHeight() - 40);
+            addAndMakeVisible (seq);
+            knob ("seqlen", "LENGTH", cyan, 40, r.getRight() - 182, r.getY() + 34, 84);
+            knob ("seqglide", "GLIDE", cyan, 40, r.getRight() - 96, r.getY() + 34, 84);
+            auto& tag = own (std::make_unique<SourceTag> (SSeq, "STEP SEQ", cyan));
+            tag.setBounds (r.getRight() - 170, r.getY() + 120, 150, 24);
+            label ("NOTE: steps are semitones (+-12). MOD: drag the tag onto any knob.", { r.getRight() - 182, r.getY() + 150, 172, 60 }, dim, 9.5f, Justification::topLeft);
+
+            r = card ({ 10, 438, 300, 196 }, "SHIMMER", purple.brighter (0.4f), {});
+            toggle ("rvon", "REVERB", purple.brighter (0.4f), { r.getRight() - 80, r.getY() + 5, 72, 18 });
+            row (r, purple.brighter (0.4f), { { "rvshim", "SHIMMER" }, { "rvdec", "DECAY" }, { "rvmix", "MIX" } }, 40);
+            note (r, "An octave up fed back into the reverb: angel pads and huge lead tails.");
+
+            r = card ({ 318, 438, 420, 196 }, "STEREO WIDENER", pink, "wdon");
+            row (r, pink, { { "wdwid", "WIDTH" }, { "wdlow", "MONO BELOW" } }, 40);
+            note (r, "Wider top end, bass kept mono for the club.");
+
+            r = card ({ 746, 438, 484, 196 }, "COMPRESSOR", red, "cpon");
+            row (r, red, { { "cpthr", "THRESHOLD" }, { "cprat", "RATIO" }, { "cpatk", "ATTACK" }, { "cprel", "RELEASE" }, { "cpmix", "MIX" } }, 40);
+            note (r, "Glue at the end of the chain, with automatic make-up gain. MIX for parallel.");
+        }
+        void tick() override { tickKnobs(); seq.update(); }
+    private:
+        SeqView seq;
+    };
 }
 } // namespace bui
 
@@ -1231,8 +1363,8 @@ BullyEditor::BullyEditor (BullyProcessor& p) : AudioProcessorEditor (&p), proc (
 #if SKAZI_HAS_LOGO
     logo = ImageCache::getFromMemory (BinaryData::skazi_logo_png, BinaryData::skazi_logo_pngSize);
 #endif
-    const char* names[] = { "MAIN", "FX", "MATRIX", "ARP", "GLOBAL" };
-    for (int i = 0; i < 5; ++i)
+    const char* names[] = { "MAIN", "FX", "MATRIX", "ARP", "GLOBAL", "SUPER" };
+    for (int i = 0; i < 6; ++i)
     {
         auto* t = tabs.add (new TextButton (names[i]));
         t->setColour (TextButton::buttonOnColourId, bui::cyan);
@@ -1244,6 +1376,7 @@ BullyEditor::BullyEditor (BullyProcessor& p) : AudioProcessorEditor (&p), proc (
     pages.push_back (std::make_unique<bui::MatrixPage> (p));
     pages.push_back (std::make_unique<bui::ArpPage> (p));
     pages.push_back (std::make_unique<bui::GlobalPage> (p));
+    pages.push_back (std::make_unique<bui::SuperPage> (p));
     for (auto& pg : pages) addChildComponent (*pg);
 
     for (auto* b : { &undoBtn, &redoBtn, &prevBtn, &nextBtn, &randomBtn, &abBtn }) addAndMakeVisible (b);
@@ -1278,7 +1411,7 @@ BullyEditor::BullyEditor (BullyProcessor& p) : AudioProcessorEditor (&p), proc (
     setSize (1240, 712);
     showPage (0);
     const auto startPage = SystemStats::getEnvironmentVariable ("BULLY_PAGE", {}); // for screenshots: open a page directly
-    if (startPage.isNotEmpty()) showPage (jlimit (0, 4, startPage.getIntValue()));
+    if (startPage.isNotEmpty()) showPage (jlimit (0, 5, startPage.getIntValue()));
     const auto startPreset = SystemStats::getEnvironmentVariable ("BULLY_PRESET", {});
     if (startPreset.isNotEmpty()) proc.loadPreset (startPreset.getIntValue());
     startTimerHz (30);
@@ -1299,40 +1432,19 @@ void BullyEditor::showPage (int i)
 
 void BullyEditor::resized()
 {
-    // trippy backdrop: a blurred rainbow swirl under a dark veil (rendered small, scaled up smooth)
-    const int sw = 96, sh = 56;
-    Image small (Image::RGB, sw, sh, false);
-    for (int y = 0; y < sh; ++y)
-        for (int x = 0; x < sw; ++x)
-        {
-            const float dx = (x - sw * 0.5f) / sw, dy = (y - sh * 0.45f) / sh;
-            const float a = std::atan2 (dy, dx) / MathConstants<float>::twoPi + 0.5f;
-            const float swirl = std::fmod (a + std::sqrt (dx * dx + dy * dy) * 0.9f + 1.0f, 1.0f);
-            small.setPixelAt (x, y, Colour::fromHSV (std::fmod (0.83f + swirl, 1.0f), 0.95f, 1.0f, 1.0f));
-        }
+    // graphite backdrop: flat, a faint top-down shade, a header strip with one hairline
     backdrop = Image (Image::RGB, getWidth(), getHeight(), false);
     {
         Graphics g (backdrop);
-        g.setImageResamplingQuality (Graphics::highResamplingQuality);
-        g.drawImage (small, 0, 0, getWidth(), getHeight(), 0, 0, sw, sh);
-        g.setColour (Colour (0xff07040f).withAlpha (0.74f));
+        g.setGradientFill (ColourGradient (Colour (0xff17171a), 0, 0, Colour (0xff111113), 0, (float) getHeight(), false));
         g.fillAll();
-        Random r (7);
-        for (int i = 0; i < 260; ++i) // a little star dust
-        {
-            g.setColour (Colours::white.withAlpha (0.05f + r.nextFloat() * 0.18f));
-            const float s = 0.6f + r.nextFloat() * 1.4f;
-            g.fillEllipse (r.nextFloat() * getWidth(), r.nextFloat() * getHeight(), s, s);
-        }
-        // glass header strip
-        g.setGradientFill (ColourGradient (Colours::white.withAlpha (0.08f), 0, 0, Colours::white.withAlpha (0.02f), 0, 64, false));
+        g.setColour (Colour (0xff1a1a1d));
         g.fillRect (0, 0, getWidth(), 64);
-        auto rb = bui::rainbow (0, 0, (float) getWidth(), 0);
-        g.setGradientFill (rb);
-        g.fillRect (0, 64, getWidth(), 2);
+        g.setColour (Colour (0xff2a2a2e));
+        g.fillRect (0, 64, getWidth(), 1);
     }
 
-    for (int i = 0; i < tabs.size(); ++i) tabs[i]->setBounds (318 + i * 66, 20, 62, 26);
+    for (int i = 0; i < tabs.size(); ++i) tabs[i]->setBounds (300 + i * 58, 20, 56, 26);
     undoBtn.setBounds (660, 20, 46, 26);
     redoBtn.setBounds (710, 20, 46, 26);
     abBtn.setBounds (760, 20, 26, 26);
@@ -1348,12 +1460,12 @@ void BullyEditor::resized()
 void BullyEditor::paint (Graphics& g)
 {
     g.drawImageAt (backdrop, 0, 0);
-    // SKAZI logo, then the rainbow BULLY wordmark and byline
+    // SKAZI logo, then the BULLY wordmark and an amber byline
     if (logo.isValid())
     {
         g.setColour (Colours::black);
         g.fillRoundedRectangle (12, 8, 92, 50, 7.0f);
-        g.setGradientFill (bui::rainbow (12, 8, 104, 58));
+        g.setColour (Colour (0xff2a2a2e));
         g.drawRoundedRectangle (12.5f, 8.5f, 91, 49, 7.0f, 1.2f);
         g.drawImage (logo, Rectangle<float> (16, 10, 84, 46), RectanglePlacement::centred);
     }
@@ -1361,14 +1473,13 @@ void BullyEditor::paint (Graphics& g)
     ga.addLineOfText (Font (FontOptions ("Impact", 40.0f, Font::plain)).withExtraKerningFactor (0.08f), "BULLY", 116, 42);
     Path word;
     ga.createPath (word);
-    DropShadow (Colour (0xffff00c8).withAlpha (0.7f), 12, {}).drawForPath (g, word);
-    g.setGradientFill (bui::rainbow (116, 0, 116 + word.getBounds().getWidth(), 0));
+    g.setColour (bui::text); // one solid colour, no glow
     g.fillPath (word);
     GlyphArrangement by;
     by.addLineOfText (bui::font (13.0f).withExtraKerningFactor (0.2f), "BY ASHER SWISSA", 117, 58);
     Path byP;
     by.createPath (byP);
-    g.setGradientFill (bui::rainbow (117, 0, 117 + byP.getBounds().getWidth(), 0));
+    g.setColour (bui::pink);
     g.fillPath (byP);
 }
 
@@ -1389,4 +1500,25 @@ void BullyEditor::timerCallback()
     meter.update();
     master->refreshMods();
     if (page >= 0 && page < (int) pages.size()) pages[(size_t) page]->tick();
+}
+
+//==============================================================================
+bool BullyEditor::isInterestedInFileDrag (const StringArray& files)
+{
+    for (auto& f : files)
+        if (File (f).hasFileExtension ("wav;aif;aiff;flac;ogg;mp3")) return true;
+    return false;
+}
+
+void BullyEditor::filesDropped (const StringArray& files, int x, int)
+{
+    // the oscillator under the mouse on the MAIN page (A on the other pages)
+    const int osc = page == 0 ? jlimit (0, kOsc - 1, (x - 10) / 305) : 0;
+    for (auto& f : files)
+        if (File (f).hasFileExtension ("wav;aif;aiff;flac;ogg;mp3") && proc.loadUserTable (osc, File (f)))
+        {
+            showPage (0);
+            return;
+        }
+    AlertWindow::showMessageBoxAsync (MessageBoxIconType::WarningIcon, "BULLY", "Could not read that audio file.");
 }

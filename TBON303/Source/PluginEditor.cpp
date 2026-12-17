@@ -148,6 +148,10 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
     knob ("post_drive", "POST DRIVE", false);
     knob ("dist_tone", "TONE", false);
     knob ("dist_mix", "MIX", false);
+    selector ("drive2_type", "DRIVE 2 TYPE", false);
+    knob ("drive2", "DRIVE 2", false);
+    knob ("ott_depth", "OTT", false);
+    knob ("ott_time", "OTT TIME", false);
 
     knob ("fine", "FINE", false, true);
     knob ("drift", "DRIFT", false);
@@ -199,6 +203,21 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
     modWheel.setRange (0.0, 1.0);
     modWheel.setTooltip ("MOD wheel: opens the filter and/or adds vibrato (MOD WHEEL on the ENV page)");
     modWheel.onValueChange = [this] { processor.wheelMod.store ((float) modWheel.getValue()); };
+    // MOD tab: OSC B, unison, filter model, LFOs
+    knob ("osc_b_level", "OSC B LEVEL", false);
+    knob ("osc_b_semi", "OSC B SEMI", false, true);
+    knob ("osc_b_fine", "OSC B FINE", false, true);
+    knob ("uni_voices", "UNISON", false);
+    knob ("uni_detune", "DETUNE", false);
+    selector ("flt_model", "FILTER MODEL", false);
+    for (auto l : { "1", "2" })
+    {
+        const juce::String n (l);
+        selector ("lfo" + n + "_shape", "SHAPE", false);
+        selector ("lfo" + n + "_dest", "DESTINATION", false);
+        knob ("lfo" + n + "_rate", "RATE (SYNC)", false).showValue();
+        knob ("lfo" + n + "_amt", "AMOUNT", false, true);
+    }
     knob ("fat", "FAT (TUBE)", false);
     knob ("width", "WIDTH", false);
     knob ("volume", "VOLUME", false);
@@ -269,8 +288,15 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
     addAndMakeVisible (seqOnBtn);
     seqOnAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, "seq_on", seqOnBtn);
 
+    turboBtn.setClickingTogglesState (true);
+    turboBtn.getProperties().set ("hot", true);
+    turboBtn.setColour (juce::TextButton::textColourOffId, skin::ink);
+    turboBtn.setTooltip ("TURBO: DRIVE 2 and OTT slammed on at once for instant power, level-matched so it hits harder, not just louder");
+    addAndMakeVisible (turboBtn);
+    turboAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, "turbo", turboBtn);
+
     // Tabs: LED buttons, one lit at a time.
-    for (auto* b : { &synthTabBtn, &modsTabBtn, &fxTabBtn, &seqTabBtn })
+    for (auto* b : { &synthTabBtn, &modsTabBtn, &fxTabBtn, &seqTabBtn, &lfoTabBtn })
     {
         b->setClickingTogglesState (true);
         b->setRadioGroupId (303);
@@ -281,6 +307,7 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
     modsTabBtn.onClick = [this] { if (modsTabBtn.getToggleState()) showTab (1); };
     fxTabBtn.onClick = [this] { if (fxTabBtn.getToggleState()) showTab (2); };
     seqTabBtn.onClick = [this] { if (seqTabBtn.getToggleState()) showTab (3); };
+    lfoTabBtn.onClick = [this] { if (lfoTabBtn.getToggleState()) showTab (4); };
 
     for (auto* b : { &generateBtn, &mutateBtn, &clearBtn, &shiftLeftBtn, &shiftRightBtn })
     {
@@ -323,9 +350,11 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
     // Which controls live on which tab.
     for (auto id : { "wave", "tune", "cutoff", "reso", "envmod", "decay", "accent", "slide_time",
                      "pre_type", "pre_drive", "post_type", "post_drive", "dist_tone", "dist_mix",
+                     "drive2_type", "drive2", "ott_depth", "ott_time",
                      "fine", "drift", "sub_level", "sub_wave", "f2_type", "f2_cutoff", "f2_reso", "f2_vowel", "f2_mix",
                      "vca_decay", "fat", "volume" })
         synthItems.push_back (controls[id].get());
+    synthItems.push_back (&turboBtn);
     for (auto id : { "mod_mode", "mod_rate", "mod_depth", "mod_mix", "dly_sync", "dly_fb", "dly_tone", "dly_mix",
                      "rev_size", "rev_damp", "rev_mix", "width" })
         fxItems.push_back (controls[id].get());
@@ -333,6 +362,9 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
                      "env_vca_decay", "amp_sus", "amp_rel", "flt_att", "env_decay", "flt_sus", "flt_rel",
                      "bend_up", "bend_down", "mw_dest", "mw_amt" })
         modsItems.push_back (controls[id].get());
+    for (auto id : { "osc_b_level", "osc_b_semi", "osc_b_fine", "uni_voices", "uni_detune", "flt_model",
+                     "lfo1_shape", "lfo1_dest", "lfo1_rate", "lfo1_amt", "lfo2_shape", "lfo2_dest", "lfo2_rate", "lfo2_amt" })
+        lfoItems.push_back (controls[id].get());
     for (auto id : { "seq_mode", "int_bpm", "seq_rate", "root", "gen_scale", "seq_len", "swing", "gate_len",
                      "gen_density", "gen_accent", "gen_slide", "gen_octave" })
         seqItems.push_back (controls[id].get());
@@ -350,12 +382,14 @@ SynthPanel::SynthPanel (Skazi303Processor& p)
 
 void SynthPanel::showTab (int tab)
 {
-    currentTab = juce::jlimit (0, 3, tab);
+    currentTab = juce::jlimit (0, 4, tab);
     processor.apvts.state.setProperty ("uiTab", currentTab, nullptr);
     for (auto* c : synthItems) c->setVisible (currentTab == 0);
     for (auto* c : modsItems) c->setVisible (currentTab == 1);
     for (auto* c : fxItems) c->setVisible (currentTab == 2);
     for (auto* c : seqItems) c->setVisible (currentTab == 3);
+    for (auto* c : lfoItems) c->setVisible (currentTab == 4);
+    lfoTabBtn.setToggleState (currentTab == 4, juce::dontSendNotification);
     synthTabBtn.setToggleState (currentTab == 0, juce::dontSendNotification);
     modsTabBtn.setToggleState (currentTab == 1, juce::dontSendNotification);
     fxTabBtn.setToggleState (currentTab == 2, juce::dontSendNotification);
@@ -448,7 +482,7 @@ void SynthPanel::resized()
         auto bar = juce::Rectangle<int> (318, 16, 570, 36);
         presetPrevBtn.setBounds (bar.removeFromLeft (34));
         bar.removeFromLeft (4);
-        presetDisplay.setBounds (bar.removeFromLeft (296));
+        presetDisplay.setBounds (bar.removeFromLeft (272));
         bar.removeFromLeft (4);
         presetNextBtn.setBounds (bar.removeFromLeft (34));
         bar.removeFromLeft (10);
@@ -456,10 +490,12 @@ void SynthPanel::resized()
         bar.removeFromLeft (6);
         saveBtn.setBounds (bar.removeFromLeft (70));
 
-        synthTabBtn.setBounds (890, 16, 80, 36);
-        modsTabBtn.setBounds (974, 16, 74, 36);
-        fxTabBtn.setBounds (1052, 16, 58, 36);
-        seqTabBtn.setBounds (1114, 16, 72, 36);
+        // SYNTH  ENV  MOD  FX  SEQ (MOD is tab 4, so saved "uiTab" values keep their meaning)
+        synthTabBtn.setBounds (868, 16, 72, 36);
+        modsTabBtn.setBounds (944, 16, 60, 36);
+        lfoTabBtn.setBounds (1008, 16, 62, 36);
+        fxTabBtn.setBounds (1074, 16, 52, 36);
+        seqTabBtn.setBounds (1130, 16, 58, 36);
         ledArea = { 1194, 34, 12, 12 };
     }
 
@@ -487,18 +523,21 @@ void SynthPanel::resized()
         auto out = addSection ("VCA  /  FAT TUBE  /  OUTPUT", { 874, y2, 332, 132 }, 0);
         placeRow (out, { "vca_decay", "fat", "volume" }, 106);
 
-        // Drive gets its own full row: pick any of the 10 types before and after the filter.
+        // Drive gets its own full row: PRE > FILTER > POST > DRIVE 2 > OTT, then TURBO.
         const int y3 = y2 + 140;
-        auto drive = addSection ("DRIVE  /  PRE > FILTER > POST  /  14 TYPES EACH", { 14, y3, contentW - 28, 108 }, 0);
-        drive.removeFromLeft (40);
+        auto drive = addSection ("DRIVE  /  PRE > FILTER > POST > DRIVE 2 > OTT  /  TURBO", { 14, y3, contentW - 28, 108 }, 0);
+        drive.removeFromLeft (6);
         for (auto [id, isSelector] : { std::pair<const char*, bool> { "pre_type", true }, { "pre_drive", false },
                                        { "post_type", true }, { "post_drive", false },
-                                       { "dist_tone", false }, { "dist_mix", false } })
+                                       { "dist_tone", false }, { "dist_mix", false },
+                                       { "drive2_type", true }, { "drive2", false },
+                                       { "ott_depth", false }, { "ott_time", false } })
         {
-            auto cell = drive.removeFromLeft (isSelector ? 170 : 150);
-            controls[id]->setBounds (isSelector ? cell.withSizeKeepingCentre (150, 50) : cell);
-            drive.removeFromLeft (isSelector ? 10 : 30);
+            auto cell = drive.removeFromLeft (isSelector ? 128 : 86);
+            controls[id]->setBounds (isSelector ? cell.withSizeKeepingCentre (122, 50) : cell);
+            drive.removeFromLeft (isSelector ? 4 : 8);
         }
+        turboBtn.setBounds (drive.withSizeKeepingCentre (juce::jmin (120, drive.getWidth() - 8), 44));
     }
 
     // ---- MODS tab: circuit-level tweaks, like the hardware mods people did to their 303s
@@ -537,6 +576,27 @@ void SynthPanel::resized()
 
         auto wide = addSection ("STEREO WIDENER  /  BASS STAYS MONO", { 616, y2, 590, 200 }, 2);
         controls["width"]->setBounds (wide.withSizeKeepingCentre (200, wide.getHeight()));
+    }
+
+    // ---- MOD tab: second oscillator, unison, filter model, two tempo-synced LFOs
+    {
+        const int y = tabTop;
+        auto osc = addSection ("OSC B  /  UNISON  /  UP TO 7 VOICES", { 14, y, 780, 196 }, 4);
+        placeRow (osc.withTrimmedLeft (15), { "osc_b_level", "osc_b_semi", "osc_b_fine", "uni_voices", "uni_detune" }, 150);
+        auto model = addSection ("FILTER MODEL", { 804, y, contentW - 818, 196 }, 4);
+        controls["flt_model"]->setBounds (model.withSizeKeepingCentre (220, 50));
+
+        const int y2 = y + 206;
+        for (int l = 0; l < 2; ++l)
+        {
+            const juce::String n (l + 1);
+            auto lfo = addSection ("LFO " + n + "  /  TEMPO SYNCED  /  PUMP = SIDECHAIN DUCK ON VOLUME",
+                                   { 14 + l * 602, y2, 590, 200 }, 4);
+            lfo.removeFromLeft (8);
+            controls["lfo" + n + "_shape"]->setBounds (lfo.removeFromLeft (140).withSizeKeepingCentre (130, 50));
+            controls["lfo" + n + "_dest"]->setBounds (lfo.removeFromLeft (150).withSizeKeepingCentre (140, 50));
+            placeRow (lfo, { "lfo" + n + "_rate", "lfo" + n + "_amt" }, 140);
+        }
     }
 
     // ---- SEQUENCER tab
@@ -690,6 +750,7 @@ void SynthPanel::paint (juce::Graphics& g)
         g.setFont (labelFont (13.0f));
         g.drawText (currentTab == 0 ? "ACID BASS LINE  /  DIODE LADDER  /  ACCENT  /  SLIDE  /  14 DRIVE TYPES"
                     : currentTab == 1 ? "AMP + FILTER ENVELOPES (ADSR)  /  CIRCUIT MODS  /  TRACKING  /  ACCENT  /  SWEEP  /  PULSE  /  NOISE  /  SUB"
+                    : currentTab == 4 ? "OSC B  /  UNISON  /  DIODE OR TRANSISTOR FILTER  /  2 LFOS  /  PUMP  /  MIDI CC 74 71 76 75 77 78"
                     : currentTab == 2 ? "EFFECTS  /  CHORUS  /  FLANGER  /  BBD DELAY  /  REVERB  /  STEREO WIDENER"
                                       : "COMPUTER CONTROLLED  /  16 STEPS  /  PITCH  /  ACCENT  /  SLIDE  /  GENERATOR",
                     strip, juce::Justification::centred);

@@ -1,5 +1,176 @@
 [
   {
+    "name": "SKRAZY",
+    "folder": "Skrazy",
+    "image": "../img/skrazy-480.webp",
+    "subtitle": "One-knob pitch + stutter",
+    "description": "One CRAZY knob drives a runaway pitch together with a tempo-synced stutter. Up, down, zigzag and rise modes, quantize and smooth, wet/dry mix and a GRAB button that catches the last slice.",
+    "presets": "One knob",
+    "category": "Effects",
+    "preview": "riser",
+    "tags": [
+      "One knob",
+      "Pitch up to 144 st",
+      "Stutter 1/8 to 1/64",
+      "GRAB"
+    ],
+    "nameParts": [
+      "SK",
+      "RAZY"
+    ]
+  },
+  {
+    "name": "STB33",
+    "folder": "STB33",
+    "image": "../img/stb33-480.webp",
+    "subtitle": "Acid machine",
+    "description": "A red-hot acid box with the SKAZI 303 voice: accent, slide, glide and a BURN drive. Paint the 64-step grid sequencer, lock it to a scale and play it as a pattern, from MIDI or as a synth.",
+    "presets": "30 sounds",
+    "category": "Instruments",
+    "preview": "acid",
+    "tags": [
+      "30 sounds",
+      "64-step grid",
+      "SEQ LIBRARY",
+      "MIDI NOTE mode",
+      "Scale lock",
+      "BURN"
+    ],
+    "nameParts": [
+      "STB",
+      "33"
+    ]
+  },
+  {
+    "name": "SKABOTIC",
+    "folder": "Skabotic",
+    "image": "../img/skabotic-480.webp",
+    "subtitle": "Robot voice mutator",
+    "description": "Turn any vocal into a robot. A 24-band vocoder follows your voice or plays from MIDI, with auto-tune in any key, formant, 8-bit crush and a sci-fi lab of frequency shift, stutter, chop and mono-safe width.",
+    "presets": "100 presets",
+    "category": "Effects",
+    "preview": "stutter",
+    "tags": [
+      "100 presets",
+      "Vocoder · talk box",
+      "MIDI poly / mono",
+      "Auto-tune in key",
+      "8-bit · metal",
+      "Stutter · chop"
+    ],
+    "nameParts": [
+      "SKA",
+      "BOTIC"
+    ]
+  },
+  {
+    "name": "SKAZILAYZER",
+    "folder": "Skazilayzer",
+    "image": "../img/skazilayzer-480.webp",
+    "subtitle": "Spectrum, level and loudness analyser",
+    "description": "A studio-style analyser: jumping LED blocks from 1 octave down to 1/96 octave, note readout on touch, peak freeze, peak/RMS/VU and EBU R128 loudness, a goniometer and a scrolling waveform, in five skins.",
+    "presets": "5 skins",
+    "category": "Effects",
+    "preview": "filter",
+    "tags": [
+      "5 skins",
+      "Note readout",
+      "1 to 1/96 octave",
+      "FFT up to 32K",
+      "Peak freeze",
+      "EBU R128 LUFS"
+    ],
+    "nameParts": [
+      "SKAZI",
+      "LAYZER"
+    ]
+  },
+  {
+    "name": "SKATOM",
+    "folder": "Skatom",
+    "image": "../img/skatom-480.webp",
+    "subtitle": "Kinetic reactor filter & multi-FX",
+    "description": "A mechanical filter and multi-FX for drops and builds. Drag effects onto the big DETONATION knob, morph 16 snapshots on the XY reactor and fire tempo-locked RISE builds made from your own sound.",
+    "presets": "37 presets",
+    "category": "Effects",
+    "preview": "glitch",
+    "tags": [
+      "37 presets",
+      "8-slot mega knob",
+      "XY snapshot morph",
+      "Tempo-locked RISE",
+      "Shepard climb",
+      "9 reverbs"
+    ],
+    "nameParts": [
+      "SKA",
+      "TOM"
+    ]
+  },
+  {
+    "name": "SKY Z",
+    "folder": "Skyz",
+    "image": "../img/skyz-480.webp",
+    "subtitle": "Additive star synth",
+    "description": "An additive star synth that draws up to 64 harmonics as stars you shape into constellations. An analog nebula oscillator, 12 filters, four orbiting LFOs, a 32-step lane arpeggiator and 10 reorderable FX.",
+    "presets": "555 presets",
+    "category": "Instruments",
+    "preview": "arp",
+    "tags": [
+      "555 presets",
+      "Additive star field",
+      "32-step lane arp",
+      "10 reorderable FX",
+      "RANDOM sound builder"
+    ],
+    "nameParts": [
+      "SKY ",
+      "Z"
+    ]
+  },
+  {
+    "name": "SKAZON",
+    "folder": "Skazon",
+    "image": "../img/skazon-480.webp",
+    "subtitle": "Hybrid wavetable + granular synth",
+    "description": "A hybrid wavetable and granular synth in a matte black hardware look. Two oscillators with warp modes, a grain cloud, a drag-and-drop 16-slot matrix and a full FX rack, plus SOUND MATCH that builds a patch from any sample.",
+    "presets": "972 presets",
+    "category": "Instruments",
+    "preview": "psy",
+    "tags": [
+      "972 presets",
+      "Wavetable + granular",
+      "Drag-and-drop mod matrix",
+      "SOUND MATCH",
+      "FX rack"
+    ],
+    "nameParts": [
+      "SKA",
+      "ZON"
+    ]
+  },
+  {
+    "name": "S-QUALIZER",
+    "folder": "Squalizer",
+    "image": "../img/squalizer-480.webp",
+    "subtitle": "6-band dynamic EQ + tube EQ",
+    "description": "A console-style 6-band dynamic EQ with low and high cut, bands on stereo, mid, side, left or right, and sidechain-keyed dynamics. Zero-latency, natural and linear phase modes, a passive tube EQ and a third-octave analyser.",
+    "presets": "14 presets",
+    "category": "Effects",
+    "preview": "echo",
+    "tags": [
+      "14 presets",
+      "Dynamic M/S bands",
+      "Linear phase",
+      "Tube EQ",
+      "Mono / side check"
+    ],
+    "nameParts": [
+      "S-",
+      "QUALIZER"
+    ]
+  },
+  {
     "name": "SKAZI REVERB",
     "folder": "Skverb",
     "image": "../img/skverb-480.webp",

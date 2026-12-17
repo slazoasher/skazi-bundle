@@ -50,6 +50,14 @@ namespace
         if (name == "SKILTER")        return "Morphing filter + LFO, envelope, step seq";
         if (name == "SKWIDE")         return "Phase-safe stereo imager + Haas super wide";
         if (name == "SKAZI REVERB")   return "Mega reverb machine: 10 algorithms, reverse, tail filter";
+        if (name == "S-QUALIZER")     return "6-band dynamic M/S EQ + tube EQ, analyzer";
+        if (name == "SKAZON")         return "Wavetable + granular synth, 972 presets";
+        if (name == "SKY Z")          return "Additive star synth, lane arp, 555 presets";
+        if (name == "SKATOM")         return "Kinetic reactor filter + multi-FX, risers";
+        if (name == "SKAZILAYZER")    return "Analyser: spectrum notes, meters, loudness";
+        if (name == "SKABOTIC")       return "Robot voice: vocoder, talk box, MIDI, sci-fi FX";
+        if (name == "STB33")          return "Acid bass line synth: 64-step grid sequencer, PANIC";
+        if (name == "SKRAZY")         return "One-knob pitch + stutter FX, GRAB button";
         return "Plugin";
     }
 
@@ -165,6 +173,32 @@ namespace
             deleteIfEmpty (programFiles().getChildFile ("Asher Swissa"));
             startMenu().getChildFile ("The FilterFish.lnk").deleteFile();
         }
+        if (names.contains ("SKAZON"))
+        {
+            // SKAZON's own one-file Setup.exe (before it joined the bundle) put the app in Program Files\Asher Swissa
+            WindowsRegistry::deleteKey ("HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SKAZON");
+            programFiles().getChildFile ("Asher Swissa\\SKAZON").deleteRecursively();
+            deleteIfEmpty (programFiles().getChildFile ("Asher Swissa"));
+            startMenu().getChildFile ("SKAZON.lnk").deleteFile();
+        }
+        if (names.contains ("STB33"))
+        {
+            // STB33 had its own Inno Setup installer under "Asher Swissa" (VST3, CLAP and app); its uninstaller relaunches itself
+            const String inno = "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{9799AD67-6AB4-44F3-A61C-76E28543AF20}_is1";
+            const auto cmd = WindowsRegistry::getValue (inno + "\\UninstallString");
+            if (cmd.isNotEmpty())
+            {
+                ChildProcess p;
+                if (p.start (cmd + " /VERYSILENT /SUPPRESSMSGBOXES /NORESTART", 0))
+                {
+                    p.waitForProcessToFinish (60000);
+                    for (int i = 0; i < 600 && WindowsRegistry::keyExists (inno); ++i)
+                        Thread::sleep (100);
+                }
+            }
+            programFiles().getChildFile ("Asher Swissa\\STB33").deleteRecursively();
+            deleteIfEmpty (programFiles().getChildFile ("Asher Swissa"));
+        }
         if (names.contains ("KICKASS"))
         {
             // Early KICKASS builds had their own Inno Setup installer and went straight into VST3\.
@@ -225,7 +259,8 @@ public:
         for (auto* b : { &installBtn, &uninstallBtn, &closeBtn })
             addAndMakeVisible (b);
 
-        setSize (660, 140 + 44 * jmax (1, payload.products.size()) + 210);
+        // two columns of plugins, so the window stays wide and short instead of running off the screen
+        setSize (1000, 140 + kRowH * jmax (1, (payload.products.size() + 1) / 2) + 210);
         refreshState();
         if (startUninstall)
             MessageManager::callAsync ([this] { uninstall(); });
@@ -263,7 +298,7 @@ public:
             g.setColour (skin::textDim);
             g.setFont (skin::font (11.0f, false));
             g.drawText (describe (name) + (payload.hasApp (name) ? String::fromUTF8 ("  \xc2\xb7  VST3 + standalone app") : "  \xc2\xb7  VST3"),
-                        t->getRight() + 10, t->getY() + 15, 400, 16, Justification::left);
+                        t->getRight() + 10, t->getY() + 15, colW() - 70, 16, Justification::left);
         }
 
         g.setColour (skin::line);
@@ -287,18 +322,36 @@ public:
     {
         faceplate = skin::renderBrushedMetal (getWidth(), getHeight());
         panel = { 30, 92, getWidth() - 60, getHeight() - 92 - 70 };
-        int y = panel.getY() + 48;
-        for (auto* t : toggles)
-        {
-            t->setBounds (panel.getX() + 20, y, 36, 20);
-            y += 44;
-        }
+        const int rows = jmax (1, (toggles.size() + 1) / 2), top = panel.getY() + 48;
+        for (int i = 0; i < toggles.size(); ++i) // left column first, then the right one
+            toggles[i]->setBounds (panel.getX() + 20 + (i / rows) * colW(), top + (i % rows) * kRowH, 36, 20);
+        const int y = top + rows * kRowH;
         optApps.setBounds (panel.getX() + 20, y + 14, 36, 20);
         optDesktop.setBounds (panel.getX() + 20, y + 44, 36, 20);
         const int by = getHeight() - 56;
         uninstallBtn.setBounds (30, by, 110, 34);
         closeBtn.setBounds (getWidth() - 250, by, 90, 34);
         installBtn.setBounds (getWidth() - 150, by, 120, 34);
+    }
+
+    static constexpr int kRowH = 40;
+    int colW() const { return (panel.getWidth() - 40) / 2; }
+
+    // A DAW with a plugin loaded (or a running app) locks its files. Deleting first and failing halfway
+    // left 18 empty plugin folders on 2026-11-30, so every file is checked before anything is touched.
+    // Opening for write without writing changes nothing, but fails while Windows has the file loaded.
+    static String firstInUse (const StringArray& names)
+    {
+        for (auto& n : names)
+        {
+            Array<File> files { appDir().getChildFile (n + ".exe") };
+            files.addArray (vst3Dir().getChildFile (n + ".vst3").findChildFiles (File::findFiles, true));
+            files.addArray (vst3Root().getChildFile (n + ".vst3").findChildFiles (File::findFiles, true)); // older loose install
+            for (auto& f : files)
+                if (f.existsAsFile() && FileOutputStream (f).failedToOpen())
+                    return n;
+        }
+        return {};
     }
 
     bool install()
@@ -313,6 +366,9 @@ public:
         if (chosen.isEmpty())
             return fail ("Tick at least one plugin.");
 
+        if (const auto busy = firstInUse (chosen); busy.isNotEmpty())
+            return fail (busy + " is in use. Close your DAW and any SKAZI app, then click INSTALL again. Nothing was changed.");
+
         removeLegacy (chosen);
 
         bool ok = true;
@@ -324,6 +380,13 @@ public:
         {
             const auto e = payload.entryName (i);
             if (e.endsWithChar ('/')) continue;
+            // support files beside the apps (STB33 needs WebView2Loader.dll next to its exe)
+            if (e.startsWith ("Apps/") && ! e.endsWithIgnoreCase (".exe"))
+            {
+                if (optApps.getToggleState())
+                    ok = extract (zip, i, appDir().getChildFile (e.fromFirstOccurrenceOf ("Apps/", false, false)));
+                continue;
+            }
             for (auto& n : chosen)
             {
                 if (e.startsWith ("VST3/" + n + ".vst3/"))
@@ -386,6 +449,9 @@ public:
         names.addArray (payload.products);
         names.removeEmptyStrings();
         names.removeDuplicates (true);
+
+        if (const auto busy = firstInUse (names); busy.isNotEmpty())
+            return fail (busy + " is in use. Close your DAW and any SKAZI app, then uninstall again. Nothing was changed.");
 
         bool ok = true;
         for (auto& n : names)

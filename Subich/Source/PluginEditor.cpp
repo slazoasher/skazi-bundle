@@ -22,11 +22,17 @@ namespace
         }
     }
 
+    const Colour amber { 0xfff2a33a }, amberDim { 0xffb8792a }, ivory { 0xffececec }, steel { 0xff8a8a90 };
+
+    // a dark recessed screen with a thin graphite rim
     void darkScreen (Graphics& g, Rectangle<float> b)
     {
-        skin::drawInsetPanel (g, b, 6.0f);
-        g.setColour (Colour (0xff070707));
-        g.fillRoundedRectangle (b.reduced (7.0f), 4.0f);
+        g.setColour (Colour (0xff1c1c1f));
+        g.fillRoundedRectangle (b, 6.0f);
+        g.setColour (Colour (0xff0c0c0e));
+        g.fillRoundedRectangle (b.reduced (3.0f), 6.0f);
+        g.setColour (Colour (0xff2a2a2e));
+        g.drawRoundedRectangle (b.reduced (3.5f), 6.0f, 1.0f);
     }
 
     void infoTag (Graphics& g, Rectangle<float> inner, const String& text)
@@ -35,7 +41,7 @@ namespace
         const float tw = GlyphArrangement::getStringWidth (g.getCurrentFont(), text) + 14.0f;
         g.setColour (Colours::black.withAlpha (0.65f));
         g.fillRoundedRectangle (inner.getX() + 6, inner.getY() + 6, tw, 17, 4);
-        g.setColour (skin::red2);
+        g.setColour (amber);
         g.drawText (text, (int) inner.getX() + 13, (int) inner.getY() + 6, (int) tw, 17, Justification::left);
     }
 }
@@ -74,12 +80,9 @@ void ScopeView::paint (Graphics& g)
         const float y = in.getCentreY() - at (start + i) / peak * in.getHeight() * 0.42f;
         if (i == 0) p.startNewSubPath (x, y); else p.lineTo (x, y);
     }
-    for (int i = 3; i > 0; --i)
-    {
-        g.setColour (skin::red2.withAlpha (0.1f));
-        g.strokePath (p, PathStrokeType (2.0f + i * 3.0f));
-    }
-    g.setColour (skin::red2);
+    g.setColour (amber.withAlpha (0.15f));
+    g.strokePath (p, PathStrokeType (5.0f));
+    g.setColour (amber);
     g.strokePath (p, PathStrokeType (2.0f));
 
     static const char* modes[] = { "MONO", "LEGATO", "POLY" };
@@ -128,9 +131,9 @@ void FilterView::paint (Graphics& g)
     }
     fill.lineTo (in.getRight(), in.getBottom());
     fill.closeSubPath();
-    g.setGradientFill (ColourGradient (skin::red2.withAlpha (0.25f), 0, in.getY(), skin::red2.withAlpha (0.02f), 0, in.getBottom(), false));
+    g.setGradientFill (ColourGradient (amber.withAlpha (0.18f), 0, in.getY(), amber.withAlpha (0.01f), 0, in.getBottom(), false));
     g.fillPath (fill);
-    g.setColour (skin::red2);
+    g.setColour (ivory);
     g.strokePath (line, PathStrokeType (2.2f));
 
     static const char* types[] = { "LP24", "LP12", "HP12", "BP", "NOTCH", "ACID" };
@@ -192,7 +195,7 @@ void PerfWheel::paint (Graphics& g)
     // position marker (and the centre notch on the pitch wheel)
     const float pos = centred ? 0.5f - value * 0.5f : 1.0f - value;
     const float my = wheel.getY() + pos * wheel.getHeight();
-    g.setColour (skin::red2);
+    g.setColour (amber);
     g.fillRect (wheel.getX() + 1, my - 2.0f, wheel.getWidth() - 2, 4.0f);
     if (centred)
     {
@@ -218,9 +221,9 @@ void PerfWheel::mouseUp (const MouseEvent&)
 
 //==============================================================================
 SubichEditor::SubichEditor (SubichProcessor& p)
-    : EditorBase (p, "SUB", "ICH", String::fromUTF8 ("BASS + SUB BASS SYNTH  \xc2\xb7  BY ASHER SWISSA"),
-                  String::fromUTF8 ("SUBICH v1.0  \xc2\xb7  1000 BASS PRESETS  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT")),
-      sp (p), scope (p), filter (p), ampEnv (p, "a", Colour (0xffffe14d)), filtEnv (p, "f", Colour (0xffffb000)),
+    : EditorBase (p, "SUB", "ICH", String::fromUTF8 ("SUPER BASS SYNTH  \xc2\xb7  BY ASHER SWISSA"),
+                  String::fromUTF8 ("SUBICH v2.0  \xc2\xb7  1200 BASS PRESETS  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT")),
+      sp (p), scope (p), filter (p), ampEnv (p, "a", amber), filtEnv (p, "f", ivory),
       keys (p.keyboard, MidiKeyboardComponent::horizontalKeyboard),
       pitchWheel ("PITCH", true, [&p] { return p.engine.uiBend.load(); },
                   [&p] (float v) { p.screenPitch.store (v); p.pitchMoved.store (true); }),
@@ -230,14 +233,14 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     namespace ic = skazi::icons;
     const std::vector<skazi::ChoiceRow::Icon> waveIcons { ic::sine, ic::tri, ic::saw, ic::square, ic::pulse, ic::fm, ic::noise };
     const std::vector<skazi::ChoiceRow::Icon> lfoIcons { ic::sine, ic::tri, ic::saw, ic::square, ic::sh };
-    const auto red = skin::red2, orange = Colour (0xffff5a1f), green = Colour (0xff22e3a5), grey = Colour (0xffc0c0c0);
+    const auto red = amber, orange = amberDim, green = ivory, grey = steel;
 
     addAndMakeVisible (scope);
     addAndMakeVisible (filter);
     addAndMakeVisible (ampEnv);
     addAndMakeVisible (filtEnv);
 
-    o1wave = &addChoiceRow ("o1wave", waveIcons);
+    o1wave = &addChoiceRow ("o1wave", waveIcons, amber);
     o1oct = &addKnob ("o1oct", "OCT", red, "oct", 28);  o1semi = &addKnob ("o1semi", "SEMI", red, "st", 28);
     o1fine = &addKnob ("o1fine", "FINE", red, "ct", 28); o1shape = &addKnob ("o1shape", "SHAPE", red, "%", 28);
     o1level = &addKnob ("o1level", "LEVEL", red, "%", 28);
@@ -257,7 +260,7 @@ SubichEditor::SubichEditor (SubichProcessor& p)
 
     f1type = &addCombo ("f1type");
     f2type = &addCombo ("f2type");
-    routing = &addChoiceRow ("routing");
+    routing = &addChoiceRow ("routing", {}, amber);
     const char* fn[] = { "cut", "res", "env", "drive", "key" };
     const char* fl[] = { "CUTOFF", "RESO", "ENV", "DRIVE", "KEY" };
     const char* fs[] = { "Hz", "%", "%", "%", "%" };
@@ -271,32 +274,48 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     const char* es[] = { "ms", "ms", "%", "ms" };
     for (int i = 0; i < 4; ++i)
     {
-        amp[i] = &addKnob (String ("a") + String (en[i]).toLowerCase(), en[i], Colour (0xffffe14d), es[i], 28);
-        fenv[i] = &addKnob (String ("f") + String (en[i]).toLowerCase(), en[i], Colour (0xffffb000), es[i], 28);
+        amp[i] = &addKnob (String ("a") + String (en[i]).toLowerCase(), en[i], amber, es[i], 28);
+        fenv[i] = &addKnob (String ("f") + String (en[i]).toLowerCase(), en[i], ivory, es[i], 28);
     }
 
-    l1shape = &addChoiceRow ("l1shape", lfoIcons, Colour (0xff7aa2ff));
-    l2shape = &addChoiceRow ("l2shape", lfoIcons, Colour (0xffc084fc));
+    l1shape = &addChoiceRow ("l1shape", lfoIcons, steel);
+    l2shape = &addChoiceRow ("l2shape", lfoIcons, steel);
     l1sync = &addToggle ("l1sync", "SYNC"); l2sync = &addToggle ("l2sync", "SYNC");
     l1rate = &addCombo ("l1rate"); l2rate = &addCombo ("l2rate");
     l1dest = &addCombo ("l1dest"); l2dest = &addCombo ("l2dest");
-    l1hz = &addKnob ("l1hz", "RATE", Colour (0xff7aa2ff), "Hz", 32); l1depth = &addKnob ("l1depth", "DEPTH", Colour (0xff7aa2ff), "%", 32);
-    l2hz = &addKnob ("l2hz", "RATE", Colour (0xffc084fc), "Hz", 32); l2depth = &addKnob ("l2depth", "DEPTH", Colour (0xffc084fc), "%", 32);
+    l1hz = &addKnob ("l1hz", "RATE", steel, "Hz", 32); l1depth = &addKnob ("l1depth", "DEPTH", steel, "%", 32);
+    l2hz = &addKnob ("l2hz", "RATE", steel, "Hz", 32); l2depth = &addKnob ("l2depth", "DEPTH", steel, "%", 32);
     l1hz->setFormatter ([] (double v) { return String (v, 2) + " Hz"; });
     l2hz->setFormatter ([] (double v) { return String (v, 2) + " Hz"; });
 
-    mode = &addChoiceRow ("mode");
+    mode = &addChoiceRow ("mode", {}, amber);
     glide = &addKnob ("glide", "GLIDE", skin::white, "ms", 28); velo = &addKnob ("velo", "VELO", skin::white, "%", 28);
     bend = &addKnob ("bend", "BEND", skin::white, "st", 28);    drive = &addKnob ("drive", "DRIVE", skin::white, "%", 28);
     vol = &addKnob ("vol", "VOL", skin::white, "dB", 30);
     outMeter = &addMeter (p.engine.uiOut);
 
+    // SUPER BASS
+    const auto pink = amber, cyan = ivory, lime = amberDim, violet = ivory;
+    uni = &addKnob ("uni", "VOICES", pink, "", 28); unidet = &addKnob ("unidet", "DETUNE", pink, "%", 28); uniwid = &addKnob ("uniwid", "WIDTH", pink, "%", 28);
+    penv = &addKnob ("penv", "AMOUNT", orange, "st", 28); pdec = &addKnob ("pdec", "DECAY", orange, "ms", 28);
+    split = &addToggle ("split", "ON"); xover = &addKnob ("xover", "X-OVER", green, "Hz", 28);
+    split->setTooltip ("Below X-OVER the bass stays clean and mono; DRIVE, DIST, FORMANT and OTT only hit the top");
+    dson = &addToggle ("dson", "ON"); dstype = &addCombo ("dstype");
+    dsamt = &addKnob ("dsamt", "AMOUNT", red, "%", 28); dsmix = &addKnob ("dsmix", "MIX", red, "%", 28);
+    fmon = &addToggle ("fmon", "ON");
+    fmon->setTooltip ("Talking 'yoy' bass: three vowel formants. Point an LFO at FORMANT VOWEL to make it talk");
+    vowel = &addKnob ("vowel", "VOWEL", cyan, "%", 28); fmres = &addKnob ("fmres", "RESO", cyan, "%", 28); fmmix = &addKnob ("fmmix", "MIX", cyan, "%", 28);
+    vowel->setFormatter ([] (double v) { static const char* n[] = { "A", "E", "I", "O", "U" }; return String (n[jlimit (0, 4, (int) std::round (v / 25.0))]); });
+    ott = &addKnob ("ott", "DEPTH", lime, "%", 28);
+    prate = &addCombo ("prate");
+    pump = &addKnob ("pump", "DEPTH", violet, "%", 28); prel = &addKnob ("prel", "RELEASE", violet, "%", 28);
+
     keys.setAvailableRange (24, 71);
     keys.setColour (MidiKeyboardComponent::whiteNoteColourId, Colour (0xffe9eaec));
     keys.setColour (MidiKeyboardComponent::blackNoteColourId, Colour (0xff111113));
     keys.setColour (MidiKeyboardComponent::keySeparatorLineColourId, Colour (0xff6b6e73));
-    keys.setColour (MidiKeyboardComponent::keyDownOverlayColourId, skin::red);
-    keys.setColour (MidiKeyboardComponent::mouseOverKeyOverlayColourId, skin::red.withAlpha (0.3f));
+    keys.setColour (MidiKeyboardComponent::keyDownOverlayColourId, amber);
+    keys.setColour (MidiKeyboardComponent::mouseOverKeyOverlayColourId, amber.withAlpha (0.25f));
     keys.setColour (MidiKeyboardComponent::shadowColourId, Colours::black.withAlpha (0.3f));
     keys.setColour (MidiKeyboardComponent::upDownButtonBackgroundColourId, skin::panel2);
     addAndMakeVisible (keys);
@@ -320,7 +339,8 @@ SubichEditor::SubichEditor (SubichProcessor& p)
     addAndMakeVisible (panicBtn);
     addAndMakeVisible (randomBtn);
 
-    setSize (1000, 684);
+    useProSkin();
+    setSize (1000, 788);
 }
 
 void SubichEditor::layout()
@@ -398,14 +418,30 @@ void SubichEditor::layout()
     put (*vol, 924, y2 + 28, 30, 56);
     outMeter->setBounds (946, y2 + 92, 12, 62);
 
+    // row 3: SUPER BASS
+    const int y3 = 564, h3 = 96, ky = y3 + 30;
+    auto superPanel = [&] (int x, int w, const String& title, skazi::ParamToggle* on)
+    {
+        panel ({ x, y3, w, h3 }, title);
+        if (on != nullptr) on->setBounds (x + w - 42, y3 + 6, 36, 20);
+    };
+    superPanel (20, 140, "UNISON", nullptr);       knobRow ({ uni, unidet, uniwid }, 24, ky, 28, 44);
+    superPanel (168, 108, "PITCH ENV", nullptr);   knobRow ({ penv, pdec }, 172, ky, 28, 50);
+    superPanel (284, 128, "CLEAN SUB", split);     knobRow ({ xover }, 320, ky, 28, 56);
+    superPanel (420, 170, "DIST", dson);           dstype->setBounds (476, y3 + 5, 68, 21); knobRow ({ dsamt, dsmix }, 441, ky, 28, 64);
+    superPanel (598, 150, "FORMANT", fmon);        knobRow ({ vowel, fmres, fmmix }, 602, ky, 28, 47);
+    superPanel (756, 66, "OTT", nullptr);          knobRow ({ ott }, 762, ky, 28, 54);
+    superPanel (830, 150, "PUMP", nullptr);        prate->setBounds (894, y3 + 5, 62, 21); knobRow ({ pump, prel }, 841, ky, 28, 64);
+
     // performance strip: wheels, glide, panic, random, then the keyboard
-    panel ({ 20, 564, 236, 76 }, {});
-    pitchWheel.setBounds (28, 567, 34, 70);
-    modWheel.setBounds (68, 567, 34, 70);
-    put (*glideBig, 104, 568, 34, 56);
-    panicBtn.setBounds (166, 572, 82, 28);
-    randomBtn.setBounds (166, 606, 82, 28);
-    keys.setBounds (264, 564, 716, 76);
+    const int y4 = 668;
+    panel ({ 20, y4, 236, 76 }, {});
+    pitchWheel.setBounds (28, y4 + 3, 34, 70);
+    modWheel.setBounds (68, y4 + 3, 34, 70);
+    put (*glideBig, 104, y4 + 4, 34, 56);
+    panicBtn.setBounds (166, y4 + 8, 82, 28);
+    randomBtn.setBounds (166, y4 + 42, 82, 28);
+    keys.setBounds (264, y4, 716, 76);
     keys.setKeyWidth (716.0f / 28.0f);
     keys.setLowestVisibleKey (24);
 }

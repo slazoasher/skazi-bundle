@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary (Apple Silicon + Intel)")
 
-project(MIDIGOD VERSION 1.1.0)
+project(MIDIGOD VERSION 1.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,11 +28,12 @@ juce_add_plugin(MidiGod
     PLUGIN_CODE              Mgod
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "MIDI GOD"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/MidiGod.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        TRUE
     IS_MIDI_EFFECT           FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD  FALSE
     VST3_CATEGORIES          Instrument Generator
     AU_MAIN_TYPE             kAudioUnitType_MusicDevice)

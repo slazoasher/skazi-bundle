@@ -21,6 +21,7 @@ juce_add_plugin(FilterFish
     PLUGIN_MANUFACTURER_CODE Aswi
     PLUGIN_CODE Ffsh
     PRODUCT_NAME "The FilterFish"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/FilterFish.png"
     FORMATS VST3 AU Standalone
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE

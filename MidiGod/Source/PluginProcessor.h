@@ -51,6 +51,13 @@ public:
     const juce::String& getAudioStatus() const { return audioStatus; }
     void backToGenerator();
 
+    // Editing in the piano roll. A note is found by its pitch and start (beats); edits stay until the loop is
+    // regenerated (new genre, role, variation, knob or audio). QUANTIZE still applies on top of them.
+    bool moveNote (int pitch, double start, double newStart, int newPitch);
+    bool deleteNote (int pitch, double start);
+    bool isEdited() const { return edited; }
+    double editGrid() const; // the step arrows and dragging snap to
+
     // The current loop as a .mid in the temp folder, ready to drag into the DAW
     juce::File writeMidiFile() const;
     bool saveMidiFile (const juce::File& target) const;
@@ -71,11 +78,17 @@ private:
     bool fromAudio = false, audioDrums = false;
     std::vector<midigod::Note> audioNotes;
     double audioLength = 16.0;
-    juce::String audioName, audioStatus { "DROP A WAV / MP3 / FLAC HERE OR CLICK TO LOAD" };
+    juce::String audioName, audioStatus { "DRAG A CLIP FROM YOUR DAW OR DROP A FILE HERE" };
     int audioMode = 0;
     juce::File audioFile;
 
-    std::vector<float> lastIdentity, lastShape, lastFinish, lastAnalysis;
+    // notes the user moved: a copy of the loop they started from, and its notes as edited
+    bool edited = false;
+    std::shared_ptr<const midigod::Pattern> editBase;
+    std::vector<midigod::Note> editNotes;
+    bool beginEdit();
+
+    std::vector<float> lastIdentity, lastShape, lastFinish, lastAnalysis, lastQuant;
     void rememberWatched();
 
     struct Event { int sample; bool on; int note, velocity; bool fromHost; bool bend = false; float bendValue = 0.0f; };

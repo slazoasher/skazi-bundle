@@ -3,8 +3,8 @@
 #include "PluginProcessor.h"
 #include "../../Common/SkaziUI.h"
 
-// The effect's loudness (red), filter (green) and pitch (white) across its bars, with a playhead,
-// and the Splice sample's waveform where it lands in the effect
+// Launch control: the effect's loudness (gold), filter (green) and pitch (blue) across its bars on a green CRT,
+// the Splice sample's waveform where it lands, and while it plays a burning head with ALT (pitch) and T-minus (bars to the drop)
 class BambaDisplay : public juce::Component
 {
 public:
@@ -52,6 +52,7 @@ public:
 protected:
     void layout() override;
     void tick() override;
+    void paintExtras (juce::Graphics&) override;
 
 private:
     BambaProcessor& bp;

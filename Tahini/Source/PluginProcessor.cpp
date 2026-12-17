@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "../../Common/SafeInput.h"
 #include "../../Common/UpdateNotice.h"
 #include "PluginEditor.h"
 #include "Presets.h"
@@ -27,6 +28,7 @@ void TahiniProcessor::prepareToPlay (double sampleRate, int)
 void TahiniProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    skazi::scrubNonFinite (buffer);   // one bad sample would otherwise break it until reload
     engine.process (buffer, settings(), getPlayHead());
     finishBlock (buffer); // smooth preset changes
 }

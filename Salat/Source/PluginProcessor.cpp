@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "../../Common/SafeInput.h"
 #include "../../Common/UpdateNotice.h"
 #include "PluginEditor.h"
 #include "Presets.h"
@@ -28,6 +29,7 @@ void SalatProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 void SalatProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    skazi::scrubNonFinite (buffer);   // one bad sample would otherwise break it until reload
     engine.process (buffer, settings(), skazi::hostTime (getPlayHead()));
     finishBlock (buffer); // smooth preset changes
 }

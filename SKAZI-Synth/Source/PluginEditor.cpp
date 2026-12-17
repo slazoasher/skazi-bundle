@@ -181,18 +181,16 @@ public:
         auto r = getLocalBounds().toFloat();
         if (Acid::skin == Acid::Bully)
         {
-            // BULLY glass panel: dark violet glass, rainbow frame, neon dot + title
+            // BULLY panel: flat graphite, thin rim, accent tick + title
             auto body = r.reduced (1.f);
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xe0140c2c), 0.f, body.getY(), juce::Colour (0xd40a0618), 0.f, body.getBottom(), false));
-            g.fillRoundedRectangle (body, 11.f);
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1e1e21), 0.f, body.getY(), juce::Colour (0xff1a1a1d), 0.f, body.getBottom(), false));
+            g.fillRoundedRectangle (body, 6.f);
             g.setGradientFill (Acid::rainbow (body.getX(), body.getY(), body.getRight(), body.getBottom()));
-            g.drawRoundedRectangle (body.reduced (0.5f), 11.f, 1.4f);
+            g.drawRoundedRectangle (body.reduced (0.5f), 6.f, 1.f);
             g.setColour (juce::Colours::white.withAlpha (0.05f));
             g.drawHorizontalLine ((int) body.getY() + 2, body.getX() + 10.f, body.getRight() - 10.f);
-            g.setColour (accent.withAlpha (0.4f));
-            g.fillEllipse (body.getX() + 9.f, 12.f, 13.f, 13.f);
             g.setColour (accent);
-            g.fillEllipse (body.getX() + 12.f, 15.f, 7.f, 7.f);
+            g.fillRect (body.getX() + 12.f, 13.f, 2.f, 11.f);
             g.setColour (Acid::text);
             g.setFont (Acid::font (13.5f));
             g.drawText (title.toUpperCase(), 30, 8, 420, 22, juce::Justification::centredLeft);
@@ -1310,10 +1308,12 @@ public:
     {
         auto r = getLocalBounds().toFloat().reduced (3.f);
         const float pulse = 0.5f + 0.5f * std::sin (phase);
-        const auto hot = juce::Colour (0xffffe14d), pink = juce::Colour (0xffff2bd6);
+        const bool studio = Acid::skin == Acid::Bully; // graphite skin: flat red, no glow
+        const auto hot = studio ? juce::Colour (0xfff05a4e) : juce::Colour (0xffffe14d),
+                   pink = studio ? juce::Colour (0xffc8281f) : juce::Colour (0xffff2bd6);
 
         // glow
-        for (int i = 3; i > 0; --i)
+        for (int i = studio ? 0 : 3; i > 0; --i)
         {
             g.setColour (pink.withAlpha ((0.10f + 0.10f * pulse + (over ? 0.08f : 0.f)) / (float) i));
             g.fillRoundedRectangle (r.expanded ((float) i * 1.6f), 9.f + (float) i);
@@ -2342,42 +2342,23 @@ public:
         g.drawText ("PRESET", 360, 14, 400, 14, juce::Justification::centred);
     }
 
-    // BULLY look: a blurred rainbow swirl under a dark veil with star dust, glass header, rainbow rule
+    // BULLY look: flat graphite backdrop, header strip, one hairline
     void paintBully (juce::Graphics& g)
     {
         if (backdrop.getWidth() != getWidth() || backdrop.getHeight() != getHeight())
         {
-            const int sw = 96, sh = 72;
-            juce::Image small (juce::Image::RGB, sw, sh, false);
-            for (int y = 0; y < sh; ++y)
-                for (int x = 0; x < sw; ++x)
-                {
-                    const float dx = (x - sw * 0.5f) / sw, dy = (y - sh * 0.45f) / sh;
-                    const float a = std::atan2 (dy, dx) / juce::MathConstants<float>::twoPi + 0.5f;
-                    const float swirl = std::fmod (a + std::sqrt (dx * dx + dy * dy) * 0.9f + 1.f, 1.f);
-                    small.setPixelAt (x, y, juce::Colour::fromHSV (std::fmod (0.83f + swirl, 1.f), 0.95f, 1.f, 1.f));
-                }
             backdrop = juce::Image (juce::Image::RGB, getWidth(), getHeight(), false);
             juce::Graphics bg (backdrop);
-            bg.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            bg.drawImage (small, 0, 0, getWidth(), getHeight(), 0, 0, sw, sh);
-            bg.setColour (juce::Colour (0xff07040f).withAlpha (0.76f));
+            bg.setGradientFill (juce::ColourGradient (juce::Colour (0xff17171a), 0.f, 0.f, juce::Colour (0xff111113), 0.f, (float) getHeight(), false));
             bg.fillAll();
-            juce::Random rnd (7);
-            for (int i = 0; i < 320; ++i)
-            {
-                bg.setColour (juce::Colours::white.withAlpha (0.05f + rnd.nextFloat() * 0.18f));
-                const float sz = 0.6f + rnd.nextFloat() * 1.4f;
-                bg.fillEllipse (rnd.nextFloat() * getWidth(), rnd.nextFloat() * getHeight(), sz, sz);
-            }
-            bg.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.08f), 0.f, 0.f, juce::Colours::white.withAlpha (0.02f), 0.f, 100.f, false));
+            bg.setColour (juce::Colour (0xff1a1a1d));
             bg.fillRect (0, 0, getWidth(), 100);
-            bg.setGradientFill (Acid::rainbow (0.f, 0.f, (float) getWidth(), 0.f));
-            bg.fillRect (0, 100, getWidth(), 2);
+            bg.setColour (Acid::line);
+            bg.fillRect (0, 100, getWidth(), 1);
         }
         g.drawImageAt (backdrop, 0, 0);
 
-        // logo in a rainbow frame, then the rainbow SKAZI wordmark and byline
+        // logo in a graphite frame, then the white SKAZI wordmark and a red byline
         g.setColour (juce::Colours::black);
         g.fillRoundedRectangle (16.f, 10.f, 112.f, 62.f, 7.f);
         g.setGradientFill (Acid::rainbow (16.f, 10.f, 128.f, 72.f));
@@ -2392,14 +2373,13 @@ public:
         ga.addLineOfText (juce::Font (juce::FontOptions ("Impact", 44.f, juce::Font::plain)).withExtraKerningFactor (0.08f), "SKAZI", 140.f, 52.f);
         juce::Path word;
         ga.createPath (word);
-        juce::DropShadow (juce::Colour (0xffff00c8).withAlpha (0.7f), 12, {}).drawForPath (g, word);
-        g.setGradientFill (Acid::rainbow (140.f, 0.f, 140.f + word.getBounds().getWidth(), 0.f));
+        g.setColour (Acid::text);
         g.fillPath (word);
         juce::GlyphArrangement by;
         by.addLineOfText (Acid::font (12.5f).withExtraKerningFactor (0.2f), "BY ASHER SWISSA", 141.f, 72.f);
         juce::Path byP;
         by.createPath (byP);
-        g.setGradientFill (Acid::rainbow (141.f, 0.f, 141.f + byP.getBounds().getWidth(), 0.f));
+        g.setColour (Acid::green);
         g.fillPath (byP);
         g.setColour (Acid::dim);
         g.setFont (Acid::font (9.f).withExtraKerningFactor (0.2f));

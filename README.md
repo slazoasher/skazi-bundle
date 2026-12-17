@@ -4,7 +4,7 @@
 
 <h1 align="center">SKAZI Bundle</h1>
 
-<p align="center"><strong>19 free instruments, effects and MIDI tools by Asher Swissa.</strong><br>
+<p align="center"><strong>27 free instruments, effects and MIDI tools by Asher Swissa.</strong><br>
 One installer for Windows. One for Mac.</p>
 
 <p align="center">
@@ -35,7 +35,7 @@ One installer for Windows. One for Mac.</p>
 
 ## Plugin collection
 
-Browse all 19 plugins by category. Select a screenshot to enlarge it or a plugin name to view its source.
+Browse all 27 plugins by category. Select a screenshot to enlarge it or a plugin name to view its source.
 
 ### Instruments
 
@@ -93,6 +93,26 @@ Browse all 19 plugins by category. Select a screenshot to enlarge it or a plugin
       <strong><a href="TBON303/">TBON 303</a></strong><br>
       Acid bass line synth<br>
       <sub>544 presets</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="docs/img/skazon-960.webp"><img src="docs/img/skazon-480.webp" alt="SKAZON plugin interface" width="260"></a><br>
+      <strong><a href="Skazon/">SKAZON</a></strong><br>
+      Hybrid wavetable + granular synth<br>
+      <sub>972 presets</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/img/skyz-960.webp"><img src="docs/img/skyz-480.webp" alt="SKY Z plugin interface" width="260"></a><br>
+      <strong><a href="Skyz/">SKY Z</a></strong><br>
+      Additive star synth<br>
+      <sub>555 presets</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/img/stb33-960.webp"><img src="docs/img/stb33-480.webp" alt="STB33 plugin interface" width="260"></a><br>
+      <strong><a href="STB33/">STB33</a></strong><br>
+      Acid machine<br>
+      <sub>30 sounds</sub>
     </td>
   </tr>
 </tbody>
@@ -169,6 +189,38 @@ Browse all 19 plugins by category. Select a screenshot to enlarge it or a plugin
       Saturator + widener<br>
       <sub>118 presets</sub>
     </td>
+    <td width="33%" valign="top">
+      <a href="docs/img/skatom-960.webp"><img src="docs/img/skatom-480.webp" alt="SKATOM plugin interface" width="260"></a><br>
+      <strong><a href="Skatom/">SKATOM</a></strong><br>
+      Kinetic reactor filter &amp; multi-FX<br>
+      <sub>37 presets</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/img/skabotic-960.webp"><img src="docs/img/skabotic-480.webp" alt="SKABOTIC plugin interface" width="260"></a><br>
+      <strong><a href="Skabotic/">SKABOTIC</a></strong><br>
+      Robot voice mutator<br>
+      <sub>100 presets</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="docs/img/skrazy-960.webp"><img src="docs/img/skrazy-480.webp" alt="SKRAZY plugin interface" width="260"></a><br>
+      <strong><a href="Skrazy/">SKRAZY</a></strong><br>
+      One-knob pitch + stutter<br>
+      <sub>VST3 + standalone</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/img/skazilayzer-960.webp"><img src="docs/img/skazilayzer-480.webp" alt="SKAZILAYZER plugin interface" width="260"></a><br>
+      <strong><a href="Skazilayzer/">SKAZILAYZER</a></strong><br>
+      Spectrum, level and loudness analyser<br>
+      <sub>5 skins</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/img/squalizer-960.webp"><img src="docs/img/squalizer-480.webp" alt="S-QUALIZER plugin interface" width="260"></a><br>
+      <strong><a href="Squalizer/">S-QUALIZER</a></strong><br>
+      6-band dynamic EQ + tube EQ<br>
+      <sub>14 presets</sub>
+    </td>
   </tr>
 </tbody>
 </table>
@@ -238,9 +290,11 @@ The script builds for Intel and Apple silicon and writes `dist/SKAZI Bundle.pkg`
 
 ### Adding a plugin
 
-1. Add the plugin folder with a JUCE CMake configuration and the **SKAZI** vendor name. Keep existing plugin IDs stable when updating a plugin.
-2. Update the platform build scripts, the Windows installer, and the [Mac installer resources](mac/).
-3. Add the plugin to the [website catalog](docs/demo/plugins.json) and update the collection in this README.
+1. Add the plugin folder with bundle-style CMake (JUCE 8.0.4, vendor **SKAZI**, AU on Mac). Keep existing plugin IDs stable so DAW projects keep loading.
+   Give it an app icon: `python Resources/icons/make_icon.py Resources/icons/skazi_A.png Resources/icons/<Folder>.png "<NAME>"` and add `ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/<Folder>.png"` to `juce_add_plugin` (no icon means a blank white app on Mac).
+2. Register it in `build_bundle.ps1`, `mac/build_mac.sh`, `mac/welcome.html`, `mac/Uninstall SKAZI Bundle.command` and `BundleInstaller/SetupMain.cpp`.
+3. Add it to the [website catalog](docs/demo/plugins.json), to the collection above, and update the plugin and preset counts on the site and in this README.
+4. Push to `main`. CI builds both installers and publishes them as the next release (v1.3, v1.4, ...); the download links point at `releases/latest`, so they serve the new installer as soon as the release is up.
 
 Shared UI components live in [Common](Common/).
 

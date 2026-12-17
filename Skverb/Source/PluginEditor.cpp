@@ -54,6 +54,7 @@ SkverbAudioProcessorEditor::SkverbAudioProcessorEditor (SkverbAudioProcessor& p)
     attach (fltCutoff, ParamIDs::fltCutoff, "40", "18k");
     attach (fltReso, ParamIDs::fltReso, "0", "100");
     attach (fltEnv, ParamIDs::fltEnv, "-", "+");
+    attach (spread, ParamIDs::spread, "0", "100");
     attach (freeze, ParamIDs::freeze);
     attach (sync, ParamIDs::sync);
     attach (killDry, ParamIDs::killDry);
@@ -99,7 +100,7 @@ SkverbAudioProcessorEditor::SkverbAudioProcessorEditor (SkverbAudioProcessor& p)
     getConstrainer()->setFixedAspectRatio ((double) designWidth / (double) designHeight);
     setSize (juce::roundToInt ((float) designWidth * initialScale), juce::roundToInt ((float) designHeight * initialScale));
 
-    startTimerHz (60);
+    startTimerHz (30);   // 30 fps is smooth for meters; 60 doubled the paint load on every host
 }
 
 SkverbAudioProcessorEditor::~SkverbAudioProcessorEditor()
@@ -148,7 +149,7 @@ void SkverbAudioProcessorEditor::timerCallback()
     for (auto* b : { &prevPreset, &nextPreset, &randomButton })
         if (b->flash > 0.0f)
         {
-            b->flash = juce::jmax (0.0f, b->flash - 0.06f);
+            b->flash = juce::jmax (0.0f, b->flash - 0.12f);
             b->repaint();
         }
 
@@ -202,7 +203,8 @@ void SkverbAudioProcessorEditor::layout()
         { { 963, 532, 187, 16 }, "SHIMMER" },
         { { 50, 706, 200, 16 },  "REVERSE" },
         { { 274, 706, 430, 16 }, "TAIL FILTER" },
-        { { 728, 706, 422, 16 }, "DYNAMICS" },
+        { { 728, 706, 300, 16 }, "DYNAMICS" },
+        { { 1052, 706, 98, 16 }, "STEREO" },
         { { 50, 880, 386, 16 },  "OUTPUT" },
         { { 460, 880, 690, 16 }, "LEVEL" },
     };
@@ -230,7 +232,8 @@ void SkverbAudioProcessorEditor::layout()
     row ({ 50, 728, 200, 128 }, { &revAmount, &revTime });
     filterSelector.setBounds (280, 730, 70, 124);
     row ({ 356, 728, 348, 128 }, { &fltCutoff, &fltReso, &fltEnv });
-    row ({ 728, 728, 422, 128 }, { &duck, &duckRelease, &drive });
+    row ({ 728, 728, 300, 128 }, { &duck, &duckRelease, &drive });
+    row ({ 1052, 728, 98, 128 }, { &spread });
 
     row ({ 50, 902, 260, 128 }, { &mix, &output });
     killDry.setBounds (316, 948, 120, 36);
@@ -278,8 +281,9 @@ juce::Image SkverbAudioProcessorEditor::renderFaceTexture() const
 void SkverbAudioProcessorEditor::renderBackground()
 {
     const float scale = juce::Component::getApproximateScaleFactorForComponent (&canvas);
-    auto& image = canvas.background;
-    image = juce::Image (juce::Image::ARGB, juce::roundToInt ((float) designWidth * scale), juce::roundToInt ((float) designHeight * scale), true);
+    // Drawn in software (a native Direct2D image does a blocking GPU readback per Graphics), then converted once to
+    // a native image so the window doesn't re-upload it on every repaint.
+    juce::Image image (juce::Image::ARGB, juce::roundToInt ((float) designWidth * scale), juce::roundToInt ((float) designHeight * scale), true, juce::SoftwareImageType());
     juce::Graphics g (image);
     g.addTransform (juce::AffineTransform::scale (scale));
 
@@ -364,7 +368,7 @@ void SkverbAudioProcessorEditor::renderBackground()
     Theme::grooveH (g, 50.0f, 1150.0f, 696.0f);
     for (float x : { 436.0f, 740.0f, 951.0f })
         Theme::grooveV (g, x, 536.0f, 684.0f);
-    for (float x : { 262.0f, 716.0f })
+    for (float x : { 262.0f, 716.0f, 1040.0f })
         Theme::grooveV (g, x, 710.0f, 858.0f);
     Theme::grooveH (g, 50.0f, 1150.0f, 870.0f);
     Theme::grooveV (g, 448.0f, 884.0f, 1032.0f);
@@ -373,8 +377,9 @@ void SkverbAudioProcessorEditor::renderBackground()
         Theme::sectionTitle (g, section.title, section.bounds.toFloat());
 
     const auto footer = juce::Rectangle<float> (50.0f, bounds.getBottom() - 22.0f, 1100.0f, 14.0f);
-    Theme::legendText (g, "SKAZI REVERB  V1.1", footer, juce::Justification::centredLeft, Theme::legendDim, 0.22f, 9.5f);
+    Theme::legendText (g, "SKAZI REVERB  V1.2", footer, juce::Justification::centredLeft, Theme::legendDim, 0.22f, 9.5f);
     Theme::legendText (g, "DESIGNED BY ASHER SWISSA", footer, juce::Justification::centredRight, Theme::legendDim, 0.22f, 9.5f);
+    canvas.background = juce::NativeImageType().convert (image);
 }
 
 void SkverbAudioProcessorEditor::resized()

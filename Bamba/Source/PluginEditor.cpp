@@ -3,13 +3,24 @@
 using namespace juce;
 using namespace bamba;
 
+namespace
+{
+    Font mono (float size, float kern = 0.0f) { return skin::monoFont (size).withExtraKerningFactor (kern); }
+    const Colour kGold (0xffffd94a), kFilt (0xff7affc0), kPitch (0xff7ad7ff), kSample (0xff6fc8ff), kTag (0xffffcc00);
+}
+
 void BambaDisplay::paint (Graphics& g)
 {
-    auto b = getLocalBounds().toFloat();
-    skin::drawInsetPanel (g, b, 6.0f);
-    auto in = b.reduced (7.0f);
-    g.setColour (Colour (0xff070707));
-    g.fillRoundedRectangle (in, 4.0f);
+    const auto b = getLocalBounds().toFloat();
+    Path clip; clip.addRoundedRectangle (b, 8.0f);
+    g.saveState();
+    g.reduceClipRegion (clip);
+    {
+        ColourGradient bg (Colour (0xff0f2410), b.getCentreX(), b.getHeight() * 1.2f, Colour (0xff040904), b.getCentreX() + b.getWidth() * 0.7f, b.getHeight() * 1.2f, true);
+        g.setGradientFill (bg);
+        g.fillRect (b);
+    }
+    const auto in = b.reduced (40.0f, 0.0f).withTrimmedTop (30.0f).withTrimmedBottom (26.0f);
 
     const auto s = proc.settings();
     const int bars = s.bars;
@@ -19,18 +30,18 @@ void BambaDisplay::paint (Graphics& g)
 
     // bar grid with labels
     const int beats = bars * 4;
-    g.setFont (skin::font (9.5f));
     for (int i = 0; i <= beats; ++i)
     {
         const float x = in.getX() + in.getWidth() * i / beats;
         const bool bar = i % 4 == 0;
         if (beats > 32 && ! bar) continue;
-        g.setColour (Colours::white.withAlpha (bar ? 0.25f : 0.07f));
-        g.drawVerticalLine ((int) x, in.getY(), in.getBottom());
+        g.setColour (Colour (150, 255, 120).withAlpha (bar ? 0.12f : 0.05f));
+        g.drawVerticalLine ((int) x, 6.0f, b.getBottom() - 18.0f);
         if (bar && i < beats && (bars <= 8 || (i / 4) % 2 == 0))
         {
-            g.setColour (skin::textDim);
-            g.drawText ("BAR " + String (i / 4 + 1), (int) x + 4, (int) in.getBottom() - 15, 60, 12, Justification::left);
+            g.setColour (Colour (160, 255, 130).withAlpha (0.55f));
+            g.setFont (mono (10.0f));
+            g.drawText ("BAR " + String (i / 4 + 1), (int) x + 8, (int) b.getBottom() - 18, 60, 13, Justification::left);
         }
     }
 
@@ -52,14 +63,18 @@ void BambaDisplay::paint (Graphics& g)
             if (x < in.getX() || x > in.getRight()) continue;
             wave.addRectangle (x, mid - pk, juce::jmax (1.0f, pw / n), pk * 2.0f);
         }
-        g.setColour (Colour (0xff6fc8ff).withAlpha (0.10f + 0.22f * s.sampleLevel));
+        g.setColour (kSample.withAlpha (0.10f + 0.22f * s.sampleLevel));
         g.fillPath (wave);
     }
 
     // curves
     const int w = (int) in.getWidth();
-    const float top = in.getY() + 26, bot = in.getBottom() - 18, h = bot - top;
-    Path amp, ampFill, filt, pitch;
+    const float top = in.getY() + 4, bot = in.getBottom() - 6, h = bot - top;
+    const float prog = proc.engine.uiProgress.load();
+    const int headX = prog >= 0.0f ? jlimit (0, w, roundToInt (prog * (float) w)) : -1;
+    Path amp, trail, filt, pitch;
+    Point<float> head;
+    float headPitch = 0.0f;
     double rollPh = 0;
     const float rollAmt = shownType == SnareRoll ? 1.0f : (s.type == RandomFx ? 0.0f : s.roll);
     for (int x = 0; x <= w; ++x)
@@ -87,67 +102,90 @@ void BambaDisplay::paint (Graphics& g)
         }
         const float ya = bot - a * h, yf = bot - (sh.filter * s.sweep + (1.0f - s.sweep)) * h, yp = bot - sh.pitch * h;
         const float px = in.getX() + x;
-        if (x == 0)
-        {
-            amp.startNewSubPath (px, ya); ampFill.startNewSubPath (px, bot); ampFill.lineTo (px, ya);
-            filt.startNewSubPath (px, yf); pitch.startNewSubPath (px, yp);
-        }
-        else { amp.lineTo (px, ya); ampFill.lineTo (px, ya); filt.lineTo (px, yf); pitch.lineTo (px, yp); }
+        if (x == 0) { amp.startNewSubPath (px, ya); filt.startNewSubPath (px, yf); pitch.startNewSubPath (px, yp); }
+        else        { amp.lineTo (px, ya); filt.lineTo (px, yf); pitch.lineTo (px, yp); }
+        if (x <= headX) { if (x == 0) trail.startNewSubPath (px, ya); else trail.lineTo (px, ya); }
+        if (x == headX) { head = { px, ya }; headPitch = sh.pitch; }
     }
-    ampFill.lineTo (in.getRight(), bot);
-    ampFill.closeSubPath();
-    g.setGradientFill (ColourGradient (skin::red2.withAlpha (0.3f), 0, top, skin::red2.withAlpha (0.03f), 0, bot, false));
-    g.fillPath (ampFill);
-    g.setColour (skin::red2.withAlpha (0.25f));
-    g.strokePath (amp, PathStrokeType (6.0f));
-    g.setColour (skin::red2);
-    g.strokePath (amp, PathStrokeType (2.2f));
 
-    Path dashed;
-    const float dashes[] = { 6.0f, 5.0f };
-    PathStrokeType (1.6f).createDashedStroke (dashed, filt, dashes, 2);
-    g.setColour (Colour (0xff22e3a5));
-    g.fillPath (dashed);
-    g.setColour (Colours::white.withAlpha (0.45f));
-    g.strokePath (pitch, PathStrokeType (1.0f));
+    Path dashed, dotted;
+    const float dashes[] = { 6.0f, 4.0f }, dots[] = { 2.0f, 4.0f };
+    PathStrokeType (1.5f).createDashedStroke (dashed, filt, dashes, 2);
+    PathStrokeType (1.5f).createDashedStroke (dotted, pitch, dots, 2);
+    g.setColour (kFilt.withAlpha (0.8f));  g.fillPath (dashed);
+    g.setColour (kPitch.withAlpha (0.8f)); g.fillPath (dotted);
 
-    // playhead
-    const float prog = proc.engine.uiProgress.load();
-    if (prog >= 0.0f)
+    g.setColour (kTag.withAlpha (0.12f)); g.strokePath (amp, PathStrokeType (9.0f, PathStrokeType::curved, PathStrokeType::rounded));
+    g.setColour (Colour (0xffffb400).withAlpha (0.3f)); g.strokePath (amp, PathStrokeType (4.5f, PathStrokeType::curved, PathStrokeType::rounded));
+    g.setColour (kGold); g.strokePath (amp, PathStrokeType (2.2f, PathStrokeType::curved, PathStrokeType::rounded));
+
+    // while it plays: the burnt trail, the head and the sparks it throws off
+    if (headX >= 0)
     {
-        const float px = in.getX() + prog * in.getWidth();
-        for (int i = 3; i > 0; --i)
+        g.setColour (Colour (0xfffff3c0)); g.strokePath (trail, PathStrokeType (2.5f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour (Colour (255, 240, 180).withAlpha (0.35f));
+        g.drawVerticalLine ((int) head.x, 6.0f, b.getBottom() - 18.0f);
+        Random r ((int64) (Time::getMillisecondCounter() / 40));
+        for (int i = 0; i < 16; ++i)
         {
-            g.setColour (Colours::white.withAlpha (0.08f));
-            g.fillRect (px - i * 2.0f, in.getY(), 2.0f + i * 4.0f, in.getHeight());
+            const float age = r.nextFloat();
+            const auto sp = head.translated (-age * 60.0f - r.nextFloat() * 10.0f, (r.nextFloat() - 0.3f) * 30.0f * age + age * age * 40.0f);
+            const auto c = i % 3 == 0 ? Colour (0xffff7a20) : Colour (0xffffd060);
+            g.setColour (c.withAlpha (0.3f * (1.0f - age)));
+            g.fillEllipse (sp.x - 4.0f, sp.y - 4.0f, 8.0f, 8.0f);
+            g.setColour (c.withAlpha (1.0f - age));
+            g.fillEllipse (sp.x - 1.5f, sp.y - 1.5f, 3.0f, 3.0f);
         }
-        g.setColour (Colours::white);
-        g.fillRect (px - 1.0f, in.getY(), 2.0f, in.getHeight());
+        ColourGradient glow (Colours::white, head.x, head.y, Colour (255, 180, 0).withAlpha (0.0f), head.x + 26.0f, head.y, true);
+        glow.addColour (0.25, Colour (0xffffe07a));
+        glow.addColour (0.5, Colour (255, 200, 40).withAlpha (0.45f));
+        g.setGradientFill (glow);
+        g.fillEllipse (head.x - 26.0f, head.y - 26.0f, 52.0f, 52.0f);
     }
 
-    // info + legend
+    // scan lines
+    for (float y = 1.0f; y < b.getHeight(); y += 3.0f)
+    {
+        g.setColour (Colours::black.withAlpha (0.2f));
+        g.fillRect (0.0f, y, b.getWidth(), 1.0f);
+    }
+
+    // info, legend and the launch readout
     static const char* names[] = { "UPLIFTER", "DOWNLIFTER", "NOISE SWEEP", "IMPACT", "SNARE ROLL", "REVERSE CRASH", "LASER", "SIREN", "SUB DROP", "RANDOM FX" };
-    const String dot = String::fromUTF8 ("  \xc2\xb7  ");
+    const String dot = String::fromUTF8 (" \xc2\xb7 ");
     String info = String (names[s.type]);
     if (s.type == RandomFx) info << " (" << names[shownType] << ")";
     info << dot << bars << (bars == 1 ? " BAR" : " BARS") << dot << (s.trigger == Sync ? "EACH NOTE PLAYS THE FULL LENGTH" : "PLAYS WHILE THE NOTE IS HELD");
-    g.setFont (skin::font (10.5f));
-    const float tw = GlyphArrangement::getStringWidth (g.getCurrentFont(), info) + 14.0f;
-    g.setColour (Colours::black.withAlpha (0.65f));
-    g.fillRoundedRectangle (in.getX() + 6, in.getY() + 6, tw, 17, 4);
-    g.setColour (skin::red2);
-    g.drawText (info, (int) in.getX() + 13, (int) in.getY() + 6, (int) tw, 17, Justification::left);
+    g.setFont (mono (11.0f, 0.14f));
+    g.setColour (kTag);
+    g.drawText (info, 12, 7, (int) b.getWidth() - 300, 15, Justification::left);
 
-    g.setFont (skin::font (9.5f));
-    const int lx = (int) in.getRight() - 190, ly = (int) in.getY() + 8;
-    g.setColour (skin::red2);              g.drawText ("LEVEL", lx, ly, 50, 12, Justification::left);
-    g.setColour (Colour (0xff22e3a5));     g.drawText ("FILTER", lx + 54, ly, 50, 12, Justification::left);
-    g.setColour (Colours::white.withAlpha (0.6f)); g.drawText ("PITCH", lx + 112, ly, 50, 12, Justification::left);
-    if (smp != nullptr)
+    int lx = (int) b.getRight() - 12;
+    std::vector<std::pair<String, Colour>> legend { { "PITCH", kPitch }, { "FILTER", kFilt }, { "LEVEL", kGold } };
+    if (smp != nullptr) legend.push_back ({ "SAMPLE", kSample });
+    for (auto& [txt, c] : legend)
     {
-        g.setColour (Colour (0xff6fc8ff));
-        g.drawText ("SAMPLE", lx - 60, ly, 54, 12, Justification::left);
+        const int tw = (int) GlyphArrangement::getStringWidth (g.getCurrentFont(), txt) + 2;
+        lx -= tw;
+        g.setColour (c);
+        g.drawText (txt, lx, 7, tw, 15, Justification::left);
+        lx -= 14;
     }
+
+    const String readout = headX >= 0
+        ? "ALT " + skazi::formatValue (s.pitchFrom + (s.pitchTo - s.pitchFrom) * headPitch, "st") + dot
+              + "T-" + String (jmax (0, (int) std::ceil ((1.0f - prog) * (float) bars - 0.001f))) + " BARS"
+        : "ARMED" + dot + "T-" + String (bars) + (bars == 1 ? " BAR" : " BARS");
+    g.setFont (mono (12.0f, 0.05f));
+    const float rw = GlyphArrangement::getStringWidth (g.getCurrentFont(), readout) + 18.0f;
+    const Rectangle<float> box (b.getRight() - 12.0f - rw, 27.0f, rw, 21.0f);
+    g.setColour (Colours::black.withAlpha (0.4f));
+    g.fillRoundedRectangle (box, 3.0f);
+    g.setColour (kTag.withAlpha (0.5f));
+    g.drawRoundedRectangle (box, 3.0f, 1.0f);
+    g.setColour (kTag);
+    g.drawText (readout, box, Justification::centred);
+    g.restoreState();
 }
 
 //==============================================================================
@@ -159,13 +197,11 @@ void Chips::paint (Graphics& g)
     {
         auto r = Rectangle<float> (i * (w + gap), 0, w, (float) getHeight()).reduced (0.5f);
         const bool on = i == selected;
-        g.setColour (on ? Colour (0xff10161e) : skin::panel2);
-        g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (on ? Colour (0xff6fc8ff) : skin::line);
-        g.drawRoundedRectangle (r, 4.0f, 1.0f);
-        g.setColour (on ? skin::white : skin::textDim);
-        g.setFont (skin::font (jmin (10.0f, r.getHeight() * 0.45f)));
-        g.drawFittedText (labels[i], r.toNearestInt().reduced (2, 0), Justification::centred, 1);
+        const bool lamp = r.getWidth() >= labels[i].length() * 6.4f + 22.0f;
+        const auto text = skin::drawKeycap (g, r, on, false, skin::theme().accent, lamp);
+        g.setColour (on ? skin::MetalLookAndFeel::inkOn (skin::theme().accent) : skin::theme().buttonText);
+        g.setFont (skin::font (jmin (10.5f, r.getHeight() * 0.48f)));
+        g.drawFittedText (labels[i], text.toNearestInt().reduced (2, 0), Justification::centred, 1);
     }
 }
 
@@ -187,44 +223,45 @@ void SampleBrowser::refresh (bool isScanning)
 
 void SampleBrowser::paint (Graphics& g)
 {
+    // a green LCD strip
+    const Colour lcd (0xff9dff7a);
     auto b = getLocalBounds().toFloat();
-    g.setColour (Colour (0xff070707));
+    g.setColour (Colour (0xff081008));
     g.fillRoundedRectangle (b, 4.0f);
-    g.setColour (skin::line);
+    g.setGradientFill (ColourGradient (Colours::black.withAlpha (0.7f), 0, 0, Colours::transparentBlack, 0, 4.0f, false));
+    g.fillRoundedRectangle (b.withHeight (5.0f), 4.0f);
+    g.setColour (Colour (0xff4a5038));
     g.drawRoundedRectangle (b.reduced (0.5f), 4.0f, 1.0f);
-    g.drawVerticalLine (24, 4.0f, b.getBottom() - 4.0f);
-    g.drawVerticalLine (getWidth() - 25, 4.0f, b.getBottom() - 4.0f);
-    g.setColour (skin::white);
-    g.setFont (skin::font (13.0f));
-    g.drawText ("<", 0, 0, 24, getHeight(), Justification::centred);
-    g.drawText (">", getWidth() - 24, 0, 24, getHeight(), Justification::centred);
+    g.setColour (lcd);
+    g.setFont (mono (13.0f));
+    g.drawText ("<", 0, 0, 26, getHeight(), Justification::centred);
+    g.drawText (">", getWidth() - 26, 0, 26, getHeight(), Justification::centred);
 
     auto text = getLocalBounds().reduced (32, 0);
     const String count = scanning ? String ("SCANNING...") : String ((int) list.size()) + " FOUND";
-    g.setFont (skin::font (9.5f));
-    g.setColour (skin::textDim);
+    g.setFont (mono (11.0f));
+    g.setColour (lcd.withAlpha (0.8f));
     g.drawText (count, text, Justification::centredRight);
 
     const auto file = proc.getSampleFile();
-    String name = "SYNTH ONLY  -  PICK A SPLICE RISER WITH < >", info;
+    String name = String::fromUTF8 ("SYNTH ONLY \xc2\xb7 PICK A RISER WITH < >"), info;
     if (proc.getSample() != nullptr && file != File())
     {
         name = file.getFileNameWithoutExtension();
         for (auto& e : proc.library->getEntries())
             if (e.file == file)
-                info = String (RiserLibrary::kindName (e.kind)) + String::fromUTF8 ("  \xc2\xb7  ") + String (e.seconds, 1) + " s";
+                info = String (RiserLibrary::kindName (e.kind)) + String::fromUTF8 (" \xc2\xb7 ") + String (e.seconds, 1) + " s";
         if (info.isEmpty())
             info = String (proc.getSample()->seconds(), 1) + " s";
     }
-    text = text.withTrimmedRight (78);
+    text = text.withTrimmedRight (86);
     if (info.isNotEmpty())
     {
-        g.setColour (Colour (0xff6fc8ff));
+        g.setColour (kSample);
         g.drawText (info, text, Justification::centredRight);
         text = text.withTrimmedRight ((int) GlyphArrangement::getStringWidth (g.getCurrentFont(), info) + 10);
     }
-    g.setFont (skin::font (11.0f));
-    g.setColour (proc.getSample() != nullptr ? skin::white : skin::textDim);
+    g.setColour (proc.getSample() != nullptr ? lcd : lcd.withAlpha (0.85f));
     g.drawFittedText (name.toUpperCase(), text, Justification::centredLeft, 1);
 }
 
@@ -264,7 +301,7 @@ void SampleBrowser::showMenu()
         menu.addItem (scanning ? "Scanning for risers..." : "Nothing here: try ALL / ANY, or another folder", false, false, nullptr);
     else
     {
-        menu.addSubMenu ("Splice risers (" + String ((int) list.size()) + ")", packs);
+        menu.addSubMenu ("Your risers (" + String ((int) list.size()) + ")", packs);
         menu.addItem ("Random one", [this]
         {
             if (! list.empty() && proc.loadSample (list[(size_t) Random::getSystemRandom().nextInt ((int) list.size())].file))
@@ -288,7 +325,7 @@ void SampleBrowser::showMenu()
     menu.addItem ("Folder: " + folder.getFullPathName(), false, false, nullptr);
     menu.addItem ("Change folder...", [this]
     {
-        chooser = std::make_unique<FileChooser> ("Folder with your Splice samples", proc.library->getFolder());
+        chooser = std::make_unique<FileChooser> ("Folder with your riser samples", proc.library->getFolder());
         chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectDirectories, [this] (const FileChooser& fc)
         {
             if (fc.getResult().isDirectory())
@@ -305,12 +342,35 @@ BambaEditor::BambaEditor (BambaProcessor& p)
                   String::fromUTF8 ("BAMBA v1.1  \xc2\xb7  VST3 / AU  \xc2\xb7  INSTRUMENT")),
       bp (p), display (p), browser (p)
 {
+    // LAUNCH CONTROL: olive drab enamel with hazard stripes, black military knobs, gold keys, green CRT
+    auto& t = skin::theme();
+    t.face = skin::Theme::Face::Enamel; t.hardware = true; t.hammertone = false; t.panelInset = true;
+    t.faceTop = Colour (0xff383d2e); t.faceBottom = Colour (0xff2c3024); t.faceGrain = 0.06f;
+    t.stripeA = Colour (0xffffcc00); t.stripeB = Colour (0xff151510);
+    t.knob = skin::Theme::KnobStyle::Military; t.tick = Colour (0xffe9e2c4); t.knobRing = Colour (0xff5a6048);
+    t.panelTop = Colour (0xff1c1f16); t.panelBottom = Colour (0xff1a1d14); t.panelEdge = Colour (0xff4a5038);
+    t.panelTitle = Colour (0xffffcc00); t.monoPanelTitles = true;
+    t.title1 = Colour (0xfff2e9c9); t.title2 = Colour (0xffffcc00); t.subtitle = Colour (0xffc9c09c); t.footerInk = Colour (0xffb5ad8a);
+    t.engraveLight = false; t.titleCap = 29.0f; t.titleBaseline = 38.0f;
+    t.label = Colour (0xffe9e2c4); t.caption = Colour (0xffb5ad8a); t.valueText = Colour (0xffffcc00); t.monoReadouts = true;
+    t.buttonTop = Colour (0xff3a3f2c); t.buttonBottom = Colour (0xff1f2218); t.buttonText = Colour (0xffe9e2c4); t.buttonEdge = Colour (0xff0a0b07);
+    t.accent = Colour (0xffffcc00); t.accentText = Colour (0xff1a1400);
+    t.lamps = true; t.filledChoices = true;
+    t.meterBg = Colour (0xff081008); t.meterLow = Colour (0xff9dff7a); t.meterMid = Colour (0xffffcc00); t.meterHigh = Colour (0xffff4a2a);
+    t.ledMeters = true;
+    t.screwHi = Colour (0xffe9e6dc); t.screwMid = Colour (0xff8a8a7e); t.screwLo = Colour (0xff33332c);
+    t.screwLight = Colour (0xff8a8a7e); t.screwDark = Colour (0xff33332c); t.screwSlot = Colour (0xff22221c);
+    t.logoBezel = Colour (0xffffcc00);
+    t.comboBg = Colour (0xff081008); t.comboText = Colour (0xff9dff7a); t.comboEdge = Colour (0xff4a5038);
+    t.footerRight = String::fromUTF8 ("SKAZI  \xc2\xb7  LAUNCH CONTROL");
+    applyTheme();
+
     addAndMakeVisible (display);
     typeRow = &addChoiceRow ("type");
     triggerRow = &addChoiceRow ("trigger");
     barsBox = &addCombo ("bars");
 
-    const auto red = skin::red2, green = Colour (0xff22e3a5);
+    const auto red = Colour (0xffff5a2a), green = Colour (0xff7affc0);
     curve = &addKnob ("curve", "CURVE", skin::white, "%", 38);
     offset = &addKnob ("offset", "OFFSET", skin::white, "", 38);
     offset->setFormatter ([] (double v) { const int b = roundToInt (v); return String (b) + (b == 1 ? " bar" : " bars"); });
@@ -340,13 +400,13 @@ BambaEditor::BambaEditor (BambaProcessor& p)
     rdecay->slider.setTooltip ("How short each roll hit is: low = smooth pulses, high = tight snare hits");
 
     // Splice layer
-    const auto blue = Colour (0xff6fc8ff);
+    const auto blue = Colour (0xff7ad7ff);
     smix = &addKnob ("smix", "SAMPLE", blue, "%", 34);
     synth = &addKnob ("synth", "SYNTH", red, "%", 34);
     synfx = &addKnob ("synfx", "SYNTH FX", green, "%", 34);
     smpfx = &addKnob ("smpfx", "SAMPLE FX", green, "%", 34);
     synfx->slider.setTooltip ("How much of the synth goes into the delay and reverb");
-    smpfx->slider.setTooltip ("How much of the Splice sample goes into the delay and reverb");
+    smpfx->slider.setTooltip ("How much of the sample goes into the delay and reverb");
     stune = &addKnob ("stune", "TUNE", blue, "st", 30);
     sshape = &addKnob ("sshape", "FOLLOW", blue, "%", 30);
     fitBox = &addCombo ("sfit");
@@ -380,7 +440,7 @@ void BambaEditor::layout()
     // Splice layer strip
     {
         const int sy = 326;
-        panel ({ 20, sy, 960, 88 }, "SPLICE LAYER");
+        panel ({ 20, sy, 960, 88 }, "SAMPLE LAYER");
         playBtn.setBounds (32, sy + 34, 96, 22);
         label ({ 32, sy + 62, 100, 12 }, "YOUR RISERS");
         browser.setBounds (140, sy + 8, 500, 28);
@@ -465,4 +525,14 @@ void BambaEditor::tick()
         browser.repaint();
     }
     offset->setVisible (false); // BAMBA now starts on notes only
+}
+
+void BambaEditor::paintExtras (Graphics& g)
+{
+    // the CRT sits in an olive bezel
+    const auto r = display.getBounds().toFloat();
+    g.setColour (Colour (0xff151510));
+    g.fillRoundedRectangle (r.expanded (5.0f), 12.0f);
+    g.setColour (Colour (0xff4a5038));
+    g.fillRoundedRectangle (r.expanded (4.0f), 11.0f);
 }

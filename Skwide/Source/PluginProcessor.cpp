@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "../../Common/SafeInput.h"
 #include "../../Common/UpdateNotice.h"
 #include "PluginEditor.h"
 
@@ -256,6 +257,7 @@ void SkwideAudioProcessor::updateDepthFilters (float d)
 void SkwideAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    skazi::scrubNonFinite (buffer);   // one bad sample would otherwise break it until reload
 
     const int numSamples = buffer.getNumSamples();
     const int numIn = getTotalNumInputChannels();

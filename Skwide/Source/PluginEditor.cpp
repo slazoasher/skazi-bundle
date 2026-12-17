@@ -68,7 +68,7 @@ SkwideAudioProcessorEditor::SkwideAudioProcessorEditor (SkwideAudioProcessor& p)
     getConstrainer()->setFixedAspectRatio ((double) designWidth / (double) designHeight);
     setSize (juce::roundToInt ((float) designWidth * initialScale), juce::roundToInt ((float) designHeight * initialScale));
 
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 SkwideAudioProcessorEditor::~SkwideAudioProcessorEditor()
@@ -100,18 +100,22 @@ void SkwideAudioProcessorEditor::stepPreset (int delta)
 
 void SkwideAudioProcessorEditor::timerCallback()
 {
-    header.tick();
-    imager.tick();
-    scope.tick();
-    phaseWheel.tick();
-    depthView.tick();
-    spreadMeter.tick();
-    haasView.tick();
+    // Two 60 Hz animation steps per 30 fps frame: the same speeds, half the painting (it kept the host's UI thread busy).
+    for (int step = 0; step < 2; ++step)
+    {
+        header.tick();
+        imager.tick();
+        scope.tick();
+        phaseWheel.tick();
+        depthView.tick();
+        spreadMeter.tick();
+        haasView.tick();
+    }
 
     for (auto* b : { &prevPreset, &nextPreset, &randomButton })
         if (b->flash > 0.0f)
         {
-            b->flash = juce::jmax (0.0f, b->flash - 0.06f);
+            b->flash = juce::jmax (0.0f, b->flash - 0.12f);
             b->repaint();
         }
 
@@ -210,7 +214,9 @@ void SkwideAudioProcessorEditor::renderBackground()
 {
     const float scale = juce::Component::getApproximateScaleFactorForComponent (&canvas);
     auto& image = canvas.background;
-    image = juce::Image (juce::Image::ARGB, juce::roundToInt ((float) designWidth * scale), juce::roundToInt ((float) designHeight * scale), true);
+    // Drawn in software (no GPU readback per resize step), uploaded once in resized().
+    image = juce::Image (juce::Image::ARGB, juce::roundToInt ((float) designWidth * scale), juce::roundToInt ((float) designHeight * scale), true,
+                         juce::SoftwareImageType());
     juce::Graphics g (image);
     g.addTransform (juce::AffineTransform::scale (scale));
 
@@ -262,6 +268,7 @@ void SkwideAudioProcessorEditor::resized()
     {
         renderedScale = scale;
         renderBackground();
+        canvas.background = juce::NativeImageType().convert (canvas.background); // painted every frame, so keep it on the GPU
         canvas.repaint();
     }
 }

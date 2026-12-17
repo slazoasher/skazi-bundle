@@ -87,6 +87,7 @@ public:
 private:
     void timerCallback() override;
     void drawPanel (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
+    void renderFaceplate();
     Knob& addKnob (const juce::String& id, const juce::String& name, juce::Colour c, const juce::String& suffix, int size = 50);
     void setupCombo (juce::ComboBox& box, const juce::String& paramId, std::unique_ptr<ComboAtt>& att);
     void setChoice (const juce::String& id, int index);

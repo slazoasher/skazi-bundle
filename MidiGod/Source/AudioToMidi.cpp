@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <numeric>
+#include <complex>
 
 namespace midigod
 {
@@ -59,6 +60,69 @@ void forEachSpectrum (const std::vector<float>& x, int order, int hop, int offse
     }
 }
 
+// Harmonic / percussive split (median filtering of the spectrogram): what holds a pitch over time stays, hits
+// that smear across frequency (hats, claps, snares, a kick's click) go. Returns the harmonic part.
+std::vector<float> harmonicPart (const std::vector<float>& x, int order, int timeRadius, int freqRadius, const std::atomic<bool>* cancel)
+{
+    const int N = 1 << order, hop = N / 4, bins = N / 2 + 1;
+    const int frames = (int) x.size() / hop + 1;
+    if (frames < 4) return x;
+    juce::dsp::FFT fft (order);
+    std::vector<float> win ((size_t) N);
+    for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * i / N);
+
+    std::vector<std::complex<float>> spec ((size_t) frames * (size_t) bins);
+    std::vector<float> mag ((size_t) frames * (size_t) bins);
+    std::vector<std::complex<float>> buf ((size_t) N), out ((size_t) N);
+    for (int t = 0; t < frames; ++t)
+    {
+        const int start = t * hop - N / 2;
+        for (int i = 0; i < N; ++i)
+        {
+            const int k = start + i;
+            buf[(size_t) i] = { k >= 0 && k < (int) x.size() ? x[(size_t) k] * win[(size_t) i] : 0.0f, 0.0f };
+        }
+        fft.perform (buf.data(), out.data(), false);
+        for (int k = 0; k < bins; ++k)
+        {
+            spec[(size_t) t * bins + k] = out[(size_t) k];
+            mag[(size_t) t * bins + k] = std::abs (out[(size_t) k]);
+        }
+    }
+    if (cancelled (cancel)) return x;
+
+    std::vector<float> y (x.size(), 0.0f), norm (x.size(), 0.0f), tmp;
+    for (int t = 0; t < frames; ++t)
+    {
+        if ((t & 127) == 0 && cancelled (cancel)) return x;
+        for (int k = 0; k < bins; ++k)
+        {
+            tmp.clear();
+            for (int u = juce::jmax (0, t - timeRadius); u <= juce::jmin (frames - 1, t + timeRadius); ++u) tmp.push_back (mag[(size_t) u * bins + k]);
+            std::nth_element (tmp.begin(), tmp.begin() + (long) (tmp.size() / 2), tmp.end());
+            const float h = tmp[tmp.size() / 2];
+            tmp.clear();
+            for (int j = juce::jmax (0, k - freqRadius); j <= juce::jmin (bins - 1, k + freqRadius); ++j) tmp.push_back (mag[(size_t) t * bins + j]);
+            std::nth_element (tmp.begin(), tmp.begin() + (long) (tmp.size() / 2), tmp.end());
+            const float pc = tmp[tmp.size() / 2];
+            const float mask = (h * h) / juce::jmax (1.0e-20f, h * h + pc * pc);
+            out[(size_t) k] = spec[(size_t) t * bins + k] * mask;
+        }
+        for (int k = 1; k < N / 2; ++k) out[(size_t) (N - k)] = std::conj (out[(size_t) k]);
+        fft.perform (out.data(), buf.data(), true);
+        const int start = t * hop - N / 2;
+        for (int i = 0; i < N; ++i)
+        {
+            const int k = start + i;
+            if (k < 0 || k >= (int) x.size()) continue;
+            y[(size_t) k] += buf[(size_t) i].real() * win[(size_t) i];
+            norm[(size_t) k] += win[(size_t) i] * win[(size_t) i];
+        }
+    }
+    for (size_t i = 0; i < y.size(); ++i) y[i] = norm[i] > 1.0e-6f ? y[i] / norm[i] : 0.0f;
+    return y;
+}
+
 float mean (const std::vector<float>& v) { return v.empty() ? 0.0f : std::accumulate (v.begin(), v.end(), 0.0f) / (float) v.size(); }
 
 float percentile (std::vector<float> v, float p)
@@ -104,9 +168,28 @@ std::vector<Note> trackMonophonic (const std::vector<float>& mono, double srIn, 
     const double sr = bass ? 5512.5 : 11025.0;
     auto x = resample (mono, srIn, sr);
     if (bass) { lowPass (x, sr, 700.0); lowPass (x, sr, 700.0); }
+    else
+    {
+        // a kick's tail is a clean ~50 Hz sine: in a loop with drums the melody tracker followed the kick.
+        // Leads and plucks keep their pitch in the harmonics, so the sub range goes.
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            juce::IIRFilter f;
+            f.setCoefficients (juce::IIRCoefficients::makeHighPass (sr, 110.0));
+            f.processSamples (x.data(), (int) x.size());
+        }
+    }
+
+    // pitch from the harmonic part only: drum hits in a loop were read as notes and broke real ones up
+    // (melody only: a bass's kick sits on the same low bins, and splitting it there cost more than it gained)
+    if (! bass)
+    {
+        x = harmonicPart (x, 10, 4, 10, cancel);
+        if (cancelled (cancel)) return {};
+    }
 
     const int W = bass ? 384 : 512, hop = bass ? 64 : 128;
-    const int tauMin = (int) (sr / (bass ? 400.0 : 1500.0)), tauMax = (int) (sr / (bass ? 30.0 : 55.0));
+    const int tauMin = (int) (sr / (bass ? 400.0 : 1500.0)), tauMax = (int) (sr / (bass ? 30.0 : 70.0));
     const int numFrames = ((int) x.size() - W - tauMax) / hop + 1;
     if (numFrames < 8) return {};
 
@@ -139,7 +222,22 @@ std::vector<Note> trackMonophonic (const std::vector<float>& mono, double srIn, 
                 found = tau;
                 break;
             }
-        if (found < 0) continue;
+        if (found < 0)
+        {
+            // nothing under the threshold (reverb, chorus, distortion): the deepest dip still names the pitch when it is clear enough
+            int best = tauMin;
+            for (int tau = tauMin; tau < tauMax; ++tau) if (d[(size_t) tau] < d[(size_t) best]) best = tau;
+            if (d[(size_t) best] < threshold + 0.2f) found = best;
+            else continue;
+        }
+        // octave check: with another octave ringing on (a reverb tail, a unison copy) the first dip is often the
+        // octave above. If twice the period fits clearly better, the note is the lower one
+        if (bass && found * 2 + 2 < tauMax && d[(size_t) found] > 0.05f)
+        {
+            int sub = found * 2 - 2;
+            for (int tau = found * 2 - 2; tau <= found * 2 + 2; ++tau) if (d[(size_t) tau] < d[(size_t) sub]) sub = tau;
+            if (d[(size_t) sub] < d[(size_t) found] * 0.6f) found = sub;
+        }
         const float a = d[(size_t) found - 1], b = d[(size_t) found], c = d[(size_t) found + 1];
         const float denom = a - 2.0f * b + c;
         const float tau = (float) found + (std::abs (denom) > 1.0e-9f ? 0.5f * (a - c) / denom : 0.0f);
@@ -182,12 +280,14 @@ std::vector<Note> trackMonophonic (const std::vector<float>& mono, double srIn, 
     if (cancelled (cancel)) return {};
     // an onset has to bring more energy: the splatter when a note stops is not a new note
     std::vector<bool> onset ((size_t) numFrames, false);
-    for (int p : pickPeaks (flux, (1.2f - 0.8f * sens) * mean (flux), 4, 8))
+    const float fluxMean = mean (flux);
+    for (int p : pickPeaks (flux, (1.2f - 0.8f * sens) * fluxMean, 4, 8))
     {
         float before = 1.0e9f, after = 0.0f;
         for (int k = juce::jmax (0, p - 3); k < p; ++k) before = juce::jmin (before, rms[(size_t) k]);
         for (int k = p; k < juce::jmin (numFrames, p + 3); ++k) after = juce::jmax (after, rms[(size_t) k]);
-        if (p < 3 || after > before * 1.25f) onset[(size_t) p] = true;
+        // reverb fills the dip between repeated notes, so a strong spectral onset counts without one
+        if (p < 3 || after > before * 1.25f || flux[(size_t) p] > 3.0f * fluxMean) onset[(size_t) p] = true;
     }
 
     const double secPerFrame = hop / sr, beatsPerSec = bpm / 60.0;
@@ -283,6 +383,7 @@ std::vector<Note> trackMonophonic (const std::vector<float>& mono, double srIn, 
         }
         merged.push_back (n);
     }
+
     return merged;
 }
 
@@ -522,6 +623,12 @@ ConvertResult convertAudio (const juce::AudioBuffer<float>& audio, double sample
         for (int i = 0; i < len; ++i) mono[(size_t) i] += d[i] / (float) chans;
     }
 
+    // the same file quieter must give the same notes: some onset and gate measures are not level-free
+    float peak = 0.0f;
+    for (float v : mono) peak = juce::jmax (peak, std::abs (v));
+    if (peak > 1.0e-6f)
+        for (auto& v : mono) v *= 0.9f / peak;
+
     res.seconds = len / sampleRate;
     res.drums = mode == DrumHits;
     switch (mode)
@@ -562,7 +669,7 @@ ConvertResult convertFile (const juce::File& file, int mode, float sensitivity, 
 
 bool isAudioFile (const juce::String& path)
 {
-    for (auto* ext : { ".wav", ".aif", ".aiff", ".flac", ".mp3", ".ogg", ".m4a" })
+    for (auto* ext : { ".wav", ".wave", ".bwf", ".aif", ".aiff", ".aifc", ".flac", ".mp3", ".ogg", ".m4a", ".caf" })
         if (path.endsWithIgnoreCase (ext)) return true;
     return false;
 }

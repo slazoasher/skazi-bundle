@@ -24,6 +24,7 @@ add_subdirectory(${JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE)
 juce_add_plugin(SKAZI
     COMPANY_NAME "SKAZI"
     PRODUCT_NAME "SKAZI"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/SKAZI-Synth.png"
     BUNDLE_ID "com.skazi.synth"
     PLUGIN_MANUFACTURER_CODE Skzi
     PLUGIN_CODE Skzs

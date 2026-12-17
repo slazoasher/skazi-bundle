@@ -30,6 +30,7 @@ juce_add_plugin(Skwide
     PLUGIN_CODE              Skwd
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKWIDE"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skwide.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

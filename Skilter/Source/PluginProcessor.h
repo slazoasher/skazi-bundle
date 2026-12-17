@@ -125,6 +125,7 @@ private:
 
     void configureOversampling (int index);
     void runEngine (juce::dsp::AudioBlock<float> block, int stereoMode);
+    void processChunk (juce::AudioBuffer<float>&);
     std::atomic<float>* raw (const char* id) { return apvts.getRawParameterValue (id); }
 
     std::atomic<float>* morphParam = nullptr;
@@ -175,6 +176,7 @@ private:
     static constexpr int maxStages = 4;
     SvfStage stages[2][maxStages];
     int activeStages = 2;
+    int maxBlock = 0;   // the oversamplers only hold this many samples, so longer host blocks are split
 
     double lfoPhase = 0.0, seqPosition = 0.0;
     float seqValue = 0.0f;

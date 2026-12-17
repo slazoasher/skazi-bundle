@@ -4,7 +4,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal binary (Apple Silicon + Intel)")
 
 # SKACID by Asher Swissa: corrosive acid bassline machine (303-style voice, evolving sequencer, distortion rack).
-project(SKACID VERSION 1.0.0)
+project(SKACID VERSION 1.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,7 @@ juce_add_plugin(Skacid
     PLUGIN_CODE              Skac
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "SKACID"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Skacid.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

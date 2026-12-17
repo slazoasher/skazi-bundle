@@ -20,16 +20,11 @@ namespace
 
     void drawFrame (juce::Graphics& g, juce::Rectangle<float> bounds, const juce::String& title, juce::Colour accent)
     {
-        const auto shape = Theme::chamfered (bounds.reduced (0.5f), 12.0f);
-        g.setGradientFill (juce::ColourGradient (Theme::panelHi, bounds.getTopLeft(), Theme::background, bounds.getBottomLeft(), false));
-        g.fillPath (shape);
-        g.setColour (Theme::edge);
-        g.strokePath (shape, juce::PathStrokeType (1.0f));
-        g.setColour (accent.withAlpha (0.8f));
-        g.fillRect (bounds.getX(), bounds.getY(), 3.0f, 22.0f);
-        g.setFont (Theme::mono (11.0f, true));
-        g.setColour (accent);
-        g.drawText (title, bounds.withHeight (22.0f).withTrimmedLeft (12.0f), juce::Justification::centredLeft);
+        Theme::screen (g, bounds);
+        juce::ignoreUnused (accent);
+        g.setFont (Theme::mono (11.0f).withExtraKerningFactor (0.12f));
+        g.setColour (Theme::cyan);
+        g.drawText (title, bounds.withHeight (24.0f).withTrimmedLeft (16.0f).translated (0.0f, 6.0f), juce::Justification::centredLeft);
     }
 }
 
@@ -244,11 +239,7 @@ void FilterDisplay::paint (juce::Graphics& g)
     const float liveL = proc.liveCutoff[0].load();
     const float liveR = proc.liveCutoff[1].load();
 
-    const auto frame = Theme::chamfered (bounds.reduced (0.5f), 18.0f);
-    g.setGradientFill (juce::ColourGradient (Theme::panelHi, bounds.getTopLeft(), Theme::background, bounds.getBottomLeft(), false));
-    g.fillPath (frame);
-    g.setColour (Theme::edge);
-    g.strokePath (frame, juce::PathStrokeType (1.0f));
+    Theme::screen (g, bounds, 14.0f);
 
     drawGrid (g);
 
@@ -515,63 +506,63 @@ void MeterView::tick()
 
 void MeterView::paint (juce::Graphics& g)
 {
+    // five cream strip meters with a printed scale, a red zone and a black needle line
     const auto bounds = getLocalBounds().toFloat();
-    drawFrame (g, bounds, "SIGNAL // TELEMETRY", Theme::lime);
-
-    auto area = bounds.reduced (12.0f).withTrimmedTop (16.0f);
+    Theme::screen (g, bounds);
+    auto area = bounds.reduced (14.0f, 10.0f);
     const float rowHeight = area.getHeight() / 5.0f;
-    constexpr int segments = 36;
 
     auto dbFraction = [] (float gain) { return juce::jmap (juce::jlimit (-60.0f, 6.0f, juce::Decibels::gainToDecibels (gain, -100.0f)), -60.0f, 6.0f, 0.0f, 1.0f); };
 
-    auto drawRow = [&] (const juce::String& name, float from, float to, float hold, bool levelColours, juce::Colour accent, const juce::String& readout)
+    auto drawRow = [&] (const juce::String& name, float centre, float pos, float hold, const juce::String& readout)
     {
         auto row = area.removeFromTop (rowHeight).reduced (0.0f, 3.0f);
-        g.setFont (Theme::mono (11.0f, true));
-        g.setColour (Theme::dim.brighter (0.5f));
-        g.drawText (name, row.removeFromLeft (36.0f), juce::Justification::centredLeft);
+        g.setFont (Theme::sans (11.0f, true).withExtraKerningFactor (0.1f));
         g.setColour (Theme::text);
+        g.drawText (name, row.removeFromLeft (40.0f), juce::Justification::centredLeft);
+        g.setFont (Theme::mono (11.5f));
+        g.setColour (Theme::cyan);
         g.drawText (readout, row.removeFromRight (56.0f), juce::Justification::centredRight);
+        row.removeFromRight (8.0f);
 
-        const float segWidth = row.getWidth() / (float) segments;
-        for (int s = 0; s < segments; ++s)
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffff4d6), 0, row.getY(), juce::Colour (0xffe9d4a4), 0, row.getBottom(), false));
+        g.fillRect (row);
+        g.setColour (juce::Colour (0xff2a2217));
+        for (int t = 0; t <= 30; ++t)
         {
-            const float t = ((float) s + 0.5f) / (float) segments;
-            const bool lit = t >= juce::jmin (from, to) && t <= juce::jmax (from, to);
-            juce::Colour c = accent;
-            if (levelColours)
-                c = t < 0.6f ? Theme::cyan.interpolatedWith (Theme::lime, t / 0.6f)
-                             : (t < 0.9f ? Theme::lime.interpolatedWith (Theme::amber, (t - 0.6f) / 0.3f) : Theme::red);
-            const auto seg = juce::Rectangle<float> (row.getX() + segWidth * (float) s + 1.0f, row.getY(), segWidth - 2.0f, row.getHeight());
-            g.setColour (lit ? c : c.withAlpha (0.08f));
-            g.fillRect (seg);
-            if (lit)
-            {
-                g.setColour (c.withAlpha (0.18f));
-                g.fillRect (seg.expanded (1.0f, 2.0f));
-            }
+            const float x = row.getX() + row.getWidth() * (float) t / 30.0f;
+            g.drawVerticalLine ((int) x, row.getY() + 2.0f, row.getY() + (t % 5 == 0 ? row.getHeight() * 0.7f : row.getHeight() * 0.45f));
         }
-
+        g.setColour (juce::Colour (0xffc8180a));
+        g.fillRect (row.getX() + row.getWidth() * 0.78f, row.getY() + 2.0f, row.getWidth() * 0.2f, 2.5f);
+        if (centre > 0.0f)
+        {
+            g.setColour (juce::Colour (0xff2a2217).withAlpha (0.5f));
+            g.drawVerticalLine ((int) (row.getX() + row.getWidth() * centre), row.getY(), row.getBottom());
+        }
         if (hold > 0.0f)
         {
-            g.setColour (juce::Colours::white);
-            g.fillRect (row.getX() + row.getWidth() * hold - 1.0f, row.getY() - 1.0f, 2.0f, row.getHeight() + 2.0f);
+            g.setColour (juce::Colour (0xffc8180a).withAlpha (0.6f));
+            g.fillRect (row.getX() + row.getWidth() * hold - 1.0f, row.getY(), 2.0f, row.getHeight());
         }
+        const float x = row.getX() + row.getWidth() * juce::jlimit (0.0f, 1.0f, pos);
+        g.setColour (juce::Colours::black.withAlpha (0.25f));
+        g.fillRect (x + 1.0f, row.getY(), 2.0f, row.getHeight());
+        g.setColour (juce::Colour (0xff111111));
+        g.fillRect (x - 1.0f, row.getY() - 1.0f, 2.0f, row.getHeight() + 2.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.drawRect (row, 1.0f);
     };
 
     auto dbText = [] (float gain) { return gain < 0.001f ? juce::String ("-inf") : juce::String (juce::Decibels::gainToDecibels (gain), 1); };
-
-    drawRow ("IN", 0.0f, dbFraction (inLevel), inHold > 0.001f ? dbFraction (inHold) : 0.0f, true, Theme::cyan, dbText (inLevel));
-    drawRow ("OUT", 0.0f, dbFraction (outLevel), outHold > 0.001f ? dbFraction (outHold) : 0.0f, true, Theme::cyan, dbText (outLevel));
-
+    drawRow ("IN", 0.0f, dbFraction (inLevel), inHold > 0.001f ? dbFraction (inHold) : 0.0f, dbText (inLevel));
+    drawRow ("OUT", 0.0f, dbFraction (outLevel), outHold > 0.001f ? dbFraction (outHold) : 0.0f, dbText (outLevel));
     const float env = proc.liveEnvelope.load();
-    drawRow ("ENV", 0.0f, env, 0.0f, false, Theme::lime, juce::String (juce::roundToInt (env * 100.0f)) + "%");
-
+    drawRow ("ENV", 0.0f, env, 0.0f, juce::String (juce::roundToInt (env * 100.0f)) + "%");
     const float lfo = proc.liveLfo.load();
-    drawRow ("LFO", 0.5f, 0.5f + 0.5f * lfo, 0.0f, false, Theme::magenta, (lfo >= 0.0f ? "+" : "") + juce::String (lfo, 2));
-
+    drawRow ("LFO", 0.5f, 0.5f + 0.5f * lfo, 0.0f, (lfo >= 0.0f ? "+" : "") + juce::String (lfo, 2));
     const float seq = proc.liveSeqValue.load();
-    drawRow ("SEQ", 0.5f, 0.5f + 0.5f * seq, 0.0f, false, Theme::amber, (seq >= 0.0f ? "+" : "") + juce::String (seq, 2));
+    drawRow ("SEQ", 0.5f, 0.5f + 0.5f * seq, 0.0f, (seq >= 0.0f ? "+" : "") + juce::String (seq, 2));
 }
 
 //==============================================================================
@@ -609,78 +600,72 @@ void HeaderView::tick()
 void HeaderView::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    g.setGradientFill (juce::ColourGradient (Theme::panelHi, 0.0f, 0.0f, Theme::background, 0.0f, bounds.getBottom(), false));
-    g.fillRect (bounds);
-
-    // Glowing base line, cyan into magenta.
-    const auto line = bounds.withTop (bounds.getBottom() - 2.0f);
-    g.setGradientFill (juce::ColourGradient (Theme::cyan, line.getX(), 0.0f, Theme::magenta, line.getRight(), 0.0f, false));
+    // the header is part of the bakelite face; a copper strip runs under it
+    const auto line = bounds.withTop (bounds.getBottom() - 4.0f);
+    juce::ColourGradient strip (juce::Colour (0xff5a2c12), line.getX(), 0.0f, juce::Colour (0xff5a2c12), line.getRight(), 0.0f, false);
+    strip.addColour (0.3, Theme::copper);
+    strip.addColour (0.6, Theme::copperDark);
+    g.setGradientFill (strip);
     g.fillRect (line);
-    g.setGradientFill (juce::ColourGradient (Theme::cyan.withAlpha (0.25f), line.getX(), 0.0f, Theme::magenta.withAlpha (0.25f), line.getRight(), 0.0f, false));
-    g.fillRect (line.expanded (0.0f, 3.0f).translated (0.0f, -3.0f));
 
-    // SKAZI logo; it tears into red and cyan copies along with the title when the header glitches.
-    const auto logoBox = juce::Rectangle<float> (14.0f, 5.0f, 100.0f, 54.0f);
-    if (glitchFrames > 0)
+    // SKAZI logo on a copper-ringed badge; a high-voltage flicker now and then
+    const auto logoBox = juce::Rectangle<float> (14.0f, 6.0f, 100.0f, 52.0f);
+    g.setColour (juce::Colour (0xff6e5a3e));
+    g.fillRoundedRectangle (logoBox.expanded (3.0f), 8.0f);
+    g.setColour (juce::Colour (0xff0b0908));
+    g.fillRoundedRectangle (logoBox, 6.0f);
+    g.drawImage (logo, logoBox.reduced (4.0f), juce::RectanglePlacement::centred);
+
+    const auto f = Theme::titleForCap (29.0f).withExtraKerningFactor (0.02f);
+    const float skilW = juce::GlyphArrangement::getStringWidth (f, "SKIL");
+    const bool flicker = glitchFrames > 0;
+    for (auto [text, x, ink] : { std::tuple<const char*, float, juce::Colour> { "SKIL", 126.0f, Theme::text }, { "TER", 126.0f + skilW, Theme::red } })
     {
-        g.setOpacity (0.55f);
-        g.drawImage (logo, logoBox.translated (glitchOffset, 0.0f), juce::RectanglePlacement::centred);
-        g.drawImage (logo, logoBox.translated (-glitchOffset, 1.0f), juce::RectanglePlacement::centred);
-    }
-    g.setOpacity (1.0f);
-    g.drawImage (logo, logoBox, juce::RectanglePlacement::centred);
-
-    const auto titleArea = juce::Rectangle<float> (124.0f, 4.0f, 230.0f, 40.0f);
-    g.setFont (Theme::sans (34.0f, true).withExtraKerningFactor (0.14f));
-
-    if (glitchFrames > 0)
-    {
-        g.setColour (Theme::magenta.withAlpha (0.85f));
-        g.drawText ("SKILTER", titleArea.translated (glitchOffset, 0.0f), juce::Justification::centredLeft);
-        g.setColour (Theme::cyan.withAlpha (0.85f));
-        g.drawText ("SKILTER", titleArea.translated (-glitchOffset, 1.0f), juce::Justification::centredLeft);
-        g.setColour (juce::Colours::white);
-        g.drawText ("SKILTER", titleArea, juce::Justification::centredLeft);
-        for (int i = 0; i < 3; ++i)
+        juce::GlyphArrangement ga;
+        ga.addLineOfText (f, text, x, 38.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        ga.draw (g, juce::AffineTransform::translation (0.0f, 1.5f));
+        if (flicker)
         {
-            g.setColour ((random.nextBool() ? Theme::cyan : Theme::background).withAlpha (0.9f));
-            g.fillRect (logoBox.getX() + random.nextFloat() * 300.0f, titleArea.getY() + random.nextFloat() * 36.0f, 30.0f + random.nextFloat() * 90.0f, 2.0f);
+            g.setColour (juce::Colour (0xffefe9ff).withAlpha (0.5f));                    // an arc's flash across the letters
+            ga.draw (g, juce::AffineTransform::translation (glitchOffset * 0.5f, 0.0f));
         }
+        g.setColour (ink);
+        ga.draw (g);
     }
-    else
-    {
-        g.setColour (Theme::cyan.withAlpha (0.25f));
-        for (auto offset : { juce::Point<float> (-1.5f, 0.0f), juce::Point<float> (1.5f, 0.0f), juce::Point<float> (0.0f, 1.5f) })
-            g.drawText ("SKILTER", titleArea.translated (offset.x, offset.y), juce::Justification::centredLeft);
-        g.setGradientFill (juce::ColourGradient (Theme::cyan, titleArea.getX(), 0.0f, Theme::magenta, titleArea.getX() + 210.0f, 0.0f, false));
-        g.drawText ("SKILTER", titleArea, juce::Justification::centredLeft);
-    }
+    if (flicker)
+        for (int i = 0; i < 2; ++i)
+        {
+            juce::Path bolt;
+            float x = 126.0f + random.nextFloat() * 160.0f, y = 6.0f;
+            bolt.startNewSubPath (x, y);
+            for (int k = 0; k < 6; ++k) { x += (random.nextFloat() - 0.5f) * 14.0f; y += 6.0f; bolt.lineTo (x, y); }
+            Theme::glowStroke (g, bolt, juce::Colour (0xffa98bff), 1.1f, 0.8f);
+        }
 
-    g.setFont (Theme::mono (10.0f, true));
-    g.setColour (Theme::dim.brighter (0.4f));
-    g.drawText ("FILTER PRO // HYPERDRIVE CORE", juce::Rectangle<float> (126.0f, 44.0f, 230.0f, 14.0f), juce::Justification::centredLeft);
+    g.setFont (Theme::mono (10.5f).withExtraKerningFactor (0.18f));
+    g.setColour (juce::Colour (0xffb8a582));
+    g.drawText ("FILTER PRO // HYPERDRIVE CORE", juce::Rectangle<float> (128.0f, 42.0f, 260.0f, 14.0f), juce::Justification::centredLeft);
 
-    // Credit block on the right: the name big and glowing, engine status underneath.
+    // the credit on the right
     const auto credit = bounds.withTrimmedLeft (bounds.getWidth() - 278.0f).reduced (14.0f, 6.0f);
-    const auto nameArea = credit.withHeight (32.0f);
-    g.setFont (Theme::sans (25.0f, true).withExtraKerningFactor (0.08f));
-    g.setColour (Theme::magenta.withAlpha (0.22f));
-    for (auto offset : { juce::Point<float> (-1.5f, 0.0f), juce::Point<float> (1.5f, 0.0f), juce::Point<float> (0.0f, 1.5f) })
-        g.drawText ("ASHER SWISSA", nameArea.translated (offset.x, offset.y), juce::Justification::centredRight);
-    g.setGradientFill (juce::ColourGradient (Theme::magenta, nameArea.getX() + 20.0f, 0.0f, Theme::cyan, nameArea.getRight(), 0.0f, false));
-    g.drawText ("ASHER SWISSA", nameArea, juce::Justification::centredRight);
+    juce::GlyphArrangement name;
+    const auto nf = Theme::titleForCap (19.0f).withExtraKerningFactor (0.08f);
+    const float nw = juce::GlyphArrangement::getStringWidth (nf, "ASHER SWISSA");
+    name.addLineOfText (nf, "ASHER SWISSA", credit.getRight() - nw, credit.getY() + 26.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    name.draw (g, juce::AffineTransform::translation (0.0f, 1.5f));
+    g.setColour (Theme::text);
+    name.draw (g);
 
-    const auto statusLine = credit.withTrimmedTop (36.0f).withHeight (14.0f);
+    const auto statusLine = credit.withTrimmedTop (34.0f).withHeight (14.0f);
     const float pulse = 0.5f + 0.5f * std::sin (time * 5.0f);
-    g.setFont (Theme::mono (10.0f, true));
-    const juce::String status = "ENGINE ONLINE  //  FS " + juce::String (proc.liveSampleRate.load() / 1000.0, 1) + "k";
-    g.setColour (Theme::lime);
+    g.setFont (Theme::mono (10.5f).withExtraKerningFactor (0.12f));
+    const juce::String status = "ENGINE ONLINE // FS " + juce::String (proc.liveSampleRate.load() / 1000.0, 1) + "k";
+    g.setColour (Theme::text.withAlpha (0.8f));
     g.drawText (status, statusLine, juce::Justification::centredRight);
-    const float textWidth = (float) status.length() * 6.0f;
-    Theme::glowDot (g, { statusLine.getRight() - textWidth - 10.0f, statusLine.getCentreY() }, 2.5f, Theme::lime, 0.5f + 0.5f * pulse);
-
-    g.setColour (Theme::edge.brighter (0.3f));
-    g.drawVerticalLine ((int) credit.getX() - 6, credit.getY() + 4.0f, credit.getBottom() - 4.0f);
+    const float textWidth = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), status);
+    Theme::glowDot (g, { statusLine.getRight() - textWidth - 10.0f, statusLine.getCentreY() }, 3.0f, Theme::green, 0.5f + 0.5f * pulse);
 }
 
 //==============================================================================
@@ -1006,30 +991,29 @@ void PresetBar::resized()
 
 void PresetBar::paint (juce::Graphics& g)
 {
-    const auto box = nameArea.toFloat().reduced (0.0f, 2.0f);
-    g.setColour (Theme::background.withAlpha (0.85f));
-    g.fillRect (box);
-    juce::Path outline;
-    outline.addRectangle (box);
-    Theme::glowStroke (g, outline, Theme::cyan, 1.0f, 0.3f + 0.4f * hover);
+    // an amber LCD strip
+    const auto box = nameArea.toFloat().reduced (0.0f, 1.0f);
+    g.setColour (Theme::lcd);
+    g.fillRoundedRectangle (box, 4.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::black, 0, box.getY(), juce::Colours::transparentBlack, 0, box.getY() + 6.0f, false));
+    g.fillRoundedRectangle (box.withHeight (7.0f), 4.0f);
+    g.setColour (hover > 0.5f ? Theme::copper : juce::Colour (0xff3b3127));
+    g.drawRoundedRectangle (box, 4.0f, 1.0f);
 
     const auto& presets = factoryPresets();
     const int index = proc.getCurrentProgram();
     const bool isFactory = juce::isPositiveAndBelow (index, (int) presets.size()) && presets[(size_t) index].name == shownName;
 
-    auto text = box.reduced (12.0f, 0.0f);
-    g.setFont (Theme::mono (11.0f, true));
-    g.setColour (Theme::magenta);
+    auto text = box.reduced (14.0f, 0.0f);
+    const juce::Colour lcd (0xffffb347);
+    g.setFont (Theme::mono (14.0f).withExtraKerningFactor (0.1f));
+    g.setColour (lcd);
     const auto category = isFactory ? presets[(size_t) index].category.toUpperCase() : juce::String ("RANDOMISED");
-    g.drawText (category, text.removeFromLeft (170.0f), juce::Justification::centredLeft);
-
-    g.setColour (Theme::dim.brighter (0.4f));
+    g.drawText (category, text.removeFromLeft (220.0f), juce::Justification::centredLeft);
     g.drawText (isFactory ? juce::String (index + 1).paddedLeft ('0', 3) + " / " + juce::String ((int) presets.size()) : juce::String ("--- / 150"),
-                text.removeFromRight (100.0f), juce::Justification::centredRight);
-
-    g.setColour (Theme::text);
-    g.setFont (Theme::mono (15.0f, true));
-    g.drawText (shownName.toUpperCase() + "  v", text, juce::Justification::centred);
+                text.removeFromRight (140.0f), juce::Justification::centredRight);
+    g.setFont (Theme::mono (15.0f).withExtraKerningFactor (0.1f));
+    g.drawText (shownName.toUpperCase() + juce::String::fromUTF8 (" \xe2\x96\xbe"), text, juce::Justification::centred);
 }
 
 void PresetBar::mouseDown (const juce::MouseEvent& e)

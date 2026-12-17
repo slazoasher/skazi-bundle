@@ -1,14 +1,15 @@
 #pragma once
 
-// BULLY editor: trippy rainbow backdrop, glass panels, polished metal knobs with neon value rings.
+// BULLY editor: graphite backdrop, flat panels, polished metal knobs with amber value rings.
 // Drag any LFO / ENV / CHAOS / MACRO tag onto a knob to modulate it; the white ring shows the range.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
 
 namespace bui
 {
-const juce::Colour pink { 0xffff2bd6 }, cyan { 0xff00f0ff }, green { 0xff39ff14 }, yellow { 0xffffe600 },
-                   orange { 0xffff6a00 }, purple { 0xff8a3bff }, red { 0xffff1f4b }, text { 0xffeeeaff }, dim { 0xffa79fcf };
+// graphite + amber studio palette (names kept from the old neon skin so every call site still reads)
+const juce::Colour pink { 0xfff2a33a }, cyan { 0xffd8d8dc }, green { 0xffb8792a }, yellow { 0xfff5c46b },
+                   orange { 0xffe0812e }, purple { 0xff9a9aa2 }, red { 0xffd9573a }, text { 0xffececec }, dim { 0xff8a8a90 };
 juce::Font font (float size, bool bold = true);
 
 class Look : public juce::LookAndFeel_V4
@@ -132,6 +133,24 @@ private:
     BullyProcessor& proc;
     int o;
     float lastPos = -1, lastW[4] {}; int lastTab = -1;
+    const bully::WaveBank* lastUser = nullptr;
+};
+
+// 16 bipolar steps of the STEP SEQ: drag across them to draw, the playing step lights up
+class SeqView : public juce::Component
+{
+public:
+    explicit SeqView (BullyProcessor& p) : proc (p) {}
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent& e) override { proc.undo.beginNewTransaction(); mouseDrag (e); }
+    void mouseDrag (const juce::MouseEvent& e) override;
+    void mouseDoubleClick (const juce::MouseEvent& e) override; // back to 0
+    void update();
+private:
+    BullyProcessor& proc;
+    int lastStep = -2, dragStep = 0;
+    float dragValue = 0.0f;
+    float last[bully::kSteps] {};
 };
 
 class FilterView : public juce::Component
@@ -236,13 +255,17 @@ private:
 };
 } // namespace bui
 
-class BullyEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::Timer
+class BullyEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, public juce::FileDragAndDropTarget, private juce::Timer
 {
 public:
     explicit BullyEditor (BullyProcessor&);
     ~BullyEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    // drop an audio file on OSC A, B or C: it becomes that oscillator's wavetable
+    bool isInterestedInFileDrag (const juce::StringArray& files) override;
+    void filesDropped (const juce::StringArray& files, int x, int y) override;
 
 private:
     void timerCallback() override;

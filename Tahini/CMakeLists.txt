@@ -27,6 +27,7 @@ juce_add_plugin(Tahini
     PLUGIN_CODE              Tahi
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "TAHINI"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Tahini.png"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
     NEEDS_MIDI_OUTPUT        FALSE

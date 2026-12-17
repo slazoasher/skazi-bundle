@@ -60,6 +60,7 @@ private:
     Knob duck         { "Duck" };
     Knob duckRelease  { "Release" };
     Knob drive        { "Drive" };
+    Knob spread       { "Spread" };
     Knob mix          { "Mix" };
     Knob output       { "Output" };
     Knob revAmount    { "Amount" };

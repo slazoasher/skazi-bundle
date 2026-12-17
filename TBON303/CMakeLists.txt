@@ -35,6 +35,7 @@ endif()
 
 juce_add_plugin(Skazi303
     PRODUCT_NAME "SKAZI 303"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/TBON303.png"
     COMPANY_NAME "SKAZI"
     BUNDLE_ID com.skazi.skazi303
     PLUGIN_MANUFACTURER_CODE Skzi

@@ -9,7 +9,14 @@
 #   VST3  -> /Library/Audio/Plug-Ins/VST3/SKAZI/
 #   AU    -> /Library/Audio/Plug-Ins/Components/
 #   Apps  -> /Applications/SKAZI/   (plus "Uninstall SKAZI Bundle.command")
+#
+# CI splits the work, because one runner can't build every plugin inside GitHub's 6-hour job limit:
+#   MAC_MODE=build MAC_SHARD=i/N   build every Nth plugin starting at i, save the staged bundles to dist/mac-stage-i.tar
+#   MAC_MODE=package               unpack mac-stages/*.tar, then sign and package as usual
+# With no MAC_MODE it builds everything and packages, as before.
 set -euo pipefail
+MODE="${MAC_MODE:-all}"
+SHARD="${MAC_SHARD:-}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${BUILD_DIR:-$ROOT/build-mac}"
@@ -24,17 +31,30 @@ get_juce() {
     [ -f "$dir/CMakeLists.txt" ] || git clone -q --depth 1 --branch "$1" https://github.com/juce-framework/JUCE.git "$dir"
     echo "$dir"
 }
-J4="$(get_juce 8.0.4)"
-J15="$(get_juce 8.0.15)"
+if [ "$MODE" != package ]; then
+    J4="$(get_juce 8.0.4)"
+    J15="$(get_juce 8.0.15)"
+else
+    J4="" J15=""
+fi
 
 STAGE="$BUILD/stage"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/VST3/SKAZI" "$STAGE/Components" "$STAGE/Applications/SKAZI"
 
+INDEX=-1
+mine() { # is the next plugin in the list ours to build?
+    INDEX=$((INDEX + 1))
+    [ "$MODE" = package ] && return 1
+    [ -z "$SHARD" ] && return 0
+    [ $((INDEX % ${SHARD#*/})) -eq "${SHARD%/*}" ]
+}
+
 # folder | CMake target | product name | JUCE flag | JUCE dir
 build() {
     local folder="$1" target="$2" name="$3" flag="$4" juce="$5"
     local b="$BUILD/b-$target"
+    mine || return 0
     echo "== Building $name"
     cmake -S "$ROOT/$folder" -B "$b" -DCMAKE_BUILD_TYPE=Release "-D$flag=$juce" \
           "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
@@ -64,6 +84,27 @@ build Skacid      Skacid     "SKACID"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skilter     Skilter    "SKILTER"        FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skwide      Skwide     "SKWIDE"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skverb      Skverb     "SKAZI REVERB"   FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Squalizer   Squalizer  "S-QUALIZER"     FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skazon      Skazon     "SKAZON"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skyz        Skyz       "SKY Z"          FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skatom      Skatom     "SKATOM"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skazilayzer Skazilayzer "SKAZILAYZER"  FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skabotic    Skabotic   "SKABOTIC"       FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build STB33       Stb33      "STB33"          FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Skrazy      Skrazy     "SKRAZY"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+
+if [ "$MODE" = build ]; then
+    out="$DIST/mac-stage-${SHARD%/*}.tar"
+    tar -C "$STAGE" -cf "$out" .
+    echo "== Staged shard $SHARD: $out"
+    exit 0
+fi
+if [ "$MODE" = package ]; then
+    for t in "$ROOT"/mac-stages/*.tar; do
+        echo "== Unpacking $(basename "$t")"
+        tar -C "$STAGE" -xf "$t"
+    done
+fi
 
 cp "$ROOT/mac/Uninstall SKAZI Bundle.command" "$STAGE/Applications/SKAZI/"
 chmod +x "$STAGE/Applications/SKAZI/Uninstall SKAZI Bundle.command"

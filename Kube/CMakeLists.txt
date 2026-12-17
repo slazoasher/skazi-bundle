@@ -27,6 +27,7 @@ juce_add_plugin(Kube
     PLUGIN_CODE              Kube
     FORMATS                  ${FORMATS_LIST}
     PRODUCT_NAME             "KUBE"
+    ICON_BIG             "${CMAKE_CURRENT_SOURCE_DIR}/../Resources/icons/Kube.png"
     IS_SYNTH                 TRUE
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE

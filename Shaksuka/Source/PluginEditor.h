@@ -19,7 +19,7 @@ public:
     void paint (juce::Graphics& g) override;
 
     juce::Slider slider;
-    juce::Colour nameColour = skin::textDim;
+    juce::Colour nameColour = skin::tomato::label;
 
 private:
     juce::String name, suffix;
@@ -45,7 +45,7 @@ private:
     Knob knob;
 };
 
-// Waveform of the chopped output with slice markers, plus the step pattern strip
+// A split-flap departure board of the pattern (each slice's effect flips in as it changes) over the chopped output
 class WaveView : public juce::Component
 {
 public:
@@ -54,6 +54,8 @@ public:
 
 private:
     ShaksukaProcessor& proc;
+    std::array<juce::String, chop::kMaxSteps> shownLabel;   // what each flap showed last time
+    std::array<double, chop::kMaxSteps> flipStart {};       // when each flap started turning
 };
 
 class ShaksukaEditor : public juce::AudioProcessorEditor, private juce::Timer

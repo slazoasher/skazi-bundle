@@ -89,7 +89,8 @@ struct Voice
     std::array<std::array<double, 8>, kOsc> ph {};
     float oscLast[kOsc] {};
     float gainL[kOsc][8] {}, gainR[kOsc][8] {};   // last slice's unison gains (ramped)
-    FilterChannel filt[2][2];
+    FilterChannel filt[3][2];
+    double subPh = 0.0;
     // noise state
     float pink[7] {}, brown = 0.0f, noiseLp = 0.0f, digHold = 0.0f; double digPh = 0.0; juce::uint32 seed = 1;
     float lastAmp = 0.0f;
@@ -116,7 +117,10 @@ public:
     std::array<std::atomic<float>, kLfo> uiLfo {}, uiLfoPhase {};
     std::array<std::atomic<float>, kEnv> uiEnv {};
     std::array<std::atomic<float>, kChaos> uiChaosX {}, uiChaosY {};
-    std::atomic<int> uiVoices { 0 };
+    std::atomic<int> uiVoices { 0 }, uiSeqStep { -1 };
+
+    // a wavetable of your own per oscillator (the processor owns it; null = none loaded)
+    std::array<std::atomic<const WaveBank*>, kOsc> userBank {};
 
 private:
     void noteOn (int note, float vel, const float* v);
@@ -144,7 +148,9 @@ private:
     struct ChaosState { double x = 0.1, y = 0.0, z = 0.0, acc = 0.0; float out = 0.0f, sm = 0.0f; };
     std::array<ChaosState, kChaos> chaos;
     juce::Random rng;
-    bool noteStarted = false;       // a note started since the last slice (LFO retrigger)
+    bool noteStarted = false;
+    double seqBeats = 0.0;          // step sequencer clock when the host is stopped
+    float seqOut = 0.0f, seqSemis = 0.0f;       // a note started since the last slice (LFO retrigger)
 
     // matrix slots in use this block
     struct Slot { int src, dst; float amt; };

@@ -52,8 +52,8 @@ public:
             slider.setTooltip (p->getName (64));
         }
         value.setJustificationType (Justification::centred);
-        value.setFont (skin::font (knobSize < 44 ? 10.0f : 11.5f));
-        value.setColour (Label::textColourId, skin::white);
+        value.setFont (skin::theme().monoReadouts ? skin::monoFont (knobSize < 44 ? 11.0f : 12.5f) : skin::font (knobSize < 44 ? 10.0f : 11.5f));
+        value.setColour (Label::textColourId, skin::theme().valueText);
         value.setInterceptsMouseClicks (false, false);
         addAndMakeVisible (value);
         slider.onValueChange = [this] { refreshText(); };
@@ -61,6 +61,16 @@ public:
     }
 
     void setFormatter (std::function<juce::String (double)> f) { formatter = std::move (f); refreshText(); }
+
+    // A knob that looks different from the rest of the plugin (style, scale colour, name and value ink)
+    void setLook (skin::Theme::KnobStyle style, juce::Colour tick, juce::Colour nameInk, juce::Colour valueInk)
+    {
+        slider.getProperties().set ("knobStyle", (int) style);
+        slider.getProperties().set ("tick", (juce::int64) tick.getARGB());
+        nameColour = nameInk;
+        value.setColour (juce::Label::textColourId, valueInk);
+        repaint();
+    }
 
     void resized() override
     {
@@ -78,7 +88,7 @@ public:
     static int heightFor (int knobSize) { return knobSize + (knobSize < 44 ? 26 : 30); }
 
     juce::Slider slider;
-    juce::Colour nameColour = skin::textDim;
+    juce::Colour nameColour = skin::theme().label;
 
 private:
     void refreshText()
@@ -103,25 +113,47 @@ public:
     {
         using namespace juce;
         auto r = getLocalBounds().toFloat();
-        g.setColour (Colour (0xff0b0b0c));
+        const auto& t = skin::theme();
+        g.setColour (t.meterBg);
         g.fillRoundedRectangle (r, 3.0f);
         auto in = r.reduced (1.5f);
         const float v = jmax (0.0f, shown);
+        if (t.ledMeters)
+        {
+            // a column of LEDs, lit from the bottom (level) or the top (reduction)
+            const float frac = isReduction ? jlimit (0.0f, 1.0f, 1.0f - v)
+                                           : jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (v, -60.0f) + 60.0f) / 60.0f);
+            const int n = jmax (6, (int) (in.getHeight() / 7.0f));
+            const float seg = in.getHeight() / n;
+            for (int i = 0; i < n; ++i)
+            {
+                const float pos = (i + 0.5f) / n;                          // 0 = bottom
+                const bool lit = isReduction ? (1.0f - pos) < frac : pos < frac;
+                const auto c = isReduction ? t.meterHigh : (pos > 0.85f ? t.meterHigh : pos > 0.62f ? t.meterMid : t.meterLow);
+                auto led = Rectangle<float> (in.getX() + 1.0f, in.getBottom() - (i + 1) * seg + 1.0f, in.getWidth() - 2.0f, seg - 2.0f);
+                if (lit) { g.setColour (c.withAlpha (0.35f)); g.fillRoundedRectangle (led.expanded (1.0f), 2.0f); }
+                g.setColour (lit ? c : c.withAlpha (0.12f));
+                g.fillRoundedRectangle (led, 1.5f);
+            }
+            g.setColour (t.panelEdge.isTransparent() ? skin::line : t.panelEdge);
+            g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
+            return;
+        }
         if (isReduction)
         {
             const float h = jlimit (0.0f, 1.0f, 1.0f - v) * in.getHeight();
-            g.setGradientFill (ColourGradient (skin::red, 0, in.getY(), Colour (0xffff5a1f), 0, in.getY() + h + 1, false));
+            g.setGradientFill (ColourGradient (t.meterHigh, 0, in.getY(), Colour (0xffff5a1f), 0, in.getY() + h + 1, false));
             g.fillRect (in.withHeight (h));
         }
         else
         {
             const float h = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (v, -60.0f) + 60.0f) / 60.0f) * in.getHeight();
-            ColourGradient grad (Colour (0xff22e3a5), 0, in.getBottom(), skin::red, 0, in.getY(), false);
-            grad.addColour (0.7, Colour (0xffffe14d));
+            ColourGradient grad (t.meterLow, 0, in.getBottom(), t.meterHigh, 0, in.getY(), false);
+            grad.addColour (0.7, t.meterMid);
             g.setGradientFill (grad);
             g.fillRect (in.withTop (in.getBottom() - h));
         }
-        g.setColour (skin::line);
+        g.setColour (t.panelEdge.isTransparent() ? skin::line : t.panelEdge);
         g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
     }
 
@@ -160,10 +192,22 @@ public:
         {
             auto r = Rectangle<float> (i * (w + gap), 0, w, (float) getHeight()).reduced (0.5f);
             const bool on = i == selected;
-            g.setColour (on ? Colour (0xff1e1012) : skin::panel2);
-            g.fillRoundedRectangle (r, 4.0f);
-            g.setColour (on ? colour : (i == hover ? skin::textDim : skin::line));
-            g.drawRoundedRectangle (r, 4.0f, 1.0f);
+            const auto& t = skin::theme();
+            const bool filled = t.filledChoices && on;
+            if (! t.hardware)
+            {
+                g.setColour (on ? Colour (0xff1e1012) : skin::panel2);
+                g.fillRoundedRectangle (r, 4.0f);
+                g.setColour (on ? colour : (i == hover ? skin::textDim : skin::line));
+                g.drawRoundedRectangle (r, 4.0f, 1.0f);
+            }
+            auto textArea = r;
+            if (t.hardware)
+            {
+                const bool hasIcon = i < (int) shapes.size() && shapes[(size_t) i];
+                const bool lampFits = ! hasIcon && r.getWidth() >= labels[i].length() * 6.4f + 22.0f;
+                textArea = skin::drawKeycap (g, r, on, i == hover, colour, lampFits);
+            }
             if (i < (int) shapes.size() && shapes[(size_t) i])
             {
                 auto a = r.reduced (r.getWidth() * 0.18f, r.getHeight() * 0.25f);
@@ -175,14 +219,17 @@ public:
                     if (k == 0) p.startNewSubPath (a.getX() + x * a.getWidth(), y);
                     else        p.lineTo (a.getX() + x * a.getWidth(), y);
                 }
-                g.setColour (on ? colour : skin::textDim);
+                g.setColour (filled ? skin::MetalLookAndFeel::inkOn (colour) : on ? colour : t.hardware ? t.buttonText : skin::theme().label);
                 g.strokePath (p, PathStrokeType (1.5f));
             }
             else
             {
-                g.setColour (on ? skin::white : skin::textDim);
+                const auto tr = textArea;
+                g.setColour (filled ? skin::MetalLookAndFeel::inkOn (colour)
+                            : t.hardware ? t.buttonText.withMultipliedAlpha (on ? 1.0f : 0.85f)
+                            : on ? skin::theme().valueText : skin::theme().label);
                 g.setFont (skin::font (jmin (10.5f, r.getHeight() * 0.42f)));
-                g.drawFittedText (labels[i], r.toNearestInt().reduced (2, 0), Justification::centred, 2);
+                g.drawFittedText (labels[i], tr.toNearestInt().reduced (2, 0), Justification::centred, 2);
             }
         }
     }
@@ -294,6 +341,7 @@ public:
         : AudioProcessorEditor (&p), proc (p), presetBar (p),
           title1 (std::move (titleDark)), title2 (std::move (titleRed)), sub (std::move (subtitle)), footer (std::move (footerText))
     {
+        lnf.applyTheme();
         setLookAndFeel (&lnf);
 #if SHAK_HAS_LOGO
         logo = juce::ImageCache::getFromMemory (BinaryData::skazi_logo_png, BinaryData::skazi_logo_pngSize);
@@ -312,36 +360,49 @@ public:
 
     void paint (juce::Graphics& g) override
     {
+        if (pro) { paintPro (g); return; }
         using namespace juce;
         g.drawImageAt (faceplate, 0, 0);
         skin::drawLogoBadge (g, { 40.0f, 12.0f, 150.0f, 46.0f }, logo);
-        const auto tf = skin::titleFont (34.0f);
-        const float w1 = GlyphArrangement::getStringWidth (tf, title1);
-        skin::engrave (g, title1, { 204, 8, (int) w1 + 4, 38 }, tf, Colour (0xff26282c), Justification::left);
-        skin::engrave (g, title2, { 204 + (int) w1, 8, 200, 38 }, tf, skin::red, Justification::left);
-        skin::engrave (g, sub, { 205, 42, 420, (int) subtitleSize + 4 }, skin::font (subtitleSize), Colour (0xff3b3e43), Justification::left);
+        const auto& t = skin::theme();
+        if (t.titleCap > 0.0f)
+        {
+            // sized by the height of its capitals and sat on a baseline, so every typeface lands the same
+            const auto tf = skin::titleFontForCap (t.titleCap);
+            const float w1 = GlyphArrangement::getStringWidth (tf, title1);
+            skin::engraveAt (g, title1, 204.0f, t.titleBaseline, tf, t.title1);
+            skin::engraveAt (g, title2, 204.0f + w1, t.titleBaseline, tf, t.title2);
+        }
+        else
+        {
+            const auto tf = skin::titleFont (t.titleSize);
+            const float w1 = GlyphArrangement::getStringWidth (tf, title1);
+            skin::engrave (g, title1, { 204, 8, (int) w1 + 4, 38 }, tf, t.title1, Justification::left);
+            skin::engrave (g, title2, { 204 + (int) w1, 8, 200, 38 }, tf, t.title2, Justification::left);
+        }
+        skin::engrave (g, sub, { 205, 42, 420, (int) subtitleSize + 4 }, skin::font (subtitleSize), t.subtitle, Justification::left);
 
         for (auto& p : panels)
         {
-            skin::drawInsetPanel (g, p.area.toFloat());
             if (p.title.isNotEmpty())
             {
-                g.setColour (skin::white);
-                g.setFont (skin::font (12.0f));
-                g.drawText (p.title, p.area.getX() + 10, p.area.getY() + 7, 140, 18, Justification::left);
+                g.setColour (t.panelTitle);
+                g.setFont (t.monoPanelTitles ? skin::monoFont (13.0f).withExtraKerningFactor (0.1f)
+                         : t.bigPanelTitles ? skin::titleFont (21.0f).withExtraKerningFactor (0.08f) : skin::font (12.0f));
+                g.drawText (p.title, p.area.getX() + 10, p.area.getY() + (t.bigPanelTitles ? 5 : 7), 240, t.bigPanelTitles ? 22 : 18, Justification::left);
             }
         }
         for (auto& l : labels)
         {
-            g.setColour (skin::textDim);
+            g.setColour (t.caption.isTransparent() ? t.label : t.caption);
             g.setFont (skin::font (9.5f));
             g.drawText (l.text, l.area, Justification::centredLeft);
         }
         paintExtras (g);
 
         const int fy = getHeight() - 34;
-        skin::engrave (g, footer, { 40, fy, 500, 18 }, skin::font (10.0f), Colour (0xff4a4d52), Justification::centredLeft);
-        skin::engrave (g, "SKAZI", { getWidth() - 240, fy, 200, 18 }, skin::font (11.0f), Colour (0xff4a4d52), Justification::centredRight);
+        skin::engrave (g, footer, { 40, fy, 500, 18 }, skin::font (10.0f), t.footerInk, Justification::centredLeft);
+        skin::engrave (g, t.footerRight, { getWidth() - 340, fy, 300, 18 }, skin::font (11.0f), t.footerInk, Justification::centredRight);
         Random r (11);
         const float w = (float) getWidth(), h = (float) getHeight();
         for (auto pt : { Point<float> (17, 17), Point<float> (w - 17, 17), Point<float> (17, h - 17), Point<float> (w - 17, h - 17) })
@@ -350,17 +411,30 @@ public:
 
     void resized() override
     {
-        faceplate = skin::renderBrushedMetal (getWidth(), getHeight());
+        faceplate = pro ? renderProBackdrop (getWidth(), getHeight())
+                        : skin::theme().face == skin::Theme::Face::Enamel ? skin::renderEnamel (getWidth(), getHeight())
+                                                                          : skin::renderBrushedMetal (getWidth(), getHeight());
         presetBar.setBounds (getWidth() - 600, 22, 566, 26);
         panels.clear();
         labels.clear();
         layout();
+        if (! pro)
+        {
+            juce::Graphics fg (faceplate);   // panels are static: bake them into the faceplate once
+            for (auto& p : panels) skin::drawThemedPanel (fg, p.area.toFloat());
+        }
     }
 
     void mouseDown (const juce::MouseEvent&) override { proc.undo.beginNewTransaction(); }
 
 protected:
     void setSubtitleSize (float size) { subtitleSize = size; repaint(); }
+    // Graphite + amber studio skin instead of the brushed metal: call in the constructor, before setSize
+    void useProSkin() { pro = true; lnf.setLitColour (proAccent); }
+    const juce::Colour proAccent { 0xfff2a33a }, proText { 0xffececec }, proDim { 0xff8a8a90 }, proLine { 0xff2a2a2e };
+
+    // Call at the top of a plugin's editor constructor after filling skin::theme()
+    void applyTheme() { lnf.applyTheme(); sendLookAndFeelChange(); }
 
     virtual void layout() = 0;           // place components, add panels and labels
     virtual void tick() {}               // 30 times a second
@@ -373,8 +447,10 @@ protected:
         return k;
     }
 
-    ChoiceRow& addChoiceRow (const juce::String& id, std::vector<ChoiceRow::Icon> icons = {}, juce::Colour c = skin::red2)
+    // no colour given: the classic red, or the theme's accent on hardware skins
+    ChoiceRow& addChoiceRow (const juce::String& id, std::vector<ChoiceRow::Icon> icons = {}, juce::Colour c = {})
     {
+        if (c.isTransparent()) c = skin::theme().hardware ? skin::theme().accent : skin::red2;
         auto& row = *choiceRows.emplace_back (std::make_unique<ChoiceRow> (proc.apvts, id, std::move (icons), c));
         addAndMakeVisible (row);
         return row;
@@ -428,6 +504,72 @@ private:
 
     struct Panel { juce::Rectangle<int> area; juce::String title; };
     struct Label { juce::Rectangle<int> area; juce::String text; };
+
+    bool pro = false;
+
+    // graphite: a flat dark plate with a faint top-down shade and a header strip
+    static juce::Image renderProBackdrop (int w, int h)
+    {
+        using namespace juce;
+        Image img (Image::RGB, jmax (1, w), jmax (1, h), false);
+        Graphics g (img);
+        g.setGradientFill (ColourGradient (Colour (0xff17171a), 0, 0, Colour (0xff111113), 0, (float) h, false));
+        g.fillAll();
+        g.setColour (Colour (0xff1a1a1d));
+        g.fillRect (0, 0, w, 62);
+        return img;
+    }
+
+    void paintPro (juce::Graphics& g)
+    {
+        using namespace juce;
+        g.drawImageAt (faceplate, 0, 0);
+        const float W = (float) getWidth();
+        g.setColour (proLine);
+        g.fillRect (0.0f, 62.0f, W, 1.0f);
+
+        skin::drawLogoBadge (g, { 40.0f, 12.0f, 150.0f, 46.0f }, logo);
+        const auto tf = skin::titleFont (34.0f);
+        const float w1 = GlyphArrangement::getStringWidth (tf, title1);
+        g.setFont (tf);
+        g.setColour (proText);
+        g.drawText (title1, 204, 8, (int) w1 + 4, 38, Justification::left);
+        g.setColour (proAccent);
+        g.drawText (title2, 204 + (int) w1, 8, 200, 38, Justification::left);
+        g.setColour (proDim);
+        g.setFont (skin::font (subtitleSize));
+        g.drawText (sub, 205, 42, 420, (int) subtitleSize + 4, Justification::left);
+
+        for (auto& p : panels)
+        {
+            const auto r = p.area.toFloat();
+            g.setColour (Colour (0xff1c1c1f));
+            g.fillRoundedRectangle (r, 5.0f);
+            g.setColour (proLine);
+            g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+            if (p.title.isNotEmpty())
+            {
+                g.setColour (proAccent);
+                g.fillRect (r.getX() + 10, r.getY() + 11, 2.0f, 10.0f);
+                g.setColour (proText);
+                g.setFont (skin::font (11.5f));
+                g.drawText (p.title, p.area.getX() + 18, p.area.getY() + 7, 160, 18, Justification::left);
+            }
+        }
+        for (auto& l : labels)
+        {
+            g.setColour (proDim);
+            g.setFont (skin::font (9.5f));
+            g.drawText (l.text, l.area, Justification::centredLeft);
+        }
+        paintExtras (g);
+
+        const int fy = getHeight() - 30;
+        g.setColour (proDim);
+        g.setFont (skin::font (10.0f));
+        g.drawText (footer, 40, fy, 500, 18, Justification::centredLeft);
+        g.drawText ("SKAZI", getWidth() - 240, fy, 200, 18, Justification::centredRight);
+    }
 
     PresetBar presetBar;
     juce::Image faceplate, logo;

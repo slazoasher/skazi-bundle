@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_basics/juce_audio_basics.h>
+#include "../../Skwide/Source/WidenerDSP.h"   // SKWIDE's mono-safe allpass decorrelator, used by SPREAD
 #include <array>
 #include <cmath>
 #include <vector>
@@ -29,21 +30,22 @@ namespace verb
         float mod;        // modulation-depth multiplier
         float decayMul;   // RT60 multiplier
         float bright;     // damping-cutoff multiplier
+        float fbTrim;     // FEEDBACK loop-gain trim, measured so 50% always dies away and 95% blooms (SkverbTest section 7)
     };
 
     inline const ModeSpec& spec (int mode)
     {
         static const ModeSpec specs[numModes] {
-            { "HALL",      1.00f, 1.0f, 0.60f, 1, 1.0f, 1.0f, 1.0f },
-            { "PLATE",     0.50f, 1.2f, 0.00f, 0, 1.3f, 1.0f, 1.5f },
-            { "ROOM",      0.38f, 0.9f, 1.00f, 0, 0.6f, 1.0f, 0.9f },
-            { "CHAMBER",   0.65f, 1.0f, 0.80f, 0, 0.8f, 1.0f, 1.0f },
-            { "CATHEDRAL", 1.70f, 1.0f, 0.50f, 2, 1.0f, 1.4f, 0.8f },
-            { "SPRING",    0.30f, 0.6f, 0.00f, 0, 0.5f, 1.0f, 0.7f },
-            { "SHIMMER",   1.20f, 1.0f, 0.30f, 1, 1.2f, 1.3f, 1.1f },
-            { "REVERSE",   0.90f, 1.0f, 0.30f, 1, 0.8f, 1.0f, 1.0f },
-            { "GATED",     0.55f, 1.2f, 0.70f, 0, 0.3f, 1.0f, 1.2f },
-            { "BLACKHOLE", 2.40f, 1.2f, 0.00f, 2, 3.0f, 3.0f, 0.6f },
+            { "HALL",      1.00f, 1.0f, 0.60f, 1, 1.0f, 1.0f, 1.0f, 1.00f },
+            { "PLATE",     0.50f, 1.2f, 0.00f, 0, 1.3f, 1.0f, 1.5f, 1.10f },
+            { "ROOM",      0.38f, 0.9f, 1.00f, 0, 0.6f, 1.0f, 0.9f, 0.90f },
+            { "CHAMBER",   0.65f, 1.0f, 0.80f, 0, 0.8f, 1.0f, 1.0f, 0.90f },
+            { "CATHEDRAL", 1.70f, 1.0f, 0.50f, 2, 1.0f, 1.4f, 0.8f, 1.10f },
+            { "SPRING",    0.30f, 0.6f, 0.00f, 0, 0.5f, 1.0f, 0.7f, 1.00f },
+            { "SHIMMER",   1.20f, 1.0f, 0.30f, 1, 1.2f, 1.3f, 1.1f, 0.95f },
+            { "REVERSE",   0.90f, 1.0f, 0.30f, 1, 0.8f, 1.0f, 1.0f, 0.85f },
+            { "GATED",     0.55f, 1.2f, 0.70f, 0, 0.3f, 1.0f, 1.2f, 1.00f },
+            { "BLACKHOLE", 2.40f, 1.2f, 0.00f, 2, 3.0f, 3.0f, 0.6f, 1.60f },
         };
         return specs[juce::jlimit (0, numModes - 1, mode)];
     }
@@ -324,6 +326,7 @@ namespace verb
         float filterCutoff = 2000.0f;
         float filterReso = 0.2f;      // 0..1
         float filterEnv = 0.0f;       // -1..1: cutoff follows the tail level (+ closes as it fades, - opens)
+        float spread = 0.0f;          // 0..1 extra stereo spread on the late tail only (mono sum unchanged)
     };
 
     class Engine
@@ -370,12 +373,27 @@ namespace verb
             activeMode = -1;
             gateGain = 0.0f;
             gateHold = 0;
+            rtSmoothed = 0.0f;
+            fbReturn = {};
+            fbEnv = 0.0f;
+            // Nothing from the previous run may ring into the new one (it clicked on the first sample).
+            for (auto* f : { &lowCut, &lowCutR, &highCut, &highCutR }) f->clear();
+            for (auto& t : echoTone) t.state = 0.0f;
+            for (auto& t : fbHp) t.state = 0.0f;
+            lfoPhases = { 0.0f, 0.785f, 1.571f, 2.356f, 3.142f, 3.927f, 4.712f, 5.498f };   // same start on every prepare
+            spreadDecorr.prepare (sr);
+            spreadDecorr.reset();
+            spreadHp.highpass (sr, 250.0, 0.7071);
+            spreadHp.reset();
+            spreadSmooth.reset (sr, 0.05);
+            spreadSmooth.setCurrentAndTargetValue (0.0f);
         }
 
         // Fills wetL/wetR (wet only) from the dry input.
         void process (const float* inL, const float* inR, float* wetL, float* wetR, int n, const Settings& s)
         {
-            if (activeMode < 0)
+            const bool fresh = activeMode < 0;   // first block after prepare() or a NaN reset
+            if (fresh)
                 switchMode (s.mode, s.size);
             else if (s.mode != activeMode && fadeSmooth.getTargetValue() > 0.5f)
                 fadeSmooth.setTargetValue (0.0f);
@@ -386,11 +404,30 @@ namespace verb
             earlySmooth.setTargetValue (s.early * m.early);
             widthSmooth.setTargetValue (s.width);
             driveSmooth.setTargetValue (s.drive);
+            spreadSmooth.setTargetValue (juce::jlimit (0.0f, 1.0f, s.spread));
             shimmerSmooth.setTargetValue (s.freeze ? 0.0f : juce::jlimit (0.0f, 1.0f, activeMode == shimmer ? 0.35f + 0.65f * s.shimmerAmount : s.shimmerAmount));
-            feedbackSmooth.setTargetValue (juce::jlimit (0.0f, 0.95f, s.feedback) * juce::jlimit (0.0f, 1.0f, s.preDelayMs / 5.0f));
+
+            // DECAY glides (log domain) so turning it sweeps the tail instead of stepping block by block.
+            const float rtTarget = activeMode == gated ? 2.2f : juce::jlimit (0.1f, 60.0f, s.decay * m.decayMul);
+            rtSmoothed = rtSmoothed <= 0.0f ? rtTarget
+                                            : std::exp (std::log (rtSmoothed) + (std::log (rtTarget) - std::log (rtSmoothed)) * (1.0f - std::exp (-(float) n / (0.08f * (float) sampleRate))));
+            const float rt = rtSmoothed;
+
+            // Blackhole-style FEEDBACK: the reverb output goes back through the pre-delay, so every repeat is a bigger wash.
+            // The tank's own power gain (~0.3 * RT60 / size) is divided out, so 100% is a loop gain just under 1 at any decay.
+            const float tankGain = std::sqrt (juce::jmax (1.0f, 0.3f * rt / juce::jmax (0.05f, sizeSmooth.getTargetValue())));
+            // The spring's comb peaks grow with its own feedback, so its trim follows 1 - springFb (0.25 at a 6 s decay).
+            const float springFbNow = std::pow (10.0f, -3.0f * 0.05f / juce::jmax (0.1f, s.decay));
+            const float trim = activeMode == spring ? juce::jmin (1.0f, 4.4f * (1.0f - springFbNow)) : m.fbTrim;
+            feedbackSmooth.setTargetValue (s.freeze ? 0.0f : juce::jlimit (0.0f, 1.0f, s.feedback) * 0.97f * trim / tankGain);
+            // A fresh start begins at the current knob values instead of gliding in from whatever ran before.
+            if (fresh)
+                for (auto* sm : { &preDelaySmooth, &earlySmooth, &widthSmooth, &driveSmooth, &spreadSmooth, &shimmerSmooth, &feedbackSmooth })
+                    sm->setCurrentAndTargetValue (sm->getTargetValue());
+            const float fbHpA = onePoleCoeff (150.0f, sampleRate), fbLpA = onePoleCoeff (7000.0f, sampleRate);
+            const float fbEnvAttack = onePoleCoeff (1.0f / 0.002f, sampleRate), fbEnvRelease = onePoleCoeff (1.0f / 0.3f, sampleRate);
 
             // Block-rate coefficients.
-            const float rt = activeMode == gated ? 2.2f : juce::jlimit (0.1f, 60.0f, s.decay * m.decayMul);
             const float dampFreq = juce::jlimit (500.0f, 0.45f * (float) sampleRate, 20000.0f * std::pow (800.0f / 20000.0f, s.damping) * m.bright);
             const float dampA = s.freeze ? 1.0f : onePoleCoeff (dampFreq, sampleRate);
             const float crossA = onePoleCoeff (300.0f, sampleRate);
@@ -445,14 +482,31 @@ namespace verb
                     fadeSmooth.setTargetValue (1.0f);
                 }
 
-                // Pre-delay with echo feedback (darkened a little on every repeat).
+                // Pre-delay, fed by the input plus the last wet output (FEEDBACK). The loop is band-limited so lows and
+                // fizz don't pile up, and backed off as the wet output passes -6 dBFS (fully off at 0 dBFS), so 95% blooms instead of exploding.
                 const float pd = juce::jmax (1.0f, preDelaySmooth.getNextValue());
                 const float fb = feedbackSmooth.getNextValue();
+                float ret[2] {};
+                if (fb > 0.0001f)
+                {
+                    for (int c = 0; c < 2; ++c)
+                    {
+                        const float v = fbReturn[c] - fbHp[c].process (fbReturn[c], fbHpA);
+                        ret[c] = echoTone[c].process (v, fbLpA) * fb;
+                    }
+                    // Level control follows the wet output itself (what you hear), not the return, so the tank's own
+                    // gain can't lift a maxed-out loop past full scale.
+                    const float level = juce::jmax (std::abs (fbReturn[0]), std::abs (fbReturn[1]));
+                    fbEnv += (level - fbEnv) * (level > fbEnv ? fbEnvAttack : fbEnvRelease);
+                    const float agc = fbEnv > 0.5f ? juce::jmax (0.0f, 1.0f - 2.0f * (fbEnv - 0.5f)) : 1.0f;
+                    for (auto& r : ret)
+                        r = std::tanh (r * agc);
+                }
                 float x[2] { inL[i], inR[i] };
                 for (int c = 0; c < 2; ++c)
                 {
                     const float delayed = pd < 2.0f ? preDelay[c].read (1) : preDelay[c].readFrac (pd);
-                    preDelay[c].push (x[c] + fb * echoTone[c].process (delayed, 0.55f));
+                    preDelay[c].push (x[c] + ret[c]);
                     x[c] = delayed;
                 }
 
@@ -500,14 +554,17 @@ namespace verb
 
                 // 8-line FDN.
                 const float size = sizeSmooth.getNextValue();
-                lfoPhase += lfoInc;
-                if (lfoPhase > 2.0f * pi)
-                    lfoPhase -= 2.0f * pi;
 
                 std::array<float, numLines> y;
                 for (int l = 0; l < numLines; ++l)
                 {
-                    const float wobble = std::sin (lfoPhase * (0.8f + 0.07f * (float) l) + (float) l * 0.785f);
+                    // Each line has its own free-running phase. (One shared phase scaled per line jumped at every wrap,
+                    // throwing all 8 read points at once: a click once per LFO cycle, worst in BLACKHOLE.)
+                    auto& ph = lfoPhases[(size_t) l];
+                    ph += lfoInc * (0.8f + 0.07f * (float) l);
+                    if (ph > 2.0f * pi)
+                        ph -= 2.0f * pi;
+                    const float wobble = std::sin (ph);
                     const float delay = baseMs[(size_t) l] * 0.001f * (float) sampleRate * size + modSamples * (1.0f + wobble);
                     float v = lines[l].readFrac (juce::jmin (delay, (float) lines[l].capacity()));
                     // An allpass inside every line multiplies the echo density on each trip round the loop.
@@ -518,9 +575,20 @@ namespace verb
                     y[(size_t) l] = damp[l].process (v, dampA);
                 }
 
-                const float lateL = (y[0] - y[1] + y[2] - y[3] + y[4] - y[5] + y[6] - y[7]) * 0.35f;
-                const float lateR = (y[0] + y[1] - y[2] - y[3] + y[4] + y[5] - y[6] - y[7]) * 0.35f;
+                float lateL = (y[0] - y[1] + y[2] - y[3] + y[4] - y[5] + y[6] - y[7]) * 0.35f;
+                float lateR = (y[0] + y[1] - y[2] - y[3] + y[4] + y[5] - y[6] - y[7]) * 0.35f;
                 lastLate = 0.5f * (lateL + lateR);
+
+                // SPREAD: widen the late tail only. A decorrelated copy of its mid (above 250 Hz, so the low end stays
+                // mono) is added to the side and the side opens up; only the side changes, so L+R stays the same.
+                if (const float sp = spreadSmooth.getNextValue(); sp > 0.0001f)
+                {
+                    const float tailMid = 0.5f * (lateL + lateR);
+                    const float extra = spreadHp.process (spreadDecorr.process (tailMid));
+                    const float side = 0.5f * (lateL - lateR) * (1.0f + 0.6f * sp) + extra * sp;
+                    lateL = tailMid + side;
+                    lateR = tailMid - side;
+                }
 
                 // Fast Hadamard mix, then inject the input.
                 for (int h = 1; h < numLines; h <<= 1)
@@ -576,6 +644,9 @@ namespace verb
                 const float mid = 0.5f * (outL + outR), side = 0.5f * (outL - outR) * w;
                 outL = mid + side;
                 outR = mid - side;
+                // FEEDBACK taps here, before the resonant tail filter, so a high RESO can't ring itself up round the loop.
+                fbReturn[0] = outL * fade;
+                fbReturn[1] = outR * fade;
 
                 {
                     const float level = juce::jmax (std::abs (outL), std::abs (outR));
@@ -612,6 +683,14 @@ namespace verb
                 wetL[i] = outL * fade;
                 wetR[i] = outR * fade;
             }
+
+            // One bad sample (NaN/inf from the host or a denormal storm) would poison the tank forever: start clean instead.
+            if (! std::isfinite (lastLate) || ! std::isfinite (fbReturn[0]) || ! std::isfinite (fbReturn[1]))
+            {
+                reset();
+                juce::FloatVectorOperations::clear (wetL, n);
+                juce::FloatVectorOperations::clear (wetR, n);
+            }
         }
 
         // Silences every tail and line without reallocating; safe on the audio thread.
@@ -620,6 +699,16 @@ namespace verb
             for (auto& p : preDelay) p.clear();
             for (auto& e : erLines) e.clear();
             for (auto& t : echoTone) t.state = 0.0f;
+            for (auto& t : fbHp) t.state = 0.0f;
+            spreadDecorr.reset();
+            spreadHp.reset();
+            for (auto& r : reverseLayer) r.reset ((int) (0.5 * sampleRate));
+            for (auto& f : tailFilter) f.clear();
+            tailEnv = 0.0f;
+            fbReturn = {};
+            fbEnv = 0.0f;
+            rtSmoothed = 0.0f;
+            for (auto& f : { &lowCut, &lowCutR, &highCut, &highCutR }) f->clear();
             activeMode = -1;   // the next process() rebuilds the mode and clears the tank
             gateGain = 0.0f;
             gateHold = 0;
@@ -645,8 +734,10 @@ namespace verb
             shifter.clear();
             shimHp.state = 0.0f;
             lastLate = 0.0f;
-            for (auto& r : reversers) r.reset ((int) (0.5 * sampleRate));
-            for (auto& r : reverseLayer) r.reset ((int) (0.5 * sampleRate));
+            // The reversers hold 5 s each: wiping them costs megabytes of writes on the audio thread, so only the
+            // REVERSE algorithm's own pair is cleared, and only when it is entered. The layer keeps its live history.
+            if (activeMode == reverse)
+                for (auto& r : reversers) r.reset ((int) (0.5 * sampleRate));
             for (auto& f : tailFilter) f.clear();
             sizeSmooth.setCurrentAndTargetValue (sizeFactor (sizeKnob) * m.scale);
 
@@ -696,7 +787,12 @@ namespace verb
         std::array<DelayLine, 2> erLines, preDelay;
         std::array<std::array<int, erTaps>, 2> erDelay {};
         std::array<std::array<float, erTaps>, 2> erGain {};
-        std::array<OnePole, 2> echoTone;
+        std::array<OnePole, 2> echoTone, fbHp;
+        wide::Decorrelator spreadDecorr;
+        wide::Biquad spreadHp;
+        juce::SmoothedValue<float> spreadSmooth;
+        std::array<float, 2> fbReturn {};
+        float fbEnv = 0.0f, rtSmoothed = 0.0f;
         std::array<SpringTank, 2> springs;
         std::array<Reverser, 2> reversers, reverseLayer;
         std::array<SVF, 2> tailFilter;
@@ -708,7 +804,8 @@ namespace verb
         SVF lowCut, lowCutR, highCut, highCutR;
 
         juce::SmoothedValue<float> sizeSmooth, preDelaySmooth, earlySmooth, widthSmooth, driveSmooth, shimmerSmooth, feedbackSmooth, fadeSmooth;
-        float lfoPhase = 0.0f, lastLate = 0.0f;
+        std::array<float, numLines> lfoPhases { 0.0f, 0.785f, 1.571f, 2.356f, 3.142f, 3.927f, 4.712f, 5.498f };
+        float lastLate = 0.0f;
         float gateGain = 0.0f;
         int gateHold = 0;
     };

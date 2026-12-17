@@ -33,18 +33,17 @@ LowpassAudioProcessorEditor::LowpassAudioProcessorEditor (LowpassAudioProcessor&
     : AudioProcessorEditor (&p), proc (p),
       header (p), display (p), scope (p), meters (p), lfoPreview (p), envHistory (p), sequencer (p), presetBar (p),
       morphSelector (param (p, ParamIDs::morph), { "LP", "BP", "HP", "NOTCH" }, Theme::cyan),
-      slopeSelector (param (p, ParamIDs::slope), { "12dB", "24dB", "36dB", "48dB" }, Theme::magenta),
-      oversamplingSelector (param (p, ParamIDs::oversampling), { "1x", "2x", "4x" }, Theme::lime),
-      shapeSelector (param (p, ParamIDs::lfoShape), LowpassAudioProcessor::shapeNames, Theme::magenta),
+      slopeSelector (param (p, ParamIDs::slope), { "12dB", "24dB", "36dB", "48dB" }, Theme::cyan),
+      oversamplingSelector (param (p, ParamIDs::oversampling), { "1x", "2x", "4x" }, Theme::cyan),
+      shapeSelector (param (p, ParamIDs::lfoShape), LowpassAudioProcessor::shapeNames, Theme::pink),
       driveTypeSelector (param (p, ParamIDs::driveType), { "TUBE", "TAPE", "HARD" }, Theme::red),
       drivePosSelector (param (p, ParamIDs::drivePos), { "PRE", "POST" }, Theme::red),
-      stereoModeSelector (param (p, ParamIDs::stereoMode), { "STEREO", "MID/SIDE", "DUAL L/R" }, Theme::cyan)
+      stereoModeSelector (param (p, ParamIDs::stereoMode), { "STEREO", "MID/SIDE", "DUAL L/R" }, Theme::blue)
 {
     setLookAndFeel (&lookAndFeel);
     addAndMakeVisible (canvas);
 
-    for (int i = 0; i < 5; ++i)
-        shapeSelector.icons.push_back (shapeIcon (i));
+    juce::ignoreUnused (shapeIcon);   // the LFO shapes are named on their keys now
 
     for (auto* c : std::initializer_list<juce::Component*> { &header, &display, &scope, &meters, &lfoPreview, &envHistory, &sequencer, &presetBar,
                                                              &morphSelector, &slopeSelector, &oversamplingSelector, &shapeSelector,
@@ -104,7 +103,7 @@ LowpassAudioProcessorEditor::LowpassAudioProcessorEditor (LowpassAudioProcessor&
     getConstrainer()->setFixedAspectRatio ((double) designWidth / (double) designHeight);
     setSize (juce::roundToInt ((float) designWidth * initialScale), juce::roundToInt ((float) designHeight * initialScale));
 
-    startTimerHz (60);
+    startTimerHz (30);
 }
 
 LowpassAudioProcessorEditor::~LowpassAudioProcessorEditor()
@@ -131,14 +130,19 @@ void LowpassAudioProcessorEditor::attach (NeonKnob& knob, const char* paramID, s
 
 void LowpassAudioProcessorEditor::timerCallback()
 {
-    header.tick();
-    display.tick();
-    scope.tick();
-    meters.tick();
-    lfoPreview.tick();
-    envHistory.tick();
-    sequencer.tick();
-    presetBar.tick();
+    // Painting everything takes ~20 ms, so 60 fps kept the host's UI thread busy all the time and the DAW felt frozen.
+    // Draw at 30 fps but advance the animations two 60 Hz steps, so everything still moves at the same speed.
+    for (int step = 0; step < 2; ++step)
+    {
+        header.tick();
+        display.tick();
+        scope.tick();
+        meters.tick();
+        lfoPreview.tick();
+        envHistory.tick();
+        sequencer.tick();
+        presetBar.tick();
+    }
 
     for (auto* knob : { &cutoff, &resonance, &morph, &drive, &mix })
         knob->repaint();
@@ -169,13 +173,13 @@ void LowpassAudioProcessorEditor::layout()
     meters.setBounds (888, 290, 336, 122);
 
     panels = {
-        { { 16, 424, 470, 240 },  "01", "FILTER CORE", Theme::cyan },
+        { { 16, 424, 470, 240 },  "01", "FILTER CORE", Theme::blue },
         { { 498, 424, 250, 240 }, "02", "DRIVE", Theme::red },
-        { { 760, 424, 464, 240 }, "03", "OUTPUT + STEREO", Theme::cyan },
-        { { 16, 676, 290, 250 },  "04", "LFO", Theme::magenta },
-        { { 318, 676, 240, 250 }, "05", "ENV FOLLOW", Theme::lime },
+        { { 760, 424, 464, 240 }, "03", "OUTPUT + STEREO", Theme::blue },
+        { { 16, 676, 290, 250 },  "04", "LFO", Theme::pink },
+        { { 318, 676, 240, 250 }, "05", "ENV FOLLOW", Theme::green },
         { { 570, 676, 410, 250 }, "06", "STEP SEQUENCER", Theme::amber },
-        { { 992, 676, 232, 250 }, "07", "MACRO", Theme::magenta },
+        { { 992, 676, 232, 250 }, "07", "MACRO", Theme::pink },
     };
 
     auto content = [this] (size_t i) { return panels[i].bounds.reduced (8).withTrimmedTop (32); };
@@ -273,24 +277,45 @@ void LowpassAudioProcessorEditor::renderBackground()
     g.addTransform (juce::AffineTransform::scale (scale));
 
     const auto bounds = juce::Rectangle<float> (0.0f, 0.0f, (float) designWidth, (float) designHeight);
-    g.fillAll (Theme::background);
 
-    // Faint hex lattice (thousands of paths, so it's drawn once and then only scaled) and a radial glow behind the analyzer.
-    if (! lattice.isValid())
-        lattice = renderLattice();
-    g.drawImage (lattice, bounds);
-
-    g.setGradientFill (juce::ColourGradient (Theme::cyan.withAlpha (0.07f), 450.0f, 220.0f, Theme::cyan.withAlpha (0.0f), 450.0f, 760.0f, true));
+    // black bakelite: a fine grain, a warm light from above, darker towards the bottom
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1a1511), 0, 0, juce::Colour (0xff100d0a), 0, bounds.getBottom(), false));
     g.fillRect (bounds);
+    juce::Random rnd (2026);
+    for (int i = 0; i < designWidth * designHeight / 25; ++i)
+    {
+        g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (0.03f + rnd.nextFloat() * 0.04f));
+        g.fillRect (rnd.nextFloat() * bounds.getWidth(), rnd.nextFloat() * bounds.getHeight(), 1.0f, 1.0f);
+    }
+    g.setGradientFill (juce::ColourGradient (juce::Colour (255, 235, 200).withAlpha (0.06f), 0, 0, juce::Colours::transparentBlack, 0, bounds.getHeight() * 0.3f, false));
+    g.fillRect (bounds);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::transparentBlack, 0, bounds.getHeight() * 0.7f, juce::Colours::black.withAlpha (0.35f), 0, bounds.getBottom(), false));
+    g.fillRect (bounds);
+    g.setColour (juce::Colour (0xff2e261d));
+    g.drawRect (bounds, 2.0f);
+
+    // copper bezels around the screens
+    for (auto* c : { (juce::Component*) &display, (juce::Component*) &scope, (juce::Component*) &meters })
+    {
+        const auto r = c->getBounds().toFloat();
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.fillRoundedRectangle (r.expanded (5.0f).translated (0, 3.0f), 15.0f);
+        g.setColour (juce::Colour (0xff6e5131));
+        g.fillRoundedRectangle (r.expanded (5.0f), 15.0f);
+        g.setColour (juce::Colour (0xff2b2118));
+        g.fillRoundedRectangle (r.expanded (4.0f), 14.0f);
+    }
 
     for (const auto& panel : panels)
         Theme::drawPanel (g, panel.bounds.toFloat(), panel.index, panel.title, panel.accent);
 
-    g.setFont (Theme::mono (10.0f));
-    g.setColour (Theme::dim);
+    g.setFont (Theme::mono (10.5f).withExtraKerningFactor (0.18f));
+    g.setColour (juce::Colour (0xff8d7a5c));
     const auto footer = bounds.withTop (bounds.getBottom() - 16.0f).reduced (18.0f, 0.0f);
-    g.drawText ("SKAZI // SKILTER v3.0 // BY ASHER SWISSA", footer, juce::Justification::centredLeft);
-    g.drawText ("150 PRESETS  //  MORPH SVF  //  ANALOG FEEDBACK  //  OVS 4x", footer, juce::Justification::centredRight);
+    g.drawText ("SKAZI // SKILTER v3.0 // BY ASHER SWISSA  " + juce::String::fromUTF8 ("\xc2\xb7") + "  150 PRESETS  " + juce::String::fromUTF8 ("\xc2\xb7")
+                    + "  MORPH SVF  " + juce::String::fromUTF8 ("\xc2\xb7") + "  ANALOG FEEDBACK  " + juce::String::fromUTF8 ("\xc2\xb7") + "  OVS 4x",
+                footer, juce::Justification::centredLeft);
+    g.drawText ("SKAZI  " + juce::String::fromUTF8 ("\xc2\xb7") + "  HIGH VOLTAGE", footer, juce::Justification::centredRight);
 }
 
 void LowpassAudioProcessorEditor::resized()

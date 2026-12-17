@@ -41,6 +41,12 @@ Settings Settings::fromValues (const std::function<float (const char*)>& v)
     s.l2depth = v ("l2depth") * 0.01f; s.l2dest = (int) v ("l2dest");
     s.mode = (int) v ("mode"); s.glideMs = v ("glide"); s.velo = v ("velo") * 0.01f; s.bend = (int) v ("bend");
     s.drive = v ("drive") * 0.01f; s.volume = juce::Decibels::decibelsToGain (v ("vol"));
+    s.uni = (int) v ("uni"); s.uniDet = v ("unidet") * 0.01f; s.uniWidth = v ("uniwid") * 0.01f;
+    s.pEnv = v ("penv"); s.pDecay = v ("pdec");
+    s.split = v ("split") > 0.5f; s.xover = v ("xover");
+    s.dsOn = v ("dson") > 0.5f; s.dsType = (int) v ("dstype"); s.dsAmt = v ("dsamt") * 0.01f; s.dsMix = v ("dsmix") * 0.01f;
+    s.fmOn = v ("fmon") > 0.5f; s.vowel = v ("vowel") * 0.01f; s.fmRes = v ("fmres") * 0.01f; s.fmMix = v ("fmmix") * 0.01f;
+    s.ott = v ("ott") * 0.01f; s.pump = v ("pump") * 0.01f; s.pumpRate = (int) v ("prate"); s.pumpRel = v ("prel") * 0.01f;
     return s;
 }
 
@@ -112,6 +118,7 @@ float Engine::Filter::process (float x, int type, float drive)
 void Engine::prepare (double sampleRate)
 {
     sr = sampleRate;
+    rack.prepare (sr);
     reset();
 }
 
@@ -121,6 +128,10 @@ void Engine::reset()
     held.clear();
     l1phase = l2phase = l1last = l2last = 0;
     outPeak = 0;
+    rack.reset();
+    for (auto* set : { &xLp, &xHp, &xPost }) for (auto& ch : *set) for (auto& f : ch) f.reset();
+    for (auto& ch : formant) for (auto& f : ch) f.reset();
+    pumpGain = 1;
 }
 
 void Engine::panic()
@@ -198,9 +209,12 @@ void Engine::startVoice (Voice& v, int note, float velocity, bool retrigger, boo
     {
         if (! wasActive || v.amp.level < 0.05f)
         {
-            v.ph1 = v.ph2 = v.phSub = 0.0; // same punch on every note
-            if (! wasActive) { v.f1.reset(); v.f2.reset(); }
+            // same punch on every note; extra unison voices start spread out so they don't flam
+            for (int k = 0; k < Voice::kUni; ++k) v.ph1[k] = v.ph2[k] = k == 0 ? 0.0 : frac (k * 0.618034);
+            v.phSub = 0.0;
+            if (! wasActive) { v.f1.reset(); v.f2.reset(); v.f1r.reset(); v.f2r.reset(); }
         }
+        v.pitchEnv = 1.0f;
         v.amp.stage = Env::Attack;
         v.filt.stage = Env::Attack;
     }
@@ -256,7 +270,7 @@ void Engine::noteOff (int note, const Settings& s)
     }
 }
 
-float Engine::renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2)
+void Engine::renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2, float& outL, float& outR)
 {
     // modulation sums per target
     auto mod = [&] (int dest) { return (s.l1dest == dest ? lfo1 * s.l1depth : 0.0f) + (s.l2dest == dest ? lfo2 * s.l2depth : 0.0f); };
@@ -268,7 +282,11 @@ float Engine::renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2)
     else
         v.logFreq = v.logTarget;
 
-    const double noteHz = std::exp2 (v.logFreq + (bendSemis + mPitch * 12.0f) / 12.0);
+    // pitch envelope: the 808 drop / kick-bass punch
+    const float drop = s.pEnv * v.pitchEnv;
+    v.pitchEnv *= pDecCoef;
+
+    const double noteHz = std::exp2 (v.logFreq + (bendSemis + mPitch * 12.0f + drop) / 12.0);
     const double f1 = noteHz * std::exp2 (s.o1oct + s.o1semi / 12.0 + s.o1fine / 1200.0);
     const double f2 = noteHz * std::exp2 (s.o2oct + s.o2semi / 12.0 + s.o2detune / 1200.0);
     const double fs = noteHz * (s.suboct == 0 ? 0.5 : 0.25);
@@ -277,19 +295,33 @@ float Engine::renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2)
     const float a = v.amp.next (s.aa, s.ad, s.as, s.ar, sr);
     const float fe = v.filt.next (s.fa, s.fd, s.fs, s.fr, sr);
 
-    bool w1 = false, w2 = false, ws = false;
     const float sh1 = juce::jlimit (0.0f, 1.0f, s.o1shape + mShape * 0.5f);
     const float sh2 = juce::jlimit (0.0f, 1.0f, s.o2shape + mShape * 0.5f);
-    const float y2 = osc (s.o2wave, v.ph2, juce::jmin (f2, nyq) / sr, sh2, 0.0f, w2);
-    const float y1 = osc (s.o1wave, v.ph1, juce::jmin (f1, nyq) / sr, sh1, s.o2fm ? y2 * s.o2level * 0.5f : 0.0f, w1);
-    if (s.o2sync && w1) v.ph2 = v.ph1 * (f2 / juce::jmax (1.0, f1));
+
+    // unison: up to 7 detuned copies of OSC 1 + OSC 2 (REESE), panned across the stereo field
+    const int nu = juce::jlimit (1, Voice::kUni, s.uni);
+    const bool stereo = nu > 1 && s.uniWidth > 0.0f;
+    float sumL = 0.0f, sumR = 0.0f;
+    for (int k = 0; k < nu; ++k)
+    {
+        const float spread = nu == 1 ? 0.0f : 2.0f * (float) k / (float) (nu - 1) - 1.0f;
+        const double ratio = std::exp2 (spread * s.uniDet * 50.0 / 1200.0); // up to +-50 cents
+        bool w1 = false, w2 = false;
+        const float y2 = osc (s.o2wave, v.ph2[k], juce::jmin (f2 * ratio, nyq) / sr, sh2, 0.0f, w2);
+        const float y1 = osc (s.o1wave, v.ph1[k], juce::jmin (f1 * ratio, nyq) / sr, sh1, s.o2fm ? y2 * s.o2level * 0.5f : 0.0f, w1);
+        if (s.o2sync && w1) v.ph2[k] = v.ph1[k] * (f2 / juce::jmax (1.0, f1));
+        const float y = y1 * s.o1level + (s.o2fm ? 0.0f : y2 * s.o2level);
+        const float pan = spread * s.uniWidth;
+        sumL += y * juce::jmin (1.0f, 1.0f - pan);
+        sumR += y * juce::jmin (1.0f, 1.0f + pan);
+    }
+    const float norm = nu == 1 ? 1.0f : 1.0f / std::sqrt ((float) nu);
+
     const float sub = s.subwave == 0 ? (float) std::sin (twoPi * v.phSub) : (float) (1.0 - 4.0 * std::abs (v.phSub - 0.5));
     v.phSub += fs / sr;
-    ws = v.phSub >= 1.0;
-    if (ws) v.phSub -= 1.0;
+    if (v.phSub >= 1.0) v.phSub -= 1.0;
     const float nz = s.noise > 0.0f ? (rng.nextFloat() * 2.0f - 1.0f) * s.noise * 0.5f : 0.0f;
-
-    float x = (y1 * s.o1level + (s.o2fm ? 0.0f : y2 * s.o2level) + sub * s.sublevel + nz) * 0.65f;
+    const float centre = sub * s.sublevel + nz;
 
     if (v.coefCounter-- <= 0)
     {
@@ -300,15 +332,108 @@ float Engine::renderVoice (Voice& v, const Settings& s, float lfo1, float lfo2)
         const float c2 = s.f2cut * std::exp2 (s.f2env * velScale * fe * 7.0f + s.f2key * key + mCut2 * 4.0f);
         v.f1.setCoefs (c1, juce::jlimit (0.0f, 1.0f, s.f1res + mRes * 0.5f), s.f1type, sr);
         v.f2.setCoefs (c2, s.f2res, s.f2type, sr);
+        v.f1r.g = v.f1.g; v.f1r.k = v.f1.k; v.f1r.kb = v.f1.kb;
+        v.f2r.g = v.f2.g; v.f2r.k = v.f2.k; v.f2r.kb = v.f2.kb;
         if (v.age == ageCounter) { uiCut1.store (c1); uiCut2.store (c2); uiFreq.store ((float) noteHz); }
     }
 
-    const float o1 = v.f1.process (x, s.f1type, s.f1drive);
-    x = s.parallel ? 0.5f * (o1 + v.f2.process (x, s.f2type, s.f2drive)) : v.f2.process (o1, s.f2type, s.f2drive);
+    auto filters = [&] (Filter& fa, Filter& fb, float x)
+    {
+        const float o1 = fa.process (x, s.f1type, s.f1drive);
+        return s.parallel ? 0.5f * (o1 + fb.process (x, s.f2type, s.f2drive)) : fb.process (o1, s.f2type, s.f2drive);
+    };
 
     const float trem = 1.0f - std::abs (mVol) * 0.5f - mVol * 0.5f;
     const float velGain = 1.0f - s.velo * (1.0f - v.velocity);
-    return x * a * velGain * juce::jlimit (0.0f, 1.0f, trem);
+    const float gain = a * velGain * juce::jlimit (0.0f, 1.0f, trem);
+    outL = filters (v.f1, v.f2, (sumL * norm + centre) * 0.65f) * gain;
+    outR = stereo ? filters (v.f1r, v.f2r, (sumR * norm + centre) * 0.65f) * gain : outL;
+}
+
+// SUPER BASS post chain on one short slice. With every 2.0 control off this is exactly the 1.x drive stage.
+void Engine::postChain (float* L, float* R, int n, const Settings& s, float lfo1, float lfo2)
+{
+    auto mod = [&] (int dest) { return (s.l1dest == dest ? lfo1 * s.l1depth : 0.0f) + (s.l2dest == dest ? lfo2 * s.l2depth : 0.0f); };
+    const float mDist = mod (DDist), mVowel = mod (DVowel);
+    const float drv = juce::jlimit (0.0f, 1.0f, s.drive + mDist * 0.5f);
+    const float driveGain = 1.0f + drv * 6.0f, driveNorm = std::pow (driveGain, 0.65f);
+
+    // clean sub: 4th-order Linkwitz-Riley split; below it stays clean and mono, the top gets the dirt
+    float lo[64] {};
+    const float xg = (float) std::tan (juce::MathConstants<double>::pi * juce::jlimit (30.0, 0.4 * sr, (double) s.xover) / sr);
+    constexpr float kBw = 1.41421356f;
+    for (int i = 0; i < n; ++i)
+    {
+        float* ch[2] = { &L[i], &R[i] };
+        if (s.split)
+        {
+            float low[2];
+            for (int c = 0; c < 2; ++c)
+            {
+                float l1, b1, h1, l2, b2, h2;
+                xLp[c][0].tick (*ch[c], xg, kBw, l1, b1, h1);
+                xLp[c][1].tick (l1, xg, kBw, l2, b2, h2);
+                low[c] = l2;
+                xHp[c][0].tick (*ch[c], xg, kBw, l1, b1, h1);
+                xHp[c][1].tick (h1, xg, kBw, l2, b2, h2);
+                *ch[c] = h2;
+            }
+            lo[i] = 0.5f * (low[0] + low[1]);
+        }
+        for (auto* x : ch) *x = std::tanh (*x * driveGain) / driveNorm;
+    }
+
+    if (s.dsOn || s.ott > 0.0f)
+    {
+        bully::FxValues fx;
+        fx.dsOn = s.dsOn; fx.dsType = s.dsType; fx.dsDrive = juce::jlimit (0.0f, 1.0f, s.dsAmt + mDist * 0.5f);
+        fx.dsTone = 16000.0f; fx.dsMix = s.dsMix;
+        fx.otOn = s.ott > 0.0f; fx.otDepth = s.ott;
+        rack.process (L, R, n, fx);
+    }
+
+    if (s.fmOn)
+    {
+        // A E I O U: three formants each, morphed by VOWEL
+        static const float table[5][3] = { { 800, 1150, 2900 }, { 400, 1700, 2600 }, { 300, 2200, 3000 }, { 450, 800, 2830 }, { 325, 700, 2530 } };
+        static const float amps[3] = { 1.0f, 0.6f, 0.35f };
+        const float t = juce::jlimit (0.0f, 1.0f, s.vowel + mVowel * 0.5f) * 4.0f;
+        const int i0 = juce::jmin (3, (int) t);
+        const float fr = t - (float) i0;
+        const float k = 1.0f / (3.0f + s.fmRes * 15.0f);
+        float g[3];
+        for (int f = 0; f < 3; ++f)
+        {
+            const float hz = table[i0][f] + (table[i0 + 1][f] - table[i0][f]) * fr;
+            g[f] = (float) std::tan (juce::MathConstants<double>::pi * juce::jmin ((double) hz, 0.45 * sr) / sr);
+        }
+        for (int i = 0; i < n; ++i)
+            for (int c = 0; c < 2; ++c)
+            {
+                float& x = c == 0 ? L[i] : R[i];
+                float wet = 0.0f;
+                for (int f = 0; f < 3; ++f)
+                {
+                    float lp, bp, hp;
+                    formant[c][f].tick (x, g[f], k, lp, bp, hp);
+                    wet += bp * k * amps[f];
+                }
+                x += (wet * 2.0f - x) * s.fmMix;
+            }
+    }
+
+    if (s.split) // distortion makes new lows out of the top band: cut them again so the sub stays clean
+        for (int i = 0; i < n; ++i)
+            for (int c = 0; c < 2; ++c)
+            {
+                float& x = c == 0 ? L[i] : R[i];
+                float l1, b1, h1, l2, b2, h2;
+                xPost[c][0].tick (x, xg, kBw, l1, b1, h1);
+                xPost[c][1].tick (h1, xg, kBw, l2, b2, h2);
+                x = h2;
+            }
+
+    for (int i = 0; i < n; ++i) { L[i] += lo[i]; R[i] += lo[i]; }
 }
 
 void Engine::render (juce::AudioBuffer<float>& out, juce::MidiBuffer& midi, const Settings& s, juce::AudioPlayHead* playHead)
@@ -317,9 +442,11 @@ void Engine::render (juce::AudioBuffer<float>& out, juce::MidiBuffer& midi, cons
     const auto ht = skazi::hostTime (playHead);
     if (ht.playing) ppq = ht.ppq;
     const double beatsPerSample = ht.bpm / (60.0 * sr);
-    const double l1beats = skazi::noteBeats (s.l1rate), l2beats = skazi::noteBeats (s.l2rate);
-    const float driveGain = 1.0f + s.drive * 6.0f, driveNorm = std::pow (driveGain, 0.65f);
+    const double l1beats = skazi::noteBeats (s.l1rate), l2beats = skazi::noteBeats (s.l2rate), pumpBeats = skazi::noteBeats (s.pumpRate);
     const float peakDecay = (float) std::exp (-(double) n / (0.2 * sr));
+    const float pumpSmooth = (float) (1.0 - std::exp (-1.0 / (0.0015 * sr)));
+    const float pumpRelease = 0.05f + 0.9f * s.pumpRel;
+    pDecCoef = (float) std::exp (-4.6 / (juce::jmax (1.0f, s.pDecay) * 0.001 * sr));
 
     out.clear();
     auto it = midi.cbegin();
@@ -330,48 +457,72 @@ void Engine::render (juce::AudioBuffer<float>& out, juce::MidiBuffer& midi, cons
     eff.l1depth = s.l1depth + modWheel * (1.0f - s.l1depth);
     bendSemis = bendRaw * s.bend;
 
-    for (int i = 0; i < n; ++i)
+    constexpr int kSlice = 32;
+    for (int i0 = 0; i0 < n; i0 += kSlice)
     {
-        for (; it != midi.cend() && (*it).samplePosition <= i; ++it)
+        const int len = juce::jmin (kSlice, n - i0);
+        float lfo1 = 0.0f, lfo2 = 0.0f, pumpArr[kSlice];
+        for (int j = 0; j < len; ++j)
         {
-            const auto m = (*it).getMessage();
-            if (m.isNoteOn())             noteOn (m.getNoteNumber(), m.getFloatVelocity(), s);
-            else if (m.isNoteOff())       noteOff (m.getNoteNumber(), s);
-            else if (m.isPitchWheel())
+            const int i = i0 + j;
+            for (; it != midi.cend() && (*it).samplePosition <= i; ++it)
             {
-                bendRaw = juce::jlimit (-1.0f, 1.0f, (float) (m.getPitchWheelValue() - 8192) / 8192.0f);
-                bendSemis = bendRaw * s.bend;
+                const auto m = (*it).getMessage();
+                if (m.isNoteOn())             noteOn (m.getNoteNumber(), m.getFloatVelocity(), s);
+                else if (m.isNoteOff())       noteOff (m.getNoteNumber(), s);
+                else if (m.isPitchWheel())
+                {
+                    bendRaw = juce::jlimit (-1.0f, 1.0f, (float) (m.getPitchWheelValue() - 8192) / 8192.0f);
+                    bendSemis = bendRaw * s.bend;
+                }
+                else if (m.isControllerOfType (1))
+                {
+                    modWheel = m.getControllerValue() / 127.0f;
+                    eff.l1depth = s.l1depth + modWheel * (1.0f - s.l1depth);
+                }
+                else if (m.isAllNotesOff() || m.isAllSoundOff())
+                {
+                    held.clear();
+                    for (auto& v : voices) { v.gated = false; v.amp.gate (false); v.filt.gate (false); }
+                }
             }
-            else if (m.isControllerOfType (1))
-            {
-                modWheel = m.getControllerValue() / 127.0f;
-                eff.l1depth = s.l1depth + modWheel * (1.0f - s.l1depth);
-            }
-            else if (m.isAllNotesOff() || m.isAllSoundOff())
-            {
-                held.clear();
-                for (auto& v : voices) { v.gated = false; v.amp.gate (false); v.filt.gate (false); }
-            }
+
+            if (s.l1sync) l1phase = frac (ppq / l1beats); else l1phase = frac (l1phase + s.l1hz / sr);
+            if (s.l2sync) l2phase = frac (ppq / l2beats); else l2phase = frac (l2phase + s.l2hz / sr);
+            // PUMP: tempo-synced sidechain duck, deepest on the beat
+            const float ph = (float) frac (ppq / pumpBeats);
+            const float duck = ph < pumpRelease ? (1.0f - ph / pumpRelease) * (1.0f - ph / pumpRelease) : 0.0f;
+            pumpGain += (1.0f - s.pump * duck - pumpGain) * pumpSmooth;
+            pumpArr[j] = pumpGain;
+            ppq += beatsPerSample;
+            lfo1 = lfoValue (s.l1shape, l1phase, l1held, l1last, rng);
+            lfo2 = lfoValue (s.l2shape, l2phase, l2held, l2last, rng);
+
+            float sumL = 0.0f, sumR = 0.0f;
+            const int count = s.mode == Poly ? (int) voices.size() : 1;
+            for (int k = 0; k < count; ++k)
+                if (voices[(size_t) k].isActive())
+                {
+                    float l, r;
+                    renderVoice (voices[(size_t) k], eff, lfo1, lfo2, l, r);
+                    sumL += l; sumR += r;
+                }
+            sliceL[(size_t) j] = sumL;
+            sliceR[(size_t) j] = sumR;
         }
 
-        if (s.l1sync) l1phase = frac (ppq / l1beats); else l1phase = frac (l1phase + s.l1hz / sr);
-        if (s.l2sync) l2phase = frac (ppq / l2beats); else l2phase = frac (l2phase + s.l2hz / sr);
-        ppq += beatsPerSample;
-        const float lfo1 = lfoValue (s.l1shape, l1phase, l1held, l1last, rng);
-        const float lfo2 = lfoValue (s.l2shape, l2phase, l2held, l2last, rng);
+        postChain (sliceL.data(), sliceR.data(), len, eff, lfo1, lfo2);
 
-        float sum = 0.0f;
-        const int count = s.mode == Poly ? (int) voices.size() : 1;
-        for (int k = 0; k < count; ++k)
-            if (voices[(size_t) k].isActive())
-                sum += renderVoice (voices[(size_t) k], eff, lfo1, lfo2);
-
-        const float y = skazi::safeClip (std::tanh (sum * driveGain) / driveNorm * s.volume);
-        for (int c = 0; c < out.getNumChannels(); ++c)
-            out.setSample (c, i, y);
-        outPeak = juce::jmax (outPeak, std::abs (y));
-        scope[(size_t) sw].store (y);
-        sw = (sw + 1) % kScopeSize;
+        for (int j = 0; j < len; ++j)
+        {
+            const float g = pumpArr[j] * s.volume;
+            const float l = skazi::safeClip (sliceL[(size_t) j] * g), r = skazi::safeClip (sliceR[(size_t) j] * g);
+            if (out.getNumChannels() == 1) out.setSample (0, i0 + j, 0.5f * (l + r));
+            else { out.setSample (0, i0 + j, l); out.setSample (1, i0 + j, r); }
+            outPeak = juce::jmax (outPeak, juce::jmax (std::abs (l), std::abs (r)));
+            scope[(size_t) sw].store (0.5f * (l + r));
+            sw = (sw + 1) % kScopeSize;
+        }
     }
 
     scopeWrite.store (sw);
