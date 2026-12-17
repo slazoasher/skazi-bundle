@@ -52,7 +52,7 @@ Browse all 27 plugins by category. Select a screenshot to enlarge it or a plugin
       <a href="docs/img/bully-960.webp"><img src="docs/img/bully-480.webp" alt="BULLY plugin interface" width="260"></a><br>
       <strong><a href="Bully/">BULLY</a></strong><br>
       Analog-character wavetable monster<br>
-      <sub>462 presets</sub>
+      <sub>577 presets</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/img/kickass-960.webp"><img src="docs/img/kickass-480.webp" alt="KICKASS plugin interface" width="260"></a><br>
@@ -86,7 +86,7 @@ Browse all 27 plugins by category. Select a screenshot to enlarge it or a plugin
       <a href="docs/img/subich-960.webp"><img src="docs/img/subich-480.webp" alt="SUBICH plugin interface" width="260"></a><br>
       <strong><a href="Subich/">SUBICH</a></strong><br>
       Bass + sub bass synth<br>
-      <sub>1,000 presets</sub>
+      <sub>1,200 presets</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/img/tbon303-960.webp"><img src="docs/img/tbon303-480.webp" alt="TBON 303 plugin interface" width="260"></a><br>
@@ -173,7 +173,7 @@ Browse all 27 plugins by category. Select a screenshot to enlarge it or a plugin
       <a href="docs/img/tahini-960.webp"><img src="docs/img/tahini-480.webp" alt="TAHINI plugin interface" width="260"></a><br>
       <strong><a href="Tahini/">TAHINI</a></strong><br>
       Space delay + reverb<br>
-      <sub>250 presets</sub>
+      <sub>276 presets</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/img/filterfish-960.webp"><img src="docs/img/filterfish-480.webp" alt="THE FILTERFISH plugin interface" width="260"></a><br>
