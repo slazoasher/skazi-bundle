@@ -110,7 +110,7 @@ Revision 42 regression results: **90 transport assertions, 72 layout cases, 29 w
 
 ### UI, accessibility and performance
 - Browser QA: home at 320/390/768/1024/1440 px and What's New at 390/1440 px, axe WCAG A/AA through 2.2 = **0 serious or critical violations**, no console errors, no document overflow, no broken images. Screenshots are `pr8-site-<width>.png`, `pr8-whats-new-<width>.png` and `pr8-studio.png`.
-- Lighthouse (gzip static server): mobile **87** performance, desktop **73**; Accessibility **100**, Best Practices **100** and SEO **100** on both. Mobile DevTools throttling measured a 2.7 s LCP and 89 performance. The >=95 performance target is **not met in this local harness**. This is recorded as a limit, not a pass: the local server is not the GitHub Pages CDN, and the page still ships one combined 156 KB CSS file. No score was fabricated.
+- Lighthouse (gzip static server): mobile **87** performance, desktop **73**; Accessibility **100**, Best Practices **100** and SEO **100** on both. DevTools-throttled runs varied (LCP 2.7-3.3 s), so only the Lantern scores are cited. The >=95 performance target is **not met in this local harness**. This is recorded as a limit, not a pass: the local server is not the GitHub Pages CDN, and the page still ships one combined 156 KB CSS file. No score was fabricated.
 - The combined stylesheet and self-hosted fonts remove Google Fonts; unused `site-experience.*`, `film-gallery.*` and two MP3 files were deleted. The hero uses a pre-grayscaled 640/1280 WebP, the colour reveal loads only on pointer intent, and studio CSS is deferred.
 - Local browser checks use Playwright Chromium and `scripts/site/qa/run.mjs`; CI is defined in `.github/workflows/site-quality.yml`.
 
