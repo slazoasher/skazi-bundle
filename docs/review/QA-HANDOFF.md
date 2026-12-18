@@ -124,3 +124,24 @@ Revision 42 regression results: **90 transport assertions, 72 layout cases, 29 w
 - Headless Chromium only. No physical phone, Safari/Firefox, live screen reader, zoom/text-resize or installer execution was tested.
 - Lighthouse performance is below the aspirational target as stated above. The accessibility and SEO scores are measured, not certified.
 - The `/review/` and `/demo/qa/` pages carry `noindex`; this is not an access-control boundary.
+
+
+## Revision 44 - full manual and automated QA (17 December 2026)
+
+This pass re-ran the site after the PR #8 content refresh and fixed the UI defects it found. No merge to `main`; no DSP or transport change.
+
+### Automated evidence
+- **458 Playwright checks passed** (`node scripts/site/qa/full.mjs`): all 27 dialogs and focus returns; all filters, New, search, clear, show-all and empty states; all internal links, posters, videos and WAV/project downloads; five viewports; 640/720 px reflow; reduced motion; mobile menu and sticky download behaviour; project save/open/error; draft restore without autoplay; studio transport, sessions, four-bar isolation, note edits, duplicate/reset/clear, solo/mute, levels, tempo, undo/redo and WAV header checks.
+- **axe-core: 0 violations of any impact** in the audited pages and states (home at five widths plus What's New at two widths). No console errors, page errors, broken images or document overflow. Structure checks found no duplicate IDs, skipped heading levels, stray ARIA references or positive tabindex values.
+- `validate_site.py`, `render_site.py --check` and all five Node suites still pass. `studio-state.cjs` asserts that the four-bar default renders identically to the legacy flat default.
+- Lighthouse (gzip static server) gives **Accessibility 100, Best Practices 100, SEO 100** on mobile and desktop. The performance category is **87 mobile / 72 desktop** because Lantern simulates a 3.99 s LCP. The same trace reports **observed LCP 325 ms mobile / 336 ms desktop** and observed TBT 0 ms mobile / 139 ms desktop. The simulation is documented; a 95 score is not claimed.
+
+### UI defects fixed in this pass
+- Header identity and bundle CTA are always visible; the mobile header keeps a short Download action. The mobile menu is a two-column 44 px grid instead of wrapping words.
+- Hero no longer overlaps the eyebrow at 768-950 px heights; anchor scrolling clears the sticky header; the mobile update bar is one line.
+- Pattern editing had been squeezed into the 280 px inspector column; it now uses the full-width grid with a 280 px inspector. Step targets are 57 px desktop / 28 px mobile.
+- Dialog `aria-labelledby` now resolves while closed; project status is visible; the mobile download bar is hidden behind modal dialogs; What's New has a mobile back link and current-page underline; FAQ rows show +/- affordances.
+
+### Still not covered
+- Physical phones/tablets, Safari/Firefox, live screen-reader sessions, OS text-scaling/zoom and installer execution.
+- Screenshots are captured from headless Chromium at 320, 390, 768, 1024 and 1440 px; visual inspection was done on those captures, not on hardware.

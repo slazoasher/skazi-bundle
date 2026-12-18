@@ -46,6 +46,7 @@ let lastPluginTrigger=null;
 function formatDate(value){if(!value)return '';const date=new Date(value+'T00:00:00Z');return Number.isNaN(date.valueOf())?value:date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
 function openPlugin(folder,trigger){
  const p=plugins.find(p=>p.folder===folder);if(!p)return;
+ const dialogTitle=$('#plugin-dialog-title');if(dialogTitle)dialogTitle.textContent=p.name+' details';
  stopPreview();stopLoop();stopCompare();lastPluginTrigger=trigger||document.activeElement;
  const index=plugins.indexOf(p),prev=plugins[(index-1+plugins.length)%plugins.length],next=plugins[(index+1)%plugins.length];
  const image960=p.image.replace('-480','-960'),image480=p.image.replace('-960','-480');
@@ -419,7 +420,7 @@ applyingState=true;applySession('roll');applyingState=false;edited=false;const i
 const headerBrand=$('header .brand'),headerDownload=$('#header-download'),heroDownload=$('.hero-copy .actions>.button');
 let headerFrame=0,lastHeaderState;
 function syncHeaderActions(){
- headerFrame=0;const show=heroDownload.getBoundingClientRect().bottom<=$('header').offsetHeight;
+ headerFrame=0;const show=true;
  if(show===lastHeaderState)return;lastHeaderState=show;
  for(const [element,hiddenClass] of [[headerBrand,'header-brand-hidden'],[headerDownload,'header-cta-hidden']]){
   element.classList.toggle(hiddenClass,!show);element.setAttribute('aria-hidden',String(!show));element.tabIndex=show?0:-1;

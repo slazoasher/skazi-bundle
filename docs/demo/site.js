@@ -36,7 +36,7 @@
     mobileLink.href = latestBase + pkg;
     mobileLink.textContent = 'Download for Mac';
   }
-  if (heroOther) heroOther.textContent = mac ? 'Download for Windows' : 'Download for Mac';
+  if (heroOther) { heroOther.textContent = mac ? 'Download for Windows' : 'Download for Mac'; heroOther.href = latestBase + (mac ? exe : pkg); }
 
   const formatDate = iso => {
     if (!iso) return '';

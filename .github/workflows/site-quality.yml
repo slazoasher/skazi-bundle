@@ -61,7 +61,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser QA
-        run: node run.mjs
+        run: |
+          node run.mjs
+          node full.mjs
       - name: Upload screenshots and axe reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,4 +74,7 @@ jobs:
             docs/review/pr8-whats-new-*.png
             docs/review/pr8-studio.png
             docs/review/pr8-axe-*.json
+            docs/review/full-*.png
+            docs/review/full-axe-*.json
+            docs/review/visual-*.png
           if-no-files-found: warn

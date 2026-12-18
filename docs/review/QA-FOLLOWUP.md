@@ -89,3 +89,10 @@ Checked at 1440×900, 1366×768, 1024×768, 768×1024, 375×812 and 360×740: he
 Resolved in the current branch: 27-plugin counts, real update badges, What's New page, Watch section, TWISTER link without email, Specs/FAQ, live download fallback, self-hosted fonts, static catalog markup, accessible dialog navigation, draft restore, project files, central undo/redo and four-bar editing. The full evidence is in `QA-HANDOFF.md` under Revision 43.
 
 Still open for external validation: Safari/Firefox/iOS, physical touch devices, live screen readers, high-contrast OS modes, native installer execution, and the Lighthouse >=95 mobile performance target. The measured local accessibility, best-practices and SEO scores are 100; performance is documented as below target rather than claimed.
+
+
+## Full QA pass - 17 December 2026
+
+458 Playwright checks now pass. The pass covered all 27 dialogs and focus returns, every filter/search state, all links/media/downloads, studio transport, four-bar isolation, undo/redo, drafts, project files, WAV export, mobile menu/download bar and 320-1440 px layouts. axe reported zero violations of any impact.
+
+Five UI defects were fixed: header identity/CTA visibility, mobile menu wrapping, short-height hero overlap, the pattern grid collapsing into the inspector column, and modal/default labels. Lighthouse observed LCP is 0.3 s on mobile and desktop; the simulated performance score remains 87/72 because Lantern estimates a 4.0 s LCP. See Revision 44 in `QA-HANDOFF.md`.

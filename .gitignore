@@ -11,3 +11,5 @@ scripts/site/qa/test-results/
 
 __pycache__/
 *.pyc
+
+docs/review/invalid-project.json
