@@ -424,6 +424,11 @@ try {
   await mobile.evaluate(() => scrollTo(0, 1000));
   await mobile.waitForTimeout(250);
   ok(await mobile.locator('#mobile-download').isVisible(), 'mobile download bar appears after the hero');
+  await mobile.locator('#catalog .tool').first().click();
+  await mobile.waitForTimeout(200);
+  ok(!(await mobile.locator('#mobile-download').isVisible()), 'modal hides the mobile download bar');
+  eq(await mobile.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'modal locks background scrolling');
+  await mobile.keyboard.press('Escape');
   await mobile.screenshot({ path: join(review, 'full-mobile-390.png') });
 
   // Mobile studio at 320 and landscape 844x390.
@@ -459,7 +464,16 @@ try {
   eq(await draftPage.locator('#studio-tempo').inputValue(), '155', 'restore applies saved tempo');
   ok(!(await draftPage.locator('#restore-banner').isVisible()), 'restore banner hides after restore');
 
-  // Reduced motion and 200% zoom proxy.
+  // No-JS progressive enhancement.
+  const nojsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  contexts.push(nojsContext);
+  const nojs = await nojsContext.newPage();
+  await nojs.goto(`${origin}/`, { waitUntil: 'load' });
+  ok(await nojs.locator('.studio-noscript').isVisible(), 'no-JS studio fallback is visible');
+  eq(await nojs.locator('#catalog .tool:not([hidden])').count(), 27, 'no-JS catalog shows all 27 cards');
+  await nojs.screenshot({ path: join(review, 'full-nojs.png') });
+
+  // Reduced motion and 200% reflow.
   const reduced = await newPage(390, 844, { reducedMotion: 'reduce' });
   await reduced.goto(`${origin}/?intro=1`, { waitUntil: 'networkidle' });
   await reduced.waitForTimeout(300);

@@ -10,3 +10,5 @@
 @media(min-width:1101px){#panel-pattern .pattern-channel{justify-content:flex-start;padding-top:18px}}
 body:has(#plugin-dialog[open]) .mobile-download{display:none!important}
 body:has(#plugin-dialog[open]){overflow:hidden}
+
+.studio-noscript{margin:0;padding:18px 22px;border-bottom:1px solid #3a3a3a;background:#1b1b1b;color:#f0ece4;font-size:13px;line-height:1.6}
