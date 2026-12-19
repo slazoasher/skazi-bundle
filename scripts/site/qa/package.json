@@ -1,0 +1,11 @@
+{
+  "name": "skazi-site-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs && node full.mjs && node touch.mjs && node a11y-tree.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

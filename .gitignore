@@ -5,3 +5,11 @@ Installer/payload/
 */Installer/payload/
 Salat/renders/
 TBON303/renders/
+
+scripts/site/qa/node_modules/
+scripts/site/qa/test-results/
+
+__pycache__/
+*.pyc
+
+docs/review/invalid-project.json

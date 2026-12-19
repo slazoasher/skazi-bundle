@@ -1,0 +1,19 @@
+{
+  "tag_name": "v1.37",
+  "name": "SKAZI Bundle 1.37",
+  "published_at": "2026-12-16T09:39:53Z",
+  "html_url": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.37",
+  "assets": [
+    {
+      "name": "SKAZI.Bundle.Setup.exe",
+      "size": 166584055,
+      "browser_download_url": "https://github.com/slazoasher/skazi-bundle/releases/download/v1.37/SKAZI.Bundle.Setup.exe"
+    },
+    {
+      "name": "SKAZI.Bundle.pkg",
+      "size": 326540916,
+      "browser_download_url": "https://github.com/slazoasher/skazi-bundle/releases/download/v1.37/SKAZI.Bundle.pkg"
+    }
+  ],
+  "cachedAt": "2026-12-17T00:00:00Z"
+}
