@@ -32,7 +32,7 @@
     - option "SKILTER"
     - option "SKWIDE"
   - button "Play note"
-  - button "Use on track"
+  - button "Use on Bass track"
   - status: Selected Kickass · browser sketch voice
   - group "Audition keyboard, C4 to C5":
     - button "Play C4": C

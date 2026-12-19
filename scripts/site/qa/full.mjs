@@ -52,7 +52,16 @@ async function newPage(width, height, options = {}) {
   page.on('requestfailed', request => { if (request.failure()?.errorText === 'net::ERR_ABORTED') return; failures.push(`requestfailed: ${request.url()} ${request.failure()?.errorText}`); });
   return page;
 }
+async function waitStudioStyles(page) {
+  await page.waitForFunction(() => {
+    const toggle = document.querySelector('#studio-advanced-toggle');
+    if (!toggle) return true;
+    const background = getComputedStyle(toggle).backgroundColor;
+    return background !== 'rgb(192, 192, 192)' && background !== 'rgba(0, 0, 0, 0)';
+  }, null, { timeout: 5000 }).catch(() => {});
+}
 async function axe(page, label) {
+  await waitStudioStyles(page);
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource });
   const result = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
   for (const violation of result.violations.filter(item => ['serious', 'critical', 'moderate'].includes(item.impact))) {
@@ -74,6 +83,15 @@ async function waitImages(page, selector = 'img') {
   const broken = await page.evaluate(sel => [...document.querySelectorAll(sel)].filter(image => image.complete && image.naturalWidth === 0 && !image.currentSrc.startsWith('data:')).map(image => image.currentSrc || image.src), selector);
   return broken;
 }
+async function screenshot(target, options) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try { await target.screenshot(options); return; }
+    catch (error) {
+      if (attempt === 3) throw error;
+      await new Promise(resolveWait => setTimeout(resolveWait, 250 * (attempt + 1)));
+    }
+  }
+}
 
 try {
   // ---------- Home catalog and dialogs ----------
@@ -86,6 +104,36 @@ try {
   eq(await page.locator('h1').count(), 1, 'home has one h1');
   eq(await page.locator('.sound-extras, #compare-mount, .compare, .listen-grid').count(), 0, 'removed sketch and compare sections are absent');
   eq(await page.getByText('Enter the sound lab').count(), 0, 'hero sound-lab link is removed');
+  eq(await page.locator('#main-navigation a').count(), 4, 'top bar has four navigation links (no duplicate Download)');
+  eq(await page.locator('#main-navigation a[href="#download"]').count(), 0, 'top navigation does not duplicate the download CTA');
+  eq(await page.locator('.hero .actions a').count(), 1, 'hero has one download action');
+  ok((await page.locator('#hero-download').textContent()).includes('Free Download for Windows and Mac'), 'hero CTA wording');
+  eq(await page.locator('.hero-ambient').count(), 1, 'hero ambient layer exists');
+  await page.mouse.move(1000, 420);
+  await page.waitForTimeout(150);
+  ok((await page.locator('.hero').evaluate(el => el.style.getPropertyValue('--spot-x'))).length > 0, 'hero pointer spotlight tracks the mouse');
+  await page.locator('#hero-download').click();
+  await page.waitForTimeout(200);
+  ok(await page.locator('#download-dialog[open]').count() === 1, 'hero CTA opens the download popup');
+  ok(await page.locator('#popup-windows-download').isVisible() && await page.locator('#popup-mac-download').isVisible(), 'download popup shows Windows and Mac choices');
+  eq(await page.locator('.download-card.is-preferred').count(), 1, 'download popup highlights one preferred OS');
+  ok((await page.locator('#popup-download-meta').textContent()).includes('v1.37'), 'download popup shows release metadata');
+  await page.locator('#download-dialog-close').click();
+  await page.waitForTimeout(120);
+  eq(await page.locator('#download-dialog[open]').count(), 0, 'download popup closes');
+  eq(await page.evaluate(() => document.activeElement?.id), 'hero-download', 'download popup returns focus to the hero CTA');
+  await page.locator('#header-download').click();
+  await page.waitForTimeout(150);
+  ok(await page.locator('#download-dialog[open]').count() === 1, 'header CTA opens the same download popup');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  await page.evaluate(() => scrollTo(0, 1200));
+  await page.waitForTimeout(400);
+  ok(await page.locator('#back-to-top').evaluate(el => el.classList.contains('is-visible')), 'back-to-top appears after scrolling');
+  await page.locator('#back-to-top').click();
+  await page.waitForTimeout(1300);
+  ok(await page.evaluate(() => scrollY < 50), 'back-to-top returns to the top');
+  eq(await page.evaluate(() => document.activeElement?.id), 'hero-title', 'back-to-top moves focus to the hero heading');
   eq(await page.locator('#catalog .tool').count(), plugins.length, 'catalog renders all 27 cards');
   eq(await page.locator('.tool-flag.is-updated').count(), 0, 'catalog has no Updated badges');
   eq(await visibleCount(page), 8, 'default desktop shows 8 cards');
@@ -244,9 +292,9 @@ try {
   ok((await page.locator('h1').innerText()).includes('BUNDLE'), 'whats-new h1');
   ok((await page.locator('#download-meta').textContent()).includes('v1.37'), 'whats-new release metadata');
 
-  await page.screenshot({ path: join(review, 'full-home-1440.png') });
+  await screenshot(page, { path: join(review, 'full-home-1440.png') });
   await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
-  await page.screenshot({ path: join(review, 'full-home-1440.png'), fullPage: true });
+  await screenshot(page, { path: join(review, 'full-home-1440.png'), fullPage: true });
 
   // ---------- Studio desktop ----------
   await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
@@ -286,6 +334,14 @@ try {
   await page.waitForTimeout(200);
   eq(await page.locator('#selected-track-plugin option').count(), 27, 'track instrument selector lists all 27 plugins');
   eq(await page.locator('#selected-track-plugin').inputValue(), 'Subich', 'Bass starts on SUBICH');
+  eq(await page.locator('.track-quick-plugin').count(), 5, 'arranger exposes a quick plugin switch on every track');
+  eq(await page.locator('.track-quick-plugin[data-track-plugin="bass"] option').count(), 27, 'quick switch lists all 27 plugins');
+  await page.locator('.track-quick-plugin[data-track-plugin="bass"]').selectOption('Skrazy');
+  await page.waitForTimeout(200);
+  ok((await page.locator('.arranger-track[data-track="bass"] .select-track small').textContent()) === 'SKRAZY', 'arranger quick switch updates the track plugin');
+  await page.locator('#studio-undo').click();
+  await page.waitForTimeout(150);
+  eq(await page.locator('.track-quick-plugin[data-track-plugin="bass"]').inputValue(), 'Subich', 'undo restores the quick-switched plugin');
   await page.locator('#selected-track-plugin').selectOption('Skrazy');
   await page.waitForTimeout(250);
   ok((await page.locator('.arranger-track[data-track="bass"] .select-track small').textContent()) === 'SKRAZY', 'assigning a plugin updates the arranger label');
@@ -394,7 +450,7 @@ try {
   await page.locator('#open-project').setInputFiles(invalidPath);
   await page.waitForTimeout(300);
   ok((await page.locator('#project-status').textContent()).length > 0, 'invalid project shows an error');
-  await page.screenshot({ path: join(review, 'full-studio-1440.png'), fullPage: true });
+  await screenshot(page, { path: join(review, 'full-studio-1440.png'), fullPage: true });
 
   // Keyboard undo/redo.
   const bassSteps = page.locator('[data-pattern="bass"] .step-button');
@@ -473,7 +529,7 @@ try {
   ok((await page.locator('.arranger-track[data-track="bass"] .select-track small').textContent()) === 'TAHINI', 'Use on track updates the selected track');
   await page.locator('#studio-undo').click();
   await page.waitForTimeout(150);
-  await page.screenshot({ path: join(review, 'full-studio-rack-1440.png'), fullPage: true });
+  await screenshot(page, { path: join(review, 'full-studio-rack-1440.png'), fullPage: true });
 
   // ---------- Draft restore and mobile/responsive ----------
   const mobile = await newPage(390, 844);
@@ -508,7 +564,7 @@ try {
   ok(!(await mobile.locator('#mobile-download').isVisible()), 'modal hides the mobile download bar');
   eq(await mobile.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'modal locks background scrolling');
   await mobile.keyboard.press('Escape');
-  await mobile.screenshot({ path: join(review, 'full-mobile-390.png') });
+  await screenshot(mobile, { path: join(review, 'full-mobile-390.png') });
 
   // Mobile studio at 320 and landscape 844x390.
   for (const [width, height, name] of [[320, 700, '320'], [844, 390, 'landscape']]) {
@@ -523,7 +579,7 @@ try {
     const studioOverflow = await studio.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(studioOverflow <= 1, `studio ${name} advanced has no page overflow (${studioOverflow})`);
     ok(await studio.locator('#save-project').isVisible(), `studio ${name} shows Save project`);
-    await studio.screenshot({ path: join(review, `full-studio-${name}.png`), fullPage: true });
+    await screenshot(studio, { path: join(review, `full-studio-${name}.png`), fullPage: true });
   }
 
   // Draft restore, no autoplay, then explicit restore.
@@ -550,13 +606,14 @@ try {
   await nojs.goto(`${origin}/`, { waitUntil: 'load' });
   ok(await nojs.locator('.studio-noscript').isVisible(), 'no-JS studio fallback is visible');
   eq(await nojs.locator('#catalog .tool:not([hidden])').count(), 27, 'no-JS catalog shows all 27 cards');
-  await nojs.screenshot({ path: join(review, 'full-nojs.png') });
+  await screenshot(nojs, { path: join(review, 'full-nojs.png') });
 
   // Reduced motion and 200% reflow.
   const reduced = await newPage(390, 844, { reducedMotion: 'reduce' });
   await reduced.goto(`${origin}/?intro=1`, { waitUntil: 'networkidle' });
   await reduced.waitForTimeout(300);
   ok(await reduced.evaluate(() => document.querySelector('#site-intro').hidden), 'reduced motion exits the intro');
+  eq(await reduced.evaluate(() => getComputedStyle(document.querySelector('.hero-glow-red')).animationName), 'none', 'reduced motion stops hero glow animation');
   const reducedOverflow = await reduced.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(reducedOverflow <= 1, 'reduced motion has no overflow');
 
@@ -585,7 +642,7 @@ try {
     eq(structure.badRefs.length, 0, `${path} aria references resolve`);
     eq(structure.positiveTabs, 0, `${path} has no positive tabindex`);
     await axe(page, path.replace(/[/?=&]/g, '_') || 'root');
-    await page.screenshot({ path: join(review, `full-page-${path.replace(/[/?=&]/g, '_') || 'root'}.png`), fullPage: true });
+    await screenshot(page, { path: join(review, `full-page-${path.replace(/[/?=&]/g, '_') || 'root'}.png`), fullPage: true });
   }
 
   // Dialog focus trap.
@@ -609,14 +666,14 @@ try {
     const shot = await newPage(width, height);
     await shot.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
     await shot.waitForTimeout(400);
-    await shot.screenshot({ path: join(review, `visual-${width}-hero.png`) });
+    await screenshot(shot, { path: join(review, `visual-${width}-hero.png`) });
     for (const [name, selector] of [['collection', '#collection'], ['watch', '#watch'], ['download', '#download']]) {
       await shot.locator(selector).scrollIntoViewIfNeeded();
       await shot.waitForTimeout(200);
-      await shot.locator(selector).screenshot({ path: join(review, `visual-${width}-${name}.png`) }).catch(() => {});
+      await screenshot(shot.locator(selector), { path: join(review, `visual-${width}-${name}.png`) }).catch(() => {});
     }
     await shot.goto(`${origin}/whats-new/`, { waitUntil: 'networkidle' });
-    await shot.screenshot({ path: join(review, `visual-${width}-whats-new.png`) });
+    await screenshot(shot, { path: join(review, `visual-${width}-whats-new.png`) });
     await shot.close();
   }
 } catch (error) {

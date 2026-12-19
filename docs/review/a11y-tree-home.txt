@@ -15,8 +15,6 @@
       - /url: "#watch"
     - link "What’s New":
       - /url: "#whats-new"
-    - link "Download":
-      - /url: "#download"
   - link "Get the bundle":
     - /url: "#download"
 - main:
@@ -30,10 +28,8 @@
       - emphasis: YOUR HANDS.
     - text: v1.37 · 16 Dec 2026
     - paragraph: 27 synths, effects and MIDI tools from SKAZI. Take them into your studio. Make something yours.
-    - link "Download for Windows":
-      - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.Setup.exe
-    - link "Download for Mac":
-      - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.pkg
+    - link "Free Download for Windows and Mac":
+      - /url: "#download"
     - text: Windows · Mac VST3 AU Standalone
     - link "GITHUB":
       - /url: https://github.com/slazoasher/skazi-bundle
@@ -67,56 +63,196 @@
   - button "Edit pattern"
   - region "Four-bar phrase editor. Scroll horizontally to explore the clips.":
     - text: TRACKS 05 1 2 3 4
-    - button "01 Kick KICKASS"
+    - button "01 Kick"
     - button "Enable Kick" [pressed]
     - button "Solo Kick": S
     - text: Kick level
     - slider "Kick track level": "91"
     - status: "-1.6 dB"
+    - combobox "Plugin for kick track":
+      - option "SKRAZY"
+      - option "STB33"
+      - option "SKABOTIC"
+      - option "SKAZILAYZER"
+      - option "SKATOM"
+      - option "SKY Z"
+      - option "SKAZON"
+      - option "S-QUALIZER"
+      - option "SKAZI REVERB"
+      - option "BULLY"
+      - option "SKAZI"
+      - option "BAMBA"
+      - option "TAHINI"
+      - option "TBON 303"
+      - option "SALAT"
+      - option "MIDI GOD"
+      - option "KICKASS" [selected]
+      - option "SUBICH"
+      - option "SHAKSUKA"
+      - option "PITAPUMP"
+      - option "ZHUG"
+      - option "THE FILTERFISH"
+      - option "KUBE"
+      - option "QUAZI"
+      - option "SKACID"
+      - option "SKILTER"
+      - option "SKWIDE"
     - group "Kick clips":
       - button "Edit Kick track, KICKASS, bar 1": KICKASS ↗
       - button "Edit Kick track, KICKASS, bar 2": KICKASS ↗
       - button "Edit Kick track, KICKASS, bar 3": KICKASS ↗
       - button "Edit Kick track, KICKASS, bar 4": KICKASS ↗
-    - button "02 Bass SUBICH" [pressed]
+    - button "02 Bass" [pressed]
     - button "Enable Bass" [pressed]
     - button "Solo Bass": S
     - text: Bass level
     - slider "Bass track level": "85"
     - status: "-2.8 dB"
+    - combobox "Plugin for bass track":
+      - option "SKRAZY"
+      - option "STB33"
+      - option "SKABOTIC"
+      - option "SKAZILAYZER"
+      - option "SKATOM"
+      - option "SKY Z"
+      - option "SKAZON"
+      - option "S-QUALIZER"
+      - option "SKAZI REVERB"
+      - option "BULLY"
+      - option "SKAZI"
+      - option "BAMBA"
+      - option "TAHINI"
+      - option "TBON 303"
+      - option "SALAT"
+      - option "MIDI GOD"
+      - option "KICKASS"
+      - option "SUBICH" [selected]
+      - option "SHAKSUKA"
+      - option "PITAPUMP"
+      - option "ZHUG"
+      - option "THE FILTERFISH"
+      - option "KUBE"
+      - option "QUAZI"
+      - option "SKACID"
+      - option "SKILTER"
+      - option "SKWIDE"
     - group "Bass clips":
       - button "Edit Bass track, SUBICH, bar 1": SUBICH ↗
       - button "Edit Bass track, SUBICH, bar 2": SUBICH ↗
       - button "Edit Bass track, SUBICH, bar 3": SUBICH ↗
       - button "Edit Bass track, SUBICH, bar 4": SUBICH ↗
-    - button "03 Acid SKACID"
+    - button "03 Acid"
     - button "Enable Acid" [pressed]
     - button "Solo Acid": S
     - text: Acid level
     - slider "Acid track level": "72"
     - status: "-5.7 dB"
+    - combobox "Plugin for acid track":
+      - option "SKRAZY"
+      - option "STB33"
+      - option "SKABOTIC"
+      - option "SKAZILAYZER"
+      - option "SKATOM"
+      - option "SKY Z"
+      - option "SKAZON"
+      - option "S-QUALIZER"
+      - option "SKAZI REVERB"
+      - option "BULLY"
+      - option "SKAZI"
+      - option "BAMBA"
+      - option "TAHINI"
+      - option "TBON 303"
+      - option "SALAT"
+      - option "MIDI GOD"
+      - option "KICKASS"
+      - option "SUBICH"
+      - option "SHAKSUKA"
+      - option "PITAPUMP"
+      - option "ZHUG"
+      - option "THE FILTERFISH"
+      - option "KUBE"
+      - option "QUAZI"
+      - option "SKACID" [selected]
+      - option "SKILTER"
+      - option "SKWIDE"
     - group "Acid clips":
       - button "Edit Acid track, SKACID, bar 1": SKACID ↗
       - button "Edit Acid track, SKACID, bar 2": SKACID ↗
       - button "Edit Acid track, SKACID, bar 3": SKACID ↗
       - button "Edit Acid track, SKACID, bar 4": SKACID ↗
-    - button "04 Space TAHINI"
+    - button "04 Space"
     - button "Enable Space" [pressed]
     - button "Solo Space": S
     - text: Space level
     - slider "Space track level": "65"
     - status: "-7.5 dB"
+    - combobox "Plugin for space track":
+      - option "SKRAZY"
+      - option "STB33"
+      - option "SKABOTIC"
+      - option "SKAZILAYZER"
+      - option "SKATOM"
+      - option "SKY Z"
+      - option "SKAZON"
+      - option "S-QUALIZER"
+      - option "SKAZI REVERB"
+      - option "BULLY"
+      - option "SKAZI"
+      - option "BAMBA"
+      - option "TAHINI" [selected]
+      - option "TBON 303"
+      - option "SALAT"
+      - option "MIDI GOD"
+      - option "KICKASS"
+      - option "SUBICH"
+      - option "SHAKSUKA"
+      - option "PITAPUMP"
+      - option "ZHUG"
+      - option "THE FILTERFISH"
+      - option "KUBE"
+      - option "QUAZI"
+      - option "SKACID"
+      - option "SKILTER"
+      - option "SKWIDE"
     - group "Space clips":
       - button "Edit Space track, TAHINI, bar 1": TAHINI ↗
       - button "Edit Space track, TAHINI, bar 2": TAHINI ↗
       - button "Edit Space track, TAHINI, bar 3": TAHINI ↗
       - button "Edit Space track, TAHINI, bar 4": TAHINI ↗
-    - button "05 Movement SALAT"
+    - button "05 Movement"
     - button "Enable Movement" [pressed]
     - button "Solo Movement": S
     - text: Movement level
     - slider "Movement track level": "78"
     - status: "-4.3 dB"
+    - combobox "Plugin for fx track":
+      - option "SKRAZY"
+      - option "STB33"
+      - option "SKABOTIC"
+      - option "SKAZILAYZER"
+      - option "SKATOM"
+      - option "SKY Z"
+      - option "SKAZON"
+      - option "S-QUALIZER"
+      - option "SKAZI REVERB"
+      - option "BULLY"
+      - option "SKAZI"
+      - option "BAMBA"
+      - option "TAHINI"
+      - option "TBON 303"
+      - option "SALAT" [selected]
+      - option "MIDI GOD"
+      - option "KICKASS"
+      - option "SUBICH"
+      - option "SHAKSUKA"
+      - option "PITAPUMP"
+      - option "ZHUG"
+      - option "THE FILTERFISH"
+      - option "KUBE"
+      - option "QUAZI"
+      - option "SKACID"
+      - option "SKILTER"
+      - option "SKWIDE"
     - group "Movement clips":
       - button "Edit Movement track, SALAT, bar 1": SALAT ↗
       - button "Edit Movement track, SALAT, bar 2": SALAT ↗
@@ -356,8 +492,6 @@
       - /url: "#watch"
     - link "What’s New":
       - /url: "#whats-new"
-    - link "Download":
-      - /url: "#download"
     - link "GitHub":
       - /url: https://github.com/slazoasher/skazi-bundle
   - paragraph: © 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa

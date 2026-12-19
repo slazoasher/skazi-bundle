@@ -22,21 +22,29 @@
   const releasePage = 'https://github.com/slazoasher/skazi-bundle/releases/latest';
   const meta = document.getElementById('download-meta');
   const hero = document.getElementById('hero-download');
-  const heroOther = document.getElementById('hero-other');
+  const headerDownload = document.getElementById('header-download');
+  const popupMeta = document.getElementById('popup-download-meta');
+  const popupWindows = document.getElementById('popup-windows-download');
+  const popupMac = document.getElementById('popup-mac-download');
+  const popupPreferred = document.getElementById('popup-preferred');
+  const downloadDialog = document.getElementById('download-dialog');
   const mobile = document.getElementById('mobile-download');
   const mobileLink = document.getElementById('mobile-download-link');
   const versionChip = document.getElementById('hero-version');
   const updateVersion = document.getElementById('update-version');
 
-  if (hero && mac) {
-    hero.href = latestBase + pkg;
-    hero.innerHTML = 'Download for Mac <svg class="download-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-5-5 5 5 5-5"/></svg>';
-  }
   if (mobileLink && mac) {
     mobileLink.href = latestBase + pkg;
     mobileLink.textContent = 'Download for Mac';
   }
-  if (heroOther) { heroOther.textContent = mac ? 'Download for Windows' : 'Download for Mac'; heroOther.href = latestBase + (mac ? exe : pkg); }
+  if (popupWindows && popupMac) {
+    popupWindows.classList.toggle('is-preferred', !mac);
+    popupMac.classList.toggle('is-preferred', mac);
+    if (popupPreferred) {
+      popupPreferred.hidden = false;
+      popupPreferred.textContent = mac ? 'Detected macOS. Grab the .pkg installer below.' : 'Detected Windows. Grab the .exe installer below.';
+    }
+  }
 
   const formatDate = iso => {
     if (!iso) return '';
@@ -51,7 +59,9 @@
     const macAsset = assets.find(asset => /\.pkg$/i.test(asset.name));
     const date = formatDate(release.published_at || release.date);
     const tag = release.tag_name || 'v1.37';
-    if (meta) meta.textContent = [tag, date, win ? 'Windows ~' + formatSize(win.size) : '', macAsset ? 'Mac ~' + formatSize(macAsset.size) : ''].filter(Boolean).join(' · ');
+    const summary = [tag, date, win ? 'Windows ~' + formatSize(win.size) : '', macAsset ? 'Mac ~' + formatSize(macAsset.size) : ''].filter(Boolean).join(' · ');
+    if (meta) meta.textContent = summary;
+    if (popupMeta) popupMeta.textContent = summary;
     if (versionChip) versionChip.textContent = [tag, date].filter(Boolean).join(' · ');
     if (updateVersion) updateVersion.textContent = tag;
   };
@@ -104,5 +114,56 @@
   videos.forEach(video => video.addEventListener('play', () => videos.forEach(other => { if (other !== video && !other.paused) other.pause(); })));
 
 
+  // Download popup
+  if (downloadDialog) {
+    let downloadTrigger = null;
+    const openDownload = trigger => {
+      downloadTrigger = trigger || document.activeElement;
+      if (typeof downloadDialog.showModal === 'function') {
+        if (!downloadDialog.open) downloadDialog.showModal();
+      } else {
+        location.hash = 'download';
+      }
+    };
+    for (const trigger of [hero, headerDownload]) {
+      trigger?.addEventListener('click', event => { event.preventDefault(); openDownload(trigger); });
+    }
+    document.getElementById('download-dialog-close')?.addEventListener('click', () => downloadDialog.close());
+    downloadDialog.addEventListener('click', event => {
+      if (event.target !== downloadDialog) return;
+      const rect = downloadDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) downloadDialog.close();
+    });
+    downloadDialog.addEventListener('close', () => { downloadTrigger?.focus({ preventScroll: true }); });
+    for (const link of downloadDialog.querySelectorAll('a[data-close-download]')) {
+      link.addEventListener('click', () => downloadDialog.close());
+    }
+    for (const link of [popupWindows, popupMac]) {
+      link?.addEventListener('click', () => setTimeout(() => downloadDialog.close(), 160));
+    }
+  }
 
+  // Back to top
+  const backToTop = document.getElementById('back-to-top');
+  if (backToTop) {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const visible = scrollY > Math.max(560, innerHeight * 0.75);
+      backToTop.classList.toggle('is-visible', visible);
+      backToTop.tabIndex = visible ? 0 : -1;
+      backToTop.setAttribute('aria-hidden', String(!visible));
+    };
+    const request = () => { if (!frame) frame = requestAnimationFrame(update); };
+    addEventListener('scroll', request, { passive: true });
+    addEventListener('resize', request);
+    update();
+    backToTop.addEventListener('click', event => {
+      event.preventDefault();
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+      const title = document.getElementById('hero-title');
+      if (title) { title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true }); }
+    });
+  }
 })();

@@ -69,7 +69,9 @@ for (const { name, engine, device } of matrix) {
     await page.waitForTimeout(200);
     ok((await page.locator('#mobile-menu').getAttribute('aria-expanded')) === 'true', `${name}: tapping Menu opens navigation`);
     const navBox = await page.locator('#main-navigation').boundingBox();
-    ok(navBox && navBox.height >= 150 && navBox.width > 300, `${name}: mobile navigation lays out as a grid`);
+    const navGrid = await page.locator('#main-navigation').evaluate(el => ({ display: getComputedStyle(el).display, columns: getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length }));
+    const navLinks = await page.locator('#main-navigation a').count();
+    ok(navBox && navBox.height >= 100 && navBox.width > 300 && navGrid.display === 'grid' && navGrid.columns === 2 && navLinks === 4, `${name}: mobile navigation lays out as a 2x2 grid`);
     await page.locator('#main-navigation a[href="#collection"]').tap();
     await page.waitForTimeout(1200);
     ok((await page.locator('#mobile-menu').getAttribute('aria-expanded')) === 'false', `${name}: tapping a menu link closes navigation`);

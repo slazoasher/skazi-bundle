@@ -118,3 +118,13 @@ body:has(#plugin-dialog[open]){overflow:hidden}
 .sound-instrument select:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .sound-instrument p{margin:0;color:#a9a49b;font:500 10.5px/1.5 Manrope,sans-serif;flex:1 1 240px}
 @media(max-width:700px){.sound-instrument{padding:14px}.sound-instrument label{flex-basis:100%}.sound-instrument p{flex-basis:100%}}
+
+/* PR #12: quick plugin switch in the arranger */
+.arranger-track-head.has-quick-plugin .select-track small{display:none}
+.track-quick-plugin{flex:0 1 118px;min-width:86px;max-width:126px;height:28px;margin-left:8px;padding:0 6px;border:1px solid #3a3a3a;border-radius:7px;background:#151515;color:#e8e3d9;font:600 9px/1 Manrope,sans-serif;letter-spacing:.02em;text-overflow:ellipsis;cursor:pointer}
+.track-quick-plugin:hover,.track-quick-plugin:focus-visible{border-color:var(--red);color:#fff}
+.track-quick-plugin:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){.track-quick-plugin{flex-basis:96px;min-width:78px;max-width:104px;margin-left:6px;height:30px}}
+
+/* PR #13: keep the restore banner action contrast stable from the first frame */
+.studio-workstation .restore-actions button{transition:none}

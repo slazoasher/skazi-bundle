@@ -381,8 +381,10 @@ function selectBar(index){
  studioSelection.bar=selectedBar;
  document.dispatchEvent(new CustomEvent('studio-bar-selected',{detail:{bar:selectedBar}}));
 }
+const TRACK_SLOT_NAMES={kick:'Kick',bass:'Bass',acid:'Acid',space:'Space',fx:'Movement'};
 function findPlugin(folder){return plugins.find(plugin=>plugin.folder===folder);}
 function pluginLabel(folder){return findPlugin(folder)?.name||folder;}
+function updateAssignLabel(){const button=$('#audition-assign');if(!button)return;const key=window.SkazStudioSelectedTrack?.()||'bass';button.textContent='Use on '+(TRACK_SLOT_NAMES[key]||key)+' track';}
 function initTrackPluginControls(){
  for(const channel of $$('.device-channel[data-device]')){
   const key=channel.dataset.device;
@@ -392,6 +394,12 @@ function initTrackPluginControls(){
   const caption=document.createElement('span');caption.textContent='Instrument';
   const select=document.createElement('select');select.dataset.trackPlugin=key;select.setAttribute('aria-label','Plugin for '+key+' track');
   label.append(caption,select);info.append(label);
+ }
+ for(const row of $$('.arranger-track[data-track]')){
+  const key=row.dataset.track,head=row.querySelector('.arranger-track-head');
+  if(!head||head.querySelector('.track-quick-plugin'))continue;
+  const select=document.createElement('select');select.className='track-quick-plugin';select.dataset.trackPlugin=key;select.setAttribute('aria-label','Plugin for '+key+' track');select.title='Switch plugin for '+key;
+  head.append(select);head.classList.add('has-quick-plugin');
  }
  const options=plugins.map(plugin=>`<option value="${plugin.folder}">${escapeText(plugin.name)}</option>`).join('');
  for(const select of $$('[data-track-plugin]')){
@@ -419,9 +427,10 @@ function syncTrackPluginUI(){
   const level=document.querySelector('.studio-channel [data-level="'+key+'"]');const mixer=level?.closest('.studio-channel')?.querySelector('small');if(mixer)mixer.textContent=plugin.name;
  }
  const currentSelect=$('#selected-track-plugin');if(currentSelect){const key=window.SkazStudioSelectedTrack?.()||'bass';const value=trackPlugins[key]||DEFAULT_TRACK_PLUGINS[key];if(currentSelect.value!==value)currentSelect.value=value;}
+ updateAssignLabel();
  document.dispatchEvent(new CustomEvent('studio-track-plugins-changed',{detail:{trackPlugins:{...trackPlugins}}}));
 }
-document.addEventListener('studio-track-selected',()=>{const select=$('#selected-track-plugin');if(select){const key=window.SkazStudioSelectedTrack?.()||'bass';select.value=trackPlugins[key]||DEFAULT_TRACK_PLUGINS[key];}});
+document.addEventListener('studio-track-selected',()=>{const select=$('#selected-track-plugin');if(select){const key=window.SkazStudioSelectedTrack?.()||'bass';select.value=trackPlugins[key]||DEFAULT_TRACK_PLUGINS[key];}updateAssignLabel();});
 function assignTrackPlugin(key,folder,options={}){
  if(!key||!folder||!findPlugin(folder))return;
  const history=options.history!==false;

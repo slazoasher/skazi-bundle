@@ -201,7 +201,7 @@ def whats_new_page() -> str:
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header>
-<nav id="main-navigation" aria-label="Main navigation"><a href="../#sound">The sound</a><a href="../#collection">Plugins</a><a href="../#watch">Watch</a><a href="./" aria-current="page">What's New</a><a href="../#download">Download</a></nav>
+<nav id="main-navigation" aria-label="Main navigation"><a href="../#sound">The sound</a><a href="../#collection">Plugins</a><a href="../#watch">Watch</a><a href="./" aria-current="page">What's New</a></nav>
 <a class="button small" href="../#download">Get the bundle <span>↗</span></a></header>
 <main id="main" tabindex="-1">
 <section class="shell section whats-new-hero">

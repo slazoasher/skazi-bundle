@@ -121,3 +121,8 @@ Removed the sound-sketch accordion, the HEAR THE DIFFERENCE compare widget and t
 ## Track instrument + Updated removal - 19 December 2026
 
 Tracks can now be assigned any of the 27 plugins (Sound panel selector, per-device selector and rack "Use on track"), persisted in state/project/draft and routed through plugin voices in live playback and WAV export. Updated badges/flags removed. Chromium/Firefox 520, WebKit 512, touch 28, accessibility tree 18, axe 0. See Revision 49.
+
+
+## Hero motion, download popup and back-to-top - 19 December 2026
+
+Added the hero ambient motion layer, a shared Windows/Mac download popup for the hero and header CTAs, a back-to-top control and a per-track quick plugin switch in the arranger; removed the duplicate Download top-nav link. Fixed restore-banner button contrast timing in WebKit and made QA robust to deferred studio styles and Windows screenshot write errors. Chromium 541, Firefox 541, WebKit 533, touch 28, accessibility tree 18, axe 0. See Revision 50.
