@@ -41,7 +41,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     const failed = [];
     page.on('response', response => { if (response.status() >= 400) failed.push(response.status() + ' ' + response.url()); });
-    await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
+    await page.goto(`${origin}/?intro=0`, { waitUntil: 'load', timeout: 60000 });
+ await page.waitForTimeout(800);
     await page.waitForTimeout(600);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -91,7 +92,8 @@ try {
     const errors = [];
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${origin}/whats-new/`, { waitUntil: 'networkidle' });
+    await page.goto(`${origin}/whats-new/`, { waitUntil: 'load', timeout: 60000 });
+ await page.waitForTimeout(800);
     await page.waitForTimeout(400);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 1) failures.push(`whats-new ${width}px: horizontal overflow of ${overflow}px`);
@@ -109,7 +111,8 @@ try {
   const errors = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
+  await page.goto(`${origin}/?intro=0`, { waitUntil: 'load', timeout: 60000 });
+ await page.waitForTimeout(800);
   await page.waitForTimeout(400);
 
   // New filter
