@@ -109,9 +109,14 @@ try {
   eq(await page.locator('.hero .actions a').count(), 1, 'hero has one download action');
   ok((await page.locator('#hero-download').textContent()).includes('Free Download for Windows and Mac'), 'hero CTA wording');
   eq(await page.locator('.hero-ambient').count(), 1, 'hero ambient layer exists');
-  await page.mouse.move(1000, 420);
+  eq(await page.locator('.hero-spot').count(), 0, 'hero pointer spotlight is removed');
+  const heroAnimations = await page.locator('.hero').evaluate(el => ['.hero-grid', '.hero-glow-red', '.hero-orbit'].map(sel => getComputedStyle(el.querySelector(sel)).animationName));
+  ok(heroAnimations.every(name => name === 'none'), 'hero ambient layers are static');
+  eq(await page.locator('.hero-color-reveal').count(), 1, 'hero grayscale-to-color reveal layer exists');
+  const artBox = await page.locator('.hero-art > img').first().boundingBox();
+  if (artBox) await page.mouse.move(artBox.x + artBox.width * .6, artBox.y + artBox.height * .6);
   await page.waitForTimeout(150);
-  ok((await page.locator('.hero').evaluate(el => el.style.getPropertyValue('--spot-x'))).length > 0, 'hero pointer spotlight tracks the mouse');
+  ok(await page.locator('.hero-art').evaluate(el => el.classList.contains('is-color-revealing') && el.style.getPropertyValue('--reveal-x').length > 0), 'hero art color reveal follows the pointer');
   await page.locator('#hero-download').click();
   await page.waitForTimeout(200);
   ok(await page.locator('#download-dialog[open]').count() === 1, 'hero CTA opens the download popup');

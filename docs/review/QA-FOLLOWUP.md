@@ -136,3 +136,8 @@ Removed the keyframe animations from the red hero glow layers and orbit ring; th
 ## Neutral hover states - 19 December 2026
 
 Removed red hover accents across the site and studio (links, cards, buttons, rack, studio controls); hover is now neutral white/gray while keyboard focus rings and selected/pressed red states stay red. Chromium full QA 541, axe 0. See Revision 52.
+
+
+## Static hero except colour reveal - 19 December 2026
+
+All hero motion removed except the grayscale-to-color pointer reveal: no grid drift, spotlight, tilt, scroll drift or entrance animations. Chromium 544, Firefox 544, WebKit 536, axe 0. See Revision 53.

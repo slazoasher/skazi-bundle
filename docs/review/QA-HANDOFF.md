@@ -215,3 +215,10 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 
 - Removed the red hover accents across the site and studio: links, social icons, catalog cards, plugin name glow, tool open buttons, chips, filters, dialog nav, download cards, back-to-top, plugin rack, audition/assign buttons, history buttons and quick plugin selectors now hover to neutral white/gray. Keyboard `:focus-visible` rings and persistent selected/pressed red states are unchanged.
 - Verification (local): validators and render check pass; Chromium full QA **541** checks with axe 0.
+
+
+## Revision 53 - static hero except colour reveal (19 December 2026)
+
+- Removed every hero animation except the grayscale-to-color pointer reveal: static grid/glow/orbit backgrounds (no `heroGridMove`), no pointer spotlight (`.hero-spot` removed), no artist tilt or scroll drift, and no staggered hero entrance animations. The `.hero-color-reveal` grayscale-to-color light still follows the pointer on fine-pointer devices.
+- QA updated: the old spotlight check now asserts the spotlight is absent, hero ambient layers are static, the colour reveal layer exists and follows the pointer.
+- Verification (local): Chromium **544** checks, Firefox **544**, WebKit **536**, axe 0, validators and render check pass.
