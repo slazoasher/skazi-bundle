@@ -203,3 +203,9 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - **Quick plugin switch:** every arranger track row has a `track-quick-plugin` selector listing all 27 plugins; switching updates the arranger label, mixer, device card, clips and playback voice, and is covered by session undo/redo. The `Use on ... track` button label follows the selected track.
 - **Accessibility and harness fixes:** removed the 0.12 s color/background transition on restore-banner buttons so the Restore button contrast is stable from the first frame (WebKit axe had sampled it mid-transition); the full QA run now waits for the deferred `studio.css` to apply before axe, retries transient screenshot write failures on Windows, and checks the four-link mobile navigation as a 2x2 grid.
 - Verification (local): Chromium **541** checks, Firefox **541**, WebKit **533**, touch **28** (Pixel 7 Chromium + iPhone 13 WebKit emulation), accessibility tree **18**; axe reports **0 serious/critical/moderate violations**; `validate_site.py`, `render_site.py --check`, `studio-state.cjs`, `plugin-voices.cjs`, `studio-sequence.cjs`, `audio-lifecycle.cjs`, `native-voices.cjs` and `opening-lifecycle.cjs` pass. Screenshots at 320/390/768/1024/1440 px and the What's New page were refreshed in `docs/review/`. The external-validation limits above still apply (headless engines only; no physical devices or live screen reader).
+
+
+## Revision 51 - static red hero glow (19 December 2026)
+
+- Removed the keyframe animations on the red hero layers (`heroFloatA` on `.hero-glow-red`, `heroFloatB` on `.hero-glow-deep`, `heroOrbitSpin` on `.hero-orbit`): the red glows and orbit ring now stay static. The neutral grid drift and pointer spotlight/tilt remain, and pause under the motion toggle and `prefers-reduced-motion`.
+- Verification (local): validators and render check pass; Chromium full QA **541** checks with axe 0; hero screenshots refreshed in `docs/review/`.

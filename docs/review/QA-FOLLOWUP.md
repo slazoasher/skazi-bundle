@@ -126,3 +126,8 @@ Tracks can now be assigned any of the 27 plugins (Sound panel selector, per-devi
 ## Hero motion, download popup and back-to-top - 19 December 2026
 
 Added the hero ambient motion layer, a shared Windows/Mac download popup for the hero and header CTAs, a back-to-top control and a per-track quick plugin switch in the arranger; removed the duplicate Download top-nav link. Fixed restore-banner button contrast timing in WebKit and made QA robust to deferred studio styles and Windows screenshot write errors. Chromium 541, Firefox 541, WebKit 533, touch 28, accessibility tree 18, axe 0. See Revision 50.
+
+
+## Static red hero glow - 19 December 2026
+
+Removed the keyframe animations from the red hero glow layers and orbit ring; they now stay static. The neutral grid drift and pointer spotlight/tilt remain. Chromium full QA 541, axe 0. See Revision 51.
