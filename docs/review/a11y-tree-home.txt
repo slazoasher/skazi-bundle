@@ -1,0 +1,379 @@
+- link "Skip to content":
+  - /url: "#main"
+- paragraph:
+  - text: NEW v1.37 · TAHINI 1.3 — SWING, DUB SWELL, HOLD + TAIL DRAW
+  - link "What’s New":
+    - /url: whats-new/
+- button "Dismiss update notice ×"
+- banner:
+  - link "SKAZI, back to top":
+    - /url: "#top"
+    - img "SKAZI"
+  - navigation "Main navigation":
+    - link "The sound":
+      - /url: "#sound"
+    - link "Plugins":
+      - /url: "#collection"
+    - link "Watch":
+      - /url: "#watch"
+    - link "What’s New":
+      - /url: "#whats-new"
+    - link "Download":
+      - /url: "#download"
+  - link "Get the bundle":
+    - /url: "#download"
+- main:
+  - region "FROM THE STAGE. INTO YOUR HANDS.":
+    - img "SKAZI"
+    - img "Asher Swissa, SKAZI"
+    - text: ASHER SWISSA — THE STUDIO IS OPEN
+    - paragraph: FREE PLUGINS. PUBLIC SOURCE. ALL YOURS.
+    - heading "FROM THE STAGE. INTO YOUR HANDS." [level=1]:
+      - text: FROM THE STAGE. INTO
+      - emphasis: YOUR HANDS.
+    - text: v1.37 · 16 Dec 2026
+    - paragraph: 27 synths, effects and MIDI tools from SKAZI. Take them into your studio. Make something yours.
+    - link "Download for Windows":
+      - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.Setup.exe
+    - link "Download for Mac":
+      - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.pkg
+    - link "Enter the sound lab":
+      - /url: "#sound"
+    - text: Windows · Mac VST3 AU Standalone
+    - link "GITHUB":
+      - /url: https://github.com/slazoasher/skazi-bundle
+    - text: 01 / THE INVITATION BUILT TO BE PLAYED. SHARED TO BE USED.
+    - link "SCROLL TO EXPLORE ↓":
+      - /url: "#sound"
+  - button "Pause visual motion"
+  - paragraph: 02 / PRESS PLAY
+  - heading "LESS WATCHING. MORE PLAYING." [level=2]:
+    - text: LESS WATCHING.
+    - emphasis: MORE PLAYING.
+  - paragraph: Five layers. Endless combinations. No studio experience needed.
+  - text: STUDIO
+  - group "Session history":
+    - button "Undo" [disabled]
+    - button "Redo" [disabled]
+  - button "How to use the studio"
+  - group "Playback":
+    - button "Play"
+  - 'group "Loop position: bar and step"': BAR 01 STEP 01
+  - spinbutton "Tempo in beats per minute": "146"
+  - text: BPM 4/4 A minor
+  - group "Session preset":
+    - button "Forest signal" [pressed]
+    - button "Acid"
+    - button "After hours"
+  - group "Session actions":
+    - button "Build the drop"
+    - button "Save loop as WAV"
+  - text: ARRANGEMENT 16 BARS / LOOP
+  - button "Edit pattern"
+  - region "Four-bar phrase editor. Scroll horizontally to explore the clips.":
+    - text: TRACKS 05 1 2 3 4
+    - button "01 Kick KICKASS"
+    - button "Enable Kick" [pressed]
+    - button "Solo Kick": S
+    - text: Kick level
+    - slider "Kick track level": "91"
+    - status: "-1.6 dB"
+    - group "Kick clips":
+      - button "Edit Kick track, KICKASS, bar 1": KICKASS ↗
+      - button "Edit Kick track, KICKASS, bar 2": KICKASS ↗
+      - button "Edit Kick track, KICKASS, bar 3": KICKASS ↗
+      - button "Edit Kick track, KICKASS, bar 4": KICKASS ↗
+    - button "02 Bass SUBICH" [pressed]
+    - button "Enable Bass" [pressed]
+    - button "Solo Bass": S
+    - text: Bass level
+    - slider "Bass track level": "85"
+    - status: "-2.8 dB"
+    - group "Bass clips":
+      - button "Edit Bass track, SUBICH, bar 1": SUBICH ↗
+      - button "Edit Bass track, SUBICH, bar 2": SUBICH ↗
+      - button "Edit Bass track, SUBICH, bar 3": SUBICH ↗
+      - button "Edit Bass track, SUBICH, bar 4": SUBICH ↗
+    - button "03 Acid SKACID"
+    - button "Enable Acid" [pressed]
+    - button "Solo Acid": S
+    - text: Acid level
+    - slider "Acid track level": "72"
+    - status: "-5.7 dB"
+    - group "Acid clips":
+      - button "Edit Acid track, SKACID, bar 1": SKACID ↗
+      - button "Edit Acid track, SKACID, bar 2": SKACID ↗
+      - button "Edit Acid track, SKACID, bar 3": SKACID ↗
+      - button "Edit Acid track, SKACID, bar 4": SKACID ↗
+    - button "04 Space TAHINI"
+    - button "Enable Space" [pressed]
+    - button "Solo Space": S
+    - text: Space level
+    - slider "Space track level": "65"
+    - status: "-7.5 dB"
+    - group "Space clips":
+      - button "Edit Space track, TAHINI, bar 1": TAHINI ↗
+      - button "Edit Space track, TAHINI, bar 2": TAHINI ↗
+      - button "Edit Space track, TAHINI, bar 3": TAHINI ↗
+      - button "Edit Space track, TAHINI, bar 4": TAHINI ↗
+    - button "05 Movement SALAT"
+    - button "Enable Movement" [pressed]
+    - button "Solo Movement": S
+    - text: Movement level
+    - slider "Movement track level": "78"
+    - status: "-4.3 dB"
+    - group "Movement clips":
+      - button "Edit Movement track, SALAT, bar 1": SALAT ↗
+      - button "Edit Movement track, SALAT, bar 2": SALAT ↗
+      - button "Edit Movement track, SALAT, bar 3": SALAT ↗
+      - button "Edit Movement track, SALAT, bar 4": SALAT ↗
+  - text: MASTER OUTPUT
+  - strong: READY
+  - img "Live frequency spectrum with peak hold, from 30 Hz to 16 kHz and minus 84 to minus 12 decibels."
+  - text: PEAK −∞ dB Master
+  - slider "Master": "65"
+  - status: 65%
+  - text: KICK + BASS + ACID + SPACE + FX
+  - region "Keys SUBICH":
+    - button "Keys SUBICH"
+  - button "Advanced"
+  - text: Forest signal loaded. Make it yours.
+  - group: Explore more sound sketches +
+  - paragraph: 03 / YOUR FIRST SESSION
+  - heading "YOUR NEXT OBSESSION." [level=2]:
+    - text: YOUR NEXT
+    - emphasis: OBSESSION.
+  - paragraph: Three ways into the collection. Follow whatever catches your ear.
+  - article:
+    - button "SUBICH interface":
+      - img "SUBICH interface"
+    - text: 01 / FEEL THE LOW END
+    - heading "SUBICH" [level=3]:
+      - text: SUB
+      - emphasis: ICH
+    - paragraph: A focused foundation for your next bassline.
+  - article:
+    - button "SKACID interface":
+      - img "SKACID interface"
+    - text: 02 / FOLLOW THE ACID
+    - heading "SKACID" [level=3]:
+      - text: SK
+      - emphasis: ACID
+    - paragraph: Accent, slide, and a sequence that keeps moving.
+  - article:
+    - button "TAHINI interface":
+      - img "TAHINI interface"
+    - text: 03 / OPEN UP THE SPACE
+    - heading "TAHINI" [level=3]:
+      - text: TAH
+      - emphasis: INI
+    - paragraph: Give a simple idea somewhere to go.
+  - paragraph: 04 / THE COLLECTION
+  - heading "THE WHOLE PLAYGROUND." [level=2]:
+    - text: THE WHOLE
+    - emphasis: PLAYGROUND.
+  - paragraph: Synths, rhythm, space, and happy accidents. All 27 tools, included in the bundle.
+  - group "Filter collection":
+    - button "All tools" [pressed]
+    - button "Instruments"
+    - button "Effects"
+    - button "MIDI"
+    - button "Bass"
+    - button "Acid"
+    - button "Space"
+    - button "Movement"
+    - button "New"
+  - searchbox "Search plugins"
+  - paragraph: 9 OF 27 TOOLS / ALL
+  - button "SKRAZY interface New Updated Effects One knob SKRAZY One-knob pitch + stutter":
+    - img "SKRAZY interface"
+    - text: New Updated Effects One knob
+    - heading "SKRAZY" [level=3]:
+      - text: SK
+      - emphasis: RAZY
+    - paragraph: One-knob pitch + stutter
+  - button "STB33 interface New Updated Instruments 30 sounds STB33 Acid machine":
+    - img "STB33 interface"
+    - text: New Updated Instruments 30 sounds
+    - heading "STB33" [level=3]:
+      - text: STB
+      - emphasis: "33"
+    - paragraph: Acid machine
+  - button "SKABOTIC interface New Updated Effects 100 presets SKABOTIC Robot voice mutator":
+    - img "SKABOTIC interface"
+    - text: New Updated Effects 100 presets
+    - heading "SKABOTIC" [level=3]:
+      - text: SKA
+      - emphasis: BOTIC
+    - paragraph: Robot voice mutator
+  - button "SKAZILAYZER interface Updated Effects 5 skins SKAZILAYZER Spectrum, level and loudness analyser":
+    - img "SKAZILAYZER interface"
+    - text: Updated Effects 5 skins
+    - heading "SKAZILAYZER" [level=3]:
+      - text: SKAZI
+      - emphasis: LAYZER
+    - paragraph: Spectrum, level and loudness analyser
+  - button "SKATOM interface New Updated Effects 37 presets SKATOM Kinetic reactor filter & multi-FX":
+    - img "SKATOM interface"
+    - text: New Updated Effects 37 presets
+    - heading "SKATOM" [level=3]:
+      - text: SKA
+      - emphasis: TOM
+    - paragraph: Kinetic reactor filter & multi-FX
+  - button "SKY Z interface New Updated Instruments 555 presets SKY Z Additive star synth":
+    - img "SKY Z interface"
+    - text: New Updated Instruments 555 presets
+    - heading "SKY Z" [level=3]:
+      - text: SKY
+      - emphasis: Z
+    - paragraph: Additive star synth
+  - button "SKAZON interface Updated Instruments 972 presets SKAZON Hybrid wavetable + granular synth":
+    - img "SKAZON interface"
+    - text: Updated Instruments 972 presets
+    - heading "SKAZON" [level=3]:
+      - text: SKA
+      - emphasis: ZON
+    - paragraph: Hybrid wavetable + granular synth
+  - button "S-QUALIZER interface Updated Effects 14 presets S-QUALIZER 6-band dynamic EQ + tube EQ":
+    - img "S-QUALIZER interface"
+    - text: Updated Effects 14 presets
+    - heading "S-QUALIZER" [level=3]:
+      - text: S-
+      - emphasis: QUALIZER
+    - paragraph: 6-band dynamic EQ + tube EQ
+  - button "SKAZI REVERB interface Updated Effects 75 presets SKAZI REVERB Mega reverb machine":
+    - img "SKAZI REVERB interface"
+    - text: Updated Effects 75 presets
+    - heading "SKAZI REVERB" [level=3]:
+      - text: SKAZI
+      - emphasis: REVERB
+    - paragraph: Mega reverb machine
+  - button "Show all 27 plugins"
+  - region "SEE THE SOUND.":
+    - paragraph: 05 / PRESS PLAY
+    - heading "SEE THE SOUND." [level=2]:
+      - text: SEE THE
+      - emphasis: SOUND.
+    - paragraph: One promo, six quick how-tos. No autoplay. Sound on your terms.
+    - text: Your browser cannot play this video.
+    - paragraph: Every plugin in the bundle, newest first, cut to the last drop of “Sambusak” by Skazi & Shigaon. 0:28
+    - heading "QUICK HOW-TOS · POINT TO PLAY" [level=3]
+    - 'figure "SKABOTIC 0:29 Robot voice walkthrough: vocoder, auto-tune and MIDI control."': "Your browser cannot play this video. SKABOTIC 0:29 Robot voice walkthrough: vocoder, auto-tune and MIDI control."
+    - 'figure "SKACID 0:55 Acid bassline walkthrough: sequencer, MUTATE and drive."': "Your browser cannot play this video. SKACID 0:55 Acid bassline walkthrough: sequencer, MUTATE and drive."
+    - 'figure "SKATOM 0:31 Kinetic filter walkthrough: DETONATION, XY snapshots and RISE."': "Your browser cannot play this video. SKATOM 0:31 Kinetic filter walkthrough: DETONATION, XY snapshots and RISE."
+    - 'figure "SKAZON 0:54 Hybrid synth walkthrough: wavetable, granular and SOUND MATCH."': "Your browser cannot play this video. SKAZON 0:54 Hybrid synth walkthrough: wavetable, granular and SOUND MATCH."
+    - 'figure "SKWIDE 0:45 Stereo imager walkthrough: width, phase wheel and mono bass."': "Your browser cannot play this video. SKWIDE 0:45 Stereo imager walkthrough: width, phase wheel and mono bass."
+    - 'figure "SKY Z 0:32 Additive synth walkthrough: harmonics, arpeggiator and FX."': "Your browser cannot play this video. SKY Z 0:32 Additive synth walkthrough: harmonics, arpeggiator and FX."
+  - complementary "GET TWISTER":
+    - img "TWISTER wavetable synth"
+    - paragraph: BONUS SYNTH · FREE
+    - heading "GET TWISTER" [level=2]:
+      - text: GET
+      - emphasis: TWISTER
+    - paragraph: A new wavetable synth, not in the bundle yet. It lives on the official release page — no email, no signup.
+    - link "Get TWISTER on GitHub":
+      - /url: https://github.com/slazoasher/skazi-bundle/releases/tag/twister-bonus
+  - img "Asher Swissa, SKAZI, in a black coat"
+  - link "BEHIND THE SOUND. VIEW ON INSTAGRAM":
+    - /url: https://www.instagram.com/p/De4S-hiNfsQ/
+    - strong: BEHIND THE SOUND.
+    - text: VIEW ON INSTAGRAM
+  - text: ASHER SWISSA / SKAZI
+  - link "Instagram":
+    - /url: https://www.instagram.com/p/De4S-hiNfsQ/
+  - paragraph: 05 / THE PERSON BEHIND THE SOUND
+  - heading "THE ENERGY. THE PERSON." [level=2]:
+    - text: THE ENERGY.
+    - emphasis: THE PERSON.
+  - paragraph: The artist is Asher Swissa. The tools are here for everyone. Explore the collection, find a sound, and take it somewhere new.
+  - paragraph: Download the plugins. Explore the source. Make the next track yours.
+  - navigation "SKAZI personal pages":
+    - link "Watch on YouTube":
+      - /url: https://www.youtube.com/user/DJSkaziOfficial
+      - text: YouTube
+    - link "Listen on Spotify":
+      - /url: https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM
+      - text: Spotify
+    - link "Follow on TikTok":
+      - /url: https://www.tiktok.com/@djskazi
+      - text: TikTok
+    - link "Watch full sets on YouTube":
+      - /url: https://www.youtube.com/playlist?list=PL9AD2B5FEE402D9B8
+      - text: Full sets
+    - link "Follow on Instagram":
+      - /url: https://www.instagram.com/skazi_asher/
+      - text: Instagram
+    - link "Follow on Threads":
+      - /url: https://www.threads.com/@skazi_asher
+      - text: Threads
+  - region "JUST LANDED.":
+    - paragraph: 07 / WHAT’S NEW
+    - heading "JUST LANDED." [level=2]:
+      - text: JUST
+      - emphasis: LANDED.
+    - paragraph: Real versions, real dates. The last three updates.
+    - article:
+      - paragraph: 16 Dec 2026 · v1.3
+      - heading "TAHINI 1.3 — GROOVE, DUB SWELL, HOLD + TAIL DRAW" [level=3]
+      - paragraph: SWING pushes every other repeat late and FEEL moves the repeats around the beat. DIFFUSION softens the tail, DUB SWELL pushes feedback past 100%, HOLD and THROW give you dub throws, and TAIL DRAW shapes all 16 repeats. 12 new GROOVE + DUB presets.
+    - article:
+      - paragraph: 15 Dec 2026 · v1.2
+      - heading "TAHINI 1.2 — TAIL DRAW + SYNC" [level=3]
+      - paragraph: Draw the level of each of 16 repeats — swell into the drop, bounce, gate or psy gallop — and switch SYNC off for free time in ms. 14 new DRAWN TAILS presets and a new skin.
+    - article:
+      - paragraph: 14 Dec 2026
+      - heading "New hardware skins + ZHUG WARMER" [level=3]
+      - paragraph: New skins for QUAZI, ZHUG, BAMBA, SALAT, MIDI GOD, SHAKSUKA, PITA PUMP, SKILTER, S-QUALIZER and SKAZILAYZER. Same knobs, presets and layout. ZHUG gets WARMER, an opto leveling amp with peak reduction, warmth, mix and a gain-reduction meter, and SKAZILAYZER gets a fifth WALNUT finish. BAMBA's SPLICE LAYER becomes the SAMPLE LAYER with 20 renamed presets.
+    - link "See everything that changed":
+      - /url: whats-new/
+  - paragraph: 06 / YOUR TURN
+  - heading "MAKE SOME NOISE." [level=2]:
+    - text: MAKE SOME
+    - emphasis: NOISE.
+  - paragraph: 27 synths, effects and MIDI tools. One installer. Free.
+  - paragraph: v1.37 · 16 Dec 2026 · Windows ~167 MB · Mac ~327 MB
+  - link "Download for Windows":
+    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.Setup.exe
+  - link "Download for Mac":
+    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.pkg
+  - group "Available formats": VST3 AU Mac Standalone
+  - text: SETUP / 03 STEPS
+  - heading "From download to first sound." [level=3]
+  - paragraph: Pick your studio. We’ll show you exactly where to find the bundle.
+  - paragraph: YOUR SOFTWARE SELECT ONE
+  - group "Choose your music software":
+    - button "Studio One"
+    - button "Bitwig Studio"
+    - button "Reaper"
+    - button "Cubase"
+    - button "Logic Pro"
+    - button "Ableton Live" [pressed]
+    - button "FL Studio"
+  - text: "01"
+  - heading "Install the bundle" [level=4]
+  - paragraph: Download the installer for your system and choose the plugins you want.
+  - text: "02"
+  - heading "Find your plugins in Ableton Live" [level=4]
+  - paragraph: Open Settings → Plug-ins, enable VST3, and rescan. Find SKAZI in the browser under Plug-ins.
+  - text: "03"
+  - heading "Make your first sound" [level=4]
+  - paragraph: Add an instrument to a MIDI track, or an effect to an audio track. Choose a preset and start creating.
+  - group: Specs, installation help & FAQ +
+- contentinfo:
+  - paragraph: © 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa
+  - navigation "Follow SKAZI":
+    - link "SKAZI on YouTube":
+      - /url: https://www.youtube.com/user/DJSkaziOfficial
+      - text: YouTube
+    - link "SKAZI on Spotify":
+      - /url: https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM
+      - text: Spotify
+    - link "SKAZI on TikTok":
+      - /url: https://www.tiktok.com/@djskazi
+      - text: TikTok
+    - link "SKAZI on Instagram":
+      - /url: https://www.instagram.com/skazi_asher/
+      - text: Instagram
+    - link "SKAZI on Threads":
+      - /url: https://www.threads.com/@skazi_asher
+      - text: Threads

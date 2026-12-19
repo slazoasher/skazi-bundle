@@ -46,7 +46,7 @@ let lastPluginTrigger=null;
 function formatDate(value){if(!value)return '';const date=new Date(value+'T00:00:00Z');return Number.isNaN(date.valueOf())?value:date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
 function openPlugin(folder,trigger){
  const p=plugins.find(p=>p.folder===folder);if(!p)return;
- const dialogTitle=$('#plugin-dialog-title');if(dialogTitle)dialogTitle.textContent=p.name+' details';
+ dialog.setAttribute('aria-label',p.name+' details');
  stopPreview();stopLoop();stopCompare();lastPluginTrigger=trigger||document.activeElement;
  const index=plugins.indexOf(p),prev=plugins[(index-1+plugins.length)%plugins.length],next=plugins[(index+1)%plugins.length];
  const image960=p.image.replace('-480','-960'),image480=p.image.replace('-960','-480');

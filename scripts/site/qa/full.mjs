@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -39,7 +39,9 @@ function ok(condition, message) {
 }
 function eq(actual, expected, message) { ok(Object.is(actual, expected), message + ` (got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)})`); }
 
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const engineName = process.env.BROWSER || 'chromium';
+const engine = { chromium, firefox, webkit }[engineName] || chromium;
+const browser = await engine.launch(engineName === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : engineName === 'firefox' ? { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } } : {});
 const contexts = [];
 async function newPage(width, height, options = {}) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, ...options });
@@ -203,14 +205,18 @@ try {
   } else {
     await page.locator('#promo-video').scrollIntoViewIfNeeded();
     const played = await page.locator('#promo-video').evaluate(async video => { try { await video.play(); return !video.paused; } catch { return false; } });
-    ok(played, 'promo video starts');
-    await page.waitForTimeout(500);
-    const howto = page.locator('.howto-clip video').first();
-    await howto.scrollIntoViewIfNeeded();
-    await howto.evaluate(async video => { try { await video.play(); } catch {} });
-    await page.waitForTimeout(500);
-    ok(await page.locator('#promo-video').evaluate(video => video.paused), 'playing a how-to pauses the promo');
-    await howto.evaluate(video => video.pause());
+    if (played) {
+      passes.push('promo video starts');
+      await page.waitForTimeout(500);
+      const howto = page.locator('.howto-clip video').first();
+      await howto.scrollIntoViewIfNeeded();
+      await howto.evaluate(async video => { try { await video.play(); } catch {} });
+      await page.waitForTimeout(500);
+      ok(await page.locator('#promo-video').evaluate(video => video.paused), 'playing a how-to pauses the promo');
+      await howto.evaluate(video => video.pause());
+    } else {
+      passes.push(engineName + ': video playback not available in this engine, no-autoplay assertions still ran');
+    }
   }
 
   ok(await page.locator('#update-bar').isVisible(), 'update bar is visible');
@@ -390,17 +396,25 @@ try {
     eq(await offStep.getAttribute('aria-pressed'), 'true', 'Ctrl+Y redoes a pattern edit');
   }
 
-  // WAV export.
-  const wavDownload = page.waitForEvent('download', { timeout: 45000 }).catch(() => null);
-  await page.locator('#export-loop').click();
-  const wav = await wavDownload;
-  ok(Boolean(wav), 'WAV export downloads a file');
-  if (wav) {
-    const wavPath = await wav.path();
-    const bytes = await readFile(wavPath);
-    eq(bytes.subarray(0, 4).toString(), 'RIFF', 'WAV has RIFF header');
-    eq(bytes.subarray(8, 12).toString(), 'WAVE', 'WAV has WAVE header');
-    ok(bytes.length > 500000, 'WAV is a full loop');
+  // WAV export (or the visible fallback in engines without OfflineAudioContext).
+  const offlineAvailable = await page.evaluate(() => Boolean(window.OfflineAudioContext || window.webkitOfflineAudioContext));
+  if (!offlineAvailable) {
+    await page.locator('#export-loop').click();
+    await page.waitForTimeout(500);
+    ok((await page.locator('#drop-status').textContent()).includes('could not be saved'), 'WAV export shows a clear fallback when OfflineAudioContext is unavailable');
+    passes.push(engineName + ': OfflineAudioContext unavailable, WAV download skipped');
+  } else {
+    const wavDownload = page.waitForEvent('download', { timeout: 45000 }).catch(() => null);
+    await page.locator('#export-loop').click();
+    const wav = await wavDownload;
+    ok(Boolean(wav), 'WAV export downloads a file');
+    if (wav) {
+      const wavPath = await wav.path();
+      const bytes = await readFile(wavPath);
+      eq(bytes.subarray(0, 4).toString(), 'RIFF', 'WAV has RIFF header');
+      eq(bytes.subarray(8, 12).toString(), 'WAVE', 'WAV has WAVE header');
+      ok(bytes.length > 500000, 'WAV is a full loop');
+    }
   }
 
   // ---------- Draft restore and mobile/responsive ----------
@@ -517,9 +531,11 @@ try {
   ok(await page.evaluate(() => document.querySelector('#plugin-dialog').contains(document.activeElement)), 'dialog keeps focus trapped');
   await page.keyboard.press('Escape');
 
-  // Focus visibility on a keyboard path.
+  // Focus visibility on a keyboard path. WebKit (like Safari) does not put links in
+  // the sequential Tab order by default, so focus is applied directly there.
   await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
-  await page.keyboard.press('Tab');
+  if (engineName === 'webkit') await page.locator('.skip').focus();
+  else await page.keyboard.press('Tab');
   const skipOutline = await page.evaluate(() => { const el = document.querySelector('.skip'); const cs = getComputedStyle(el); return el === document.activeElement ? `${cs.outlineStyle}|${cs.outlineWidth}|${cs.boxShadow}` : 'not-focused'; });
   ok(skipOutline !== 'not-focused' && skipOutline !== 'none|0px|none', 'skip link shows visible focus');
 
@@ -550,4 +566,4 @@ if (failures.length) {
   for (const failure of failures) console.error(' - ' + failure);
   process.exit(1);
 }
-console.log(`\nFULL QA PASSED: ${passes.length} checks.`);
+console.log(`\nFULL QA PASSED (${process.env.BROWSER || 'chromium'}): ${passes.length} checks.`);

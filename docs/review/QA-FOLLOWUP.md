@@ -96,3 +96,8 @@ Still open for external validation: Safari/Firefox/iOS, physical touch devices, 
 462 Playwright checks now pass. The pass covered all 27 dialogs and focus returns, every filter/search state, all links/media/downloads, studio transport, four-bar isolation, undo/redo, drafts, project files, WAV export, mobile menu/download bar and 320-1440 px layouts. axe reported zero violations of any impact.
 
 Five UI defects were fixed: header identity/CTA visibility, mobile menu wrapping, short-height hero overlap, the pattern grid collapsing into the inspector column, and modal/default labels. Lighthouse observed LCP is 0.3 s on mobile and desktop; the simulated performance score remains 87/72 because Lantern estimates a 4.0 s LCP. See Revision 44 in `QA-HANDOFF.md`.
+
+
+## Cross-browser / touch / installer pass - 19 December 2026
+
+Chromium 462, Firefox 462, WebKit 454 full checks and 28 touch-emulation checks pass; accessibility tree has 16 passing checks. Windows installer was installed silently, verified as 27 VST3 + 27 apps, and uninstalled cleanly. macOS pkg was hash-verified and inspected (27 VST3/AU/app bundles) but cannot be executed on Windows. A live screen reader, physical devices and DAW loading remain external. Evidence: `INSTALLER-QA.md` and Revision 45 in `QA-HANDOFF.md`.

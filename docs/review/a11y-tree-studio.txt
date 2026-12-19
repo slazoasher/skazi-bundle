@@ -1,0 +1,141 @@
+- text: STUDIO
+- group "Session history":
+  - button "Undo" [disabled]
+  - button "Redo" [disabled]
+- button "How to use the studio"
+- group "Playback":
+  - button "Play"
+- 'group "Loop position: bar and step"': BAR 01 STEP 01
+- spinbutton "Tempo in beats per minute": "146"
+- text: BPM 4/4 A minor
+- group "Session preset":
+  - button "Forest signal" [pressed]
+  - button "Acid"
+  - button "After hours"
+- group "Session actions":
+  - button "Build the drop"
+  - button "Save loop as WAV"
+- text: ARRANGEMENT 16 BARS / LOOP
+- button "Edit pattern"
+- region "Four-bar phrase editor. Scroll horizontally to explore the clips.":
+  - text: TRACKS 05 1 2 3 4
+  - button "01 Kick KICKASS"
+  - button "Enable Kick" [pressed]
+  - button "Solo Kick": S
+  - text: Kick level
+  - slider "Kick track level": "91"
+  - status: "-1.6 dB"
+  - group "Kick clips":
+    - button "Edit Kick track, KICKASS, bar 1": KICKASS ↗
+    - button "Edit Kick track, KICKASS, bar 2": KICKASS ↗
+    - button "Edit Kick track, KICKASS, bar 3": KICKASS ↗
+    - button "Edit Kick track, KICKASS, bar 4": KICKASS ↗
+  - button "02 Bass SUBICH" [pressed]
+  - button "Enable Bass" [pressed]
+  - button "Solo Bass": S
+  - text: Bass level
+  - slider "Bass track level": "85"
+  - status: "-2.8 dB"
+  - group "Bass clips":
+    - button "Edit Bass track, SUBICH, bar 1": SUBICH ↗
+    - button "Edit Bass track, SUBICH, bar 2": SUBICH ↗
+    - button "Edit Bass track, SUBICH, bar 3": SUBICH ↗
+    - button "Edit Bass track, SUBICH, bar 4": SUBICH ↗
+  - button "03 Acid SKACID"
+  - button "Enable Acid" [pressed]
+  - button "Solo Acid": S
+  - text: Acid level
+  - slider "Acid track level": "72"
+  - status: "-5.7 dB"
+  - group "Acid clips":
+    - button "Edit Acid track, SKACID, bar 1": SKACID ↗
+    - button "Edit Acid track, SKACID, bar 2": SKACID ↗
+    - button "Edit Acid track, SKACID, bar 3": SKACID ↗
+    - button "Edit Acid track, SKACID, bar 4": SKACID ↗
+  - button "04 Space TAHINI"
+  - button "Enable Space" [pressed]
+  - button "Solo Space": S
+  - text: Space level
+  - slider "Space track level": "65"
+  - status: "-7.5 dB"
+  - group "Space clips":
+    - button "Edit Space track, TAHINI, bar 1": TAHINI ↗
+    - button "Edit Space track, TAHINI, bar 2": TAHINI ↗
+    - button "Edit Space track, TAHINI, bar 3": TAHINI ↗
+    - button "Edit Space track, TAHINI, bar 4": TAHINI ↗
+  - button "05 Movement SALAT"
+  - button "Enable Movement" [pressed]
+  - button "Solo Movement": S
+  - text: Movement level
+  - slider "Movement track level": "78"
+  - status: "-4.3 dB"
+  - group "Movement clips":
+    - button "Edit Movement track, SALAT, bar 1": SALAT ↗
+    - button "Edit Movement track, SALAT, bar 2": SALAT ↗
+    - button "Edit Movement track, SALAT, bar 3": SALAT ↗
+    - button "Edit Movement track, SALAT, bar 4": SALAT ↗
+- text: MASTER OUTPUT
+- strong: READY TO PLAY
+- img "Live frequency spectrum with peak hold, from 30 Hz to 16 kHz and minus 84 to minus 12 decibels."
+- text: PEAK −∞ dB Master
+- slider "Master": "65"
+- status: 65%
+- text: KICK + BASS + ACID + SPACE + FX
+- region "Keys SUBICH":
+  - button "Keys SUBICH"
+- button "Advanced" [expanded]
+- tablist "Studio panels":
+  - tab "Pattern" [selected]
+  - tab "Mixer"
+  - tab "Sound"
+  - text: 02 / SUBICH
+- tabpanel "Pattern":
+  - text: PHRASE BAR
+  - group "Phrase bar":
+    - button "1" [pressed]
+    - button "2"
+    - button "3"
+    - button "4"
+  - button "Duplicate to next"
+  - button "Reset bar"
+  - button "Clear bar"
+  - button "Reset track"
+  - text: Bass SUBICH / 16 STEPS
+  - group "Bass pattern":
+    - button "bass bar 1 step 1, note off, selected"
+    - button "bass bar 1 step 2, note on" [pressed]
+    - button "bass bar 1 step 3, note on" [pressed]
+    - button "bass bar 1 step 4, note on" [pressed]
+    - button "bass bar 1 step 5, note off"
+    - button "bass bar 1 step 6, note on" [pressed]
+    - button "bass bar 1 step 7, note on" [pressed]
+    - button "bass bar 1 step 8, note on" [pressed]
+    - button "bass bar 1 step 9, note off"
+    - button "bass bar 1 step 10, note on" [pressed]
+    - button "bass bar 1 step 11, note on" [pressed]
+    - button "bass bar 1 step 12, note on" [pressed]
+    - button "bass bar 1 step 13, note off"
+    - button "bass bar 1 step 14, note on" [pressed]
+    - button "bass bar 1 step 15, note on" [pressed]
+    - button "bass bar 1 step 16, note on" [pressed]
+  - text: Bass · Bar 1 / Step 01
+  - paragraph: Click to add or select · Shift-click or Delete to remove
+  - button "Undo" [disabled]
+  - button "Redo" [disabled]
+  - button "Note off"
+  - text: Pitch
+  - status "Pitch A1": A1
+  - slider "Selected note pitch": "33"
+  - text: Velocity
+  - status "Velocity": 72%
+  - slider "Selected note velocity": "72"
+  - text: Length
+  - status "Length": 100%
+  - slider "Selected note length": "100"
+  - paragraph: 16 steps per bar · 4 phrase bars · the 16-bar loop adds breakdown and peak variations
+- button "Save project"
+- text: Open project
+- button "Discard saved draft"
+- status
+- button "Close advanced"
+- text: Add layers yourself, or let the energy build.

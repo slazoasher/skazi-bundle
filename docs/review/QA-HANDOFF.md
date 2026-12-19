@@ -145,3 +145,14 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 ### Still not covered
 - Physical phones/tablets, Safari/Firefox, live screen-reader sessions, OS text-scaling/zoom and installer execution.
 - Screenshots are captured from headless Chromium at 320, 390, 768, 1024 and 1440 px; visual inspection was done on those captures, not on hardware.
+
+
+## Revision 45 - cross-browser, touch, accessibility tree and installer pass (19 December 2026)
+
+- **Cross-browser Playwright:** Chromium 462 checks, Firefox 462 checks, WebKit 454 checks (Windows WebKit lacks OfflineAudioContext; the fallback message is asserted instead of a WAV download). Baseline QA passes on all three engines. axe remains at zero violations of any impact.
+- **Touch emulation:** 28 checks passed on Pixel 7/Chromium and iPhone 13/WebKit emulation: tap dialog open/close, New filter, mobile menu grid, phrase-bar selection, note edit/Undo, minimum step target, axe and console checks.
+- **Accessibility tree:** 16 checks passed and three snapshots are stored (`a11y-tree-home.txt`, `a11y-tree-dialog.txt`, `a11y-tree-studio.txt`). Dialog name is now set through `aria-label` (no duplicate visible label text). A live Narrator/NVDA/VoiceOver session was not possible in this headless, audio-less session.
+- **Windows installer:** hash matched the GitHub release digest; appended payload CRC passed with 27 VST3 + 27 Apps; `/silent` installed 27 VST3s, 27 apps, shortcuts and uninstall registry entry; `/uninstall /silent` removed all of them. Details in [INSTALLER-QA.md](INSTALLER-QA.md).
+- **macOS installer:** hash matched; xar inspection shows 27 VST3, 27 AU and 27 app bundles. It was not executed: this host is Windows.
+- **Performance experiment:** critical-CSS extraction was trialled but not adopted. It lowered observed LCP to 201 ms while the simulated Lantern score stayed in the same range (85) because the simulation still models a 3.9 s LCP. The observed 325 ms LCP is retained as the performance evidence.
+- Remaining external checks: physical iOS/Android devices, real Safari/macOS, a live speech screen reader, a UAC-elevated installer run, and loading the installed VST3/AU bundles inside a DAW.

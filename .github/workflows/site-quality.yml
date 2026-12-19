@@ -58,12 +58,13 @@ jobs:
           cache-dependency-path: scripts/site/qa/package-lock.json
       - name: Install QA dependencies
         run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run browser QA
         run: |
-          node run.mjs
-          node full.mjs
+          npm test
+          BROWSER=firefox node run.mjs
+          BROWSER=webkit node run.mjs
       - name: Upload screenshots and axe reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,4 +78,6 @@ jobs:
             docs/review/full-*.png
             docs/review/full-axe-*.json
             docs/review/visual-*.png
+            docs/review/touch-*.png
+            docs/review/a11y-tree-*.txt
           if-no-files-found: warn

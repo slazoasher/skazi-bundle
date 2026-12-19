@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -28,7 +28,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 await mkdir(review, { recursive: true });
 
 const failures = [];
-const browser = await chromium.launch();
+const engineName = process.env.BROWSER || 'chromium';
+const engine = { chromium, firefox, webkit }[engineName] || chromium;
+const browser = await engine.launch(engineName === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : engineName === 'firefox' ? { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } } : {});
 const widths = [320, 390, 768, 1024, 1440];
 try {
   for (const width of widths) {
@@ -61,7 +63,7 @@ try {
       await page.locator('#update-dismiss').click();
       const dismissed = await page.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37'));
       if (dismissed !== '1') failures.push('update bar dismissal was not stored');
-      await page.evaluate(() => scrollTo(0, 900));
+      await page.evaluate(() => scrollTo(0, 1100));
       await page.waitForTimeout(250);
       if (!(await page.locator('#mobile-download').isVisible())) failures.push('mobile download bar did not appear after the hero');
       await page.evaluate(() => scrollTo(0, 0));
@@ -182,4 +184,4 @@ if (failures.length) {
   for (const failure of failures) console.error(' - ' + failure);
   process.exit(1);
 }
-console.log('QA passed: axe serious/critical = 0, no console errors, no overflow, studio scenarios OK.');
+console.log(`QA passed (${process.env.BROWSER || 'chromium'}): axe serious/critical = 0, no console errors, no overflow, studio scenarios OK.`);
