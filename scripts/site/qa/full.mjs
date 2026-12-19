@@ -84,6 +84,8 @@ try {
   await page.waitForTimeout(500);
   eq(await page.title(), 'SKAZI Bundle — 27 Free Synths, Effects & MIDI Tools by Asher Swissa', 'home title');
   eq(await page.locator('h1').count(), 1, 'home has one h1');
+  eq(await page.locator('.sound-extras, #compare-mount, .compare, .listen-grid').count(), 0, 'removed sketch and compare sections are absent');
+  eq(await page.getByText('Enter the sound lab').count(), 0, 'hero sound-lab link is removed');
   eq(await page.locator('#catalog .tool').count(), plugins.length, 'catalog renders all 27 cards');
   eq(await visibleCount(page), 8, 'default desktop shows 8 cards');
   ok((await page.locator('#result-count').textContent()).includes('8 OF 27'), 'default result count is 8 of 27');
@@ -417,21 +419,35 @@ try {
     }
   }
 
-  // Plugin rack: all 27 plugins inside the DAW.
+  // Plugin rack: all 27 plugins inside the DAW, each with a browser audition voice.
   await page.locator('#studio-plugins-toggle').click();
   await page.waitForTimeout(500);
   ok(await page.locator('#panel-plugins').isVisible(), 'plugin rack panel opens from the studio header');
-  eq(await page.locator('#studio-plugin-rack .rack-plugin').count(), 27, 'plugin rack lists all 27 plugins');
+  eq(await page.locator('#studio-plugin-rack .rack-item').count(), 27, 'plugin rack lists all 27 plugins');
+  eq(await page.locator('#studio-plugin-rack .rack-play').count(), 27, 'every plugin has an audition play button');
+  eq(await page.locator('#audition-plugin option').count(), 27, 'audition selector lists all 27 plugins');
+  eq(await page.locator('#audition-keys .audition-key').count(), 13, 'audition keyboard renders one octave');
   ok((await waitImages(page, '#studio-plugin-rack img')).length === 0, 'plugin rack thumbnails have no broken images');
   for (const [name, expected] of [['Instruments', 11], ['Effects', 15], ['MIDI', 1], ['All', 27]]) {
     await page.locator(`[data-rack-filter="${name}"]`).click();
     await page.waitForTimeout(100);
-    eq(await page.locator('#studio-plugin-rack .rack-plugin:not([hidden])').count(), expected, `plugin rack ${name} filter count`);
+    eq(await page.locator('#studio-plugin-rack .rack-item:not([hidden])').count(), expected, `plugin rack ${name} filter count`);
   }
-  await page.locator('#studio-plugin-rack .rack-plugin:not([hidden])').first().click();
+  await page.locator('#studio-plugin-rack .rack-item:not([hidden]) .rack-plugin').first().click();
   await page.waitForTimeout(200);
   ok((await page.locator('#plugin-dialog[open]').count()) === 1, 'rack card opens the plugin dialog');
   await page.keyboard.press('Escape');
+  const voiceAvailable = await page.evaluate(() => Boolean(window.SkaziPluginVoices?.available()));
+  await page.locator('#audition-plugin').selectOption('Subich');
+  await page.waitForTimeout(120);
+  ok((await page.locator('#audition-status').textContent()).includes('Subich'), 'audition selector updates the selected plugin');
+  await page.locator('.rack-item[data-rack-folder="Skrazy"] .rack-play').click();
+  await page.waitForTimeout(200);
+  const playStatus = (await page.locator('#audition-status').textContent()) || '';
+  ok(voiceAvailable ? playStatus.includes('Playing Skrazy') : playStatus.includes('unavailable'), 'rack play button auditions the plugin or reports unavailable');
+  await page.locator('#audition-keys [data-midi="60"]').dispatchEvent('pointerdown', { pointerType: 'mouse' });
+  await page.waitForTimeout(150);
+  ok((await page.locator('#audition-status').textContent()).includes('C4'), 'audition keyboard plays C4');
   await page.screenshot({ path: join(review, 'full-studio-rack-1440.png'), fullPage: true });
 
   // ---------- Draft restore and mobile/responsive ----------
@@ -439,6 +455,13 @@ try {
   await mobile.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
   await mobile.waitForTimeout(300);
   ok(await mobile.locator('#update-bar').isVisible(), 'mobile update bar visible');
+  const filterLines = await mobile.evaluate(() => [...document.querySelectorAll('#collection [data-filter]')].map(button => ({text: button.textContent.trim(), single: button.scrollHeight <= button.clientHeight + 1, nowrap: getComputedStyle(button).whiteSpace === 'nowrap'})));
+  for (const activation of ['All', 'Instruments', 'Movement', 'New']) {
+    await mobile.locator(`[data-filter="${activation}"]`).click();
+    await mobile.waitForTimeout(80);
+    const state = await mobile.evaluate(() => [...document.querySelectorAll('#collection [data-filter]')].every(button => button.scrollHeight <= button.clientHeight + 1 && getComputedStyle(button).whiteSpace === 'nowrap'));
+    ok(state, `mobile filter labels stay on one line after ${activation}`);
+  }
   await mobile.locator('#update-dismiss').click();
   const dismissed = await mobile.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37'));
   eq(dismissed, '1', 'update dismissal persists');

@@ -174,3 +174,13 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - Unified plugin-name typography (no split red gradient/accents), gave catalog cards consistent borders/radius, switched the catalog to a responsive 4-column grid at desktop with a default of 8 visible cards (mobile 6), and replaced the light cream featured band with a dark surface matching the rest of the site.
 - Added a footer navigation row, and rebuilt the phone hero order so the logo, headline and download actions come before the portrait (at 390 px the actions start at 541 px instead of 913 px). Hero portrait is now a contained 300 px banner on phones.
 - Verification: Chromium **473**, Firefox **473**, WebKit **465**, touch **28**, accessibility tree **18**, axe **0** violations; validators and render check pass. Layout metrics were checked at 320/390/768/1024/1440; screenshots are stored for human review.
+
+
+## Revision 48 - DAW audition, Undo/Redo, red unification and removals (19 December 2026)
+
+- Removed the entire `Explore more sound sketches` accordion and the dynamic `HEAR THE DIFFERENCE` compare widget (including its JS; `stopCompare` is now a no-op). Removed the hero `Enter the sound lab` link.
+- **Every plugin is playable in the studio:** each of the 27 rack cards has a Play button; the plugin rack has an Audition bar with a 27-plugin selector, Play note button and one-octave on-screen keyboard (C4-C5, 13 keys, keyboard mapping A/W/S/E/D/F/T/G/Y/H/U/J/K). Each plugin has a Web Audio sketch voice profile (`plugin-voices.js`) with kick, bass, acid, lead, pluck, pad, space, robot, bell and fx families. The UI explicitly calls these browser sketch voices; native VST3/AU audio still comes from the installed bundle. `plugin-voices.cjs` verifies all 27 profiles and no-audio fallback.
+- **Undo/Redo fixed:** redesigned as icon + label buttons with 36 px targets, disabled/hover/focus states and a flex title row that no longer overlaps on phones; removed the stale cross-session history capture; verified Undo/Redo after note edits at 320/390/1440.
+- **Red color unified:** removed every pink/light-red literal (`#ff8d94`, `#ff3b45`, `#ff2bd6`, `#d61a9e`, `#c7262c`); studio and site accents now use the site red `#e50914` (white text on red badges/buttons). Axe passes with the rack panel open.
+- **Filter labels:** collection filter buttons, clear button and result count are forced to one line; regression checks click All/Instruments/Movement/New on mobile.
+- Verification: Chromium **484**, Firefox **484**, WebKit **476**, touch **28**, accessibility tree **18**, `plugin-voices.cjs` passes, axe **0** violations, validators and render check pass. CI mirrors Chromium/Firefox/touch/accessibility checks.

@@ -34,8 +34,10 @@ jobs:
         run: python scripts/site/validate_site.py
       - name: Check generated blocks are current
         run: python scripts/site/render_site.py --check
-      - name: Studio state tests
-        run: node docs/demo/tests/studio-state.cjs
+      - name: Studio state and plugin voice tests
+        run: |
+          node docs/demo/tests/studio-state.cjs
+          node docs/demo/tests/plugin-voices.cjs
       - name: Studio sequence and audio tests
         run: |
           node docs/demo/tests/studio-sequence.cjs

@@ -111,3 +111,8 @@ Top bar modernized and logo duplication removed; animated red ribbon removed; up
 ## AI-slop/design pass - 19 December 2026
 
 Concrete headlines and labels replace numbered/generic copy; catalog now 4-column at desktop with 8 default cards; featured band is dark and cohesive; plugin names unified; footer nav and compact phone hero added. Chromium/Firefox 473, WebKit 465, touch 28, accessibility tree 18, axe 0. See Revision 47.
+
+
+## DAW audition / Undo-Redo / red pass - 19 December 2026
+
+Removed the sound-sketch accordion, the HEAR THE DIFFERENCE compare widget and the hero sound-lab link. Added per-plugin Play buttons, a 27-plugin audition selector and one-octave keyboard using browser sketch voices; redesigned Undo/Redo with icons and fixed title wrapping; unified all studio/site red to #e50914; forced filter labels to one line. Chromium/Firefox 484, WebKit 476, touch 28, accessibility tree 18, plugin-voice unit test and axe 0 pass. See Revision 48.

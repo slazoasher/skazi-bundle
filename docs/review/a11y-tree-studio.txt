@@ -1,7 +1,7 @@
 - text: SKAZI STUDIO
 - group "Session history":
-  - button "Undo" [disabled]
-  - button "Redo" [disabled]
+  - button "Undo last edit" [disabled]: Undo
+  - button "Redo last edit" [disabled]: Redo
 - button "Open all 27 plugins in the studio rack": 27 plugins
 - button "How to use the studio"
 - group "Playback":

@@ -34,8 +34,6 @@
       - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.Setup.exe
     - link "Download for Mac":
       - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.pkg
-    - link "Enter the sound lab":
-      - /url: "#sound"
     - text: Windows · Mac VST3 AU Standalone
     - link "GITHUB":
       - /url: https://github.com/slazoasher/skazi-bundle
@@ -49,8 +47,8 @@
   - paragraph: Five playable layers, right in the browser. No install needed.
   - text: SKAZI STUDIO
   - group "Session history":
-    - button "Undo" [disabled]
-    - button "Redo" [disabled]
+    - button "Undo last edit" [disabled]: Undo
+    - button "Redo last edit" [disabled]: Redo
   - button "Open all 27 plugins in the studio rack": 27 plugins
   - button "How to use the studio"
   - group "Playback":
@@ -135,7 +133,6 @@
     - button "Keys SUBICH"
   - button "Advanced"
   - text: Forest signal loaded. Make it yours.
-  - group: Explore more sound sketches +
   - paragraph: FEATURED PLUGINS
   - heading "START WITH THESE THREE." [level=2]:
     - text: START WITH

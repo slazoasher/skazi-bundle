@@ -2,6 +2,51 @@
   - paragraph: PLUGIN RACK
   - heading "ALL 27 PLUGINS" [level=3]
   - paragraph: Open any SKAZI plugin panel from here. The five sketch tracks above render browser audio; the full plugins install from the bundle.
+  - text: AUDITION Plugin to audition
+  - combobox "Plugin to audition":
+    - option "SKRAZY"
+    - option "STB33"
+    - option "SKABOTIC"
+    - option "SKAZILAYZER"
+    - option "SKATOM"
+    - option "SKY Z"
+    - option "SKAZON"
+    - option "S-QUALIZER"
+    - option "SKAZI REVERB"
+    - option "BULLY"
+    - option "SKAZI"
+    - option "BAMBA"
+    - option "TAHINI"
+    - option "TBON 303"
+    - option "SALAT"
+    - option "MIDI GOD"
+    - option "KICKASS" [selected]
+    - option "SUBICH"
+    - option "SHAKSUKA"
+    - option "PITAPUMP"
+    - option "ZHUG"
+    - option "THE FILTERFISH"
+    - option "KUBE"
+    - option "QUAZI"
+    - option "SKACID"
+    - option "SKILTER"
+    - option "SKWIDE"
+  - button "Play note"
+  - status: Selected Kickass · browser sketch voice
+  - group "Audition keyboard, C4 to C5":
+    - button "Play C4": C
+    - button "Play C#4": C#
+    - button "Play D4": D
+    - button "Play D#4": D#
+    - button "Play E4": E
+    - button "Play F4": F
+    - button "Play F#4": F#
+    - button "Play G4": G
+    - button "Play G#4": G#
+    - button "Play A4": A
+    - button "Play A#4": A#
+    - button "Play B4": B
+    - button "Play C5": C
   - group "Filter plugin rack":
     - button "All 27" [pressed]
     - button "Instruments 11"
@@ -14,115 +59,142 @@
     - text: Effects · One knob
     - emphasis: New
     - text: Open plugin
+  - button "Play SKRAZY browser voice"
   - button "STB33 Instruments · 30 sounds New Open plugin":
     - text: STB
     - emphasis: "33"
     - text: Instruments · 30 sounds
     - emphasis: New
     - text: Open plugin
+  - button "Play STB33 browser voice"
   - button "SKABOTIC Effects · 100 presets New Open plugin":
     - text: SKA
     - emphasis: BOTIC
     - text: Effects · 100 presets
     - emphasis: New
     - text: Open plugin
+  - button "Play SKABOTIC browser voice"
   - button "SKAZILAYZER Effects · 5 skins Open plugin":
     - text: SKAZI
     - emphasis: LAYZER
     - text: Effects · 5 skins Open plugin
+  - button "Play SKAZILAYZER browser voice"
   - button "SKATOM Effects · 37 presets New Open plugin":
     - text: SKA
     - emphasis: TOM
     - text: Effects · 37 presets
     - emphasis: New
     - text: Open plugin
+  - button "Play SKATOM browser voice"
   - button "SKY Z Instruments · 555 presets New Open plugin":
     - text: SKY
     - emphasis: Z
     - text: Instruments · 555 presets
     - emphasis: New
     - text: Open plugin
+  - button "Play SKY Z browser voice"
   - button "SKAZON Instruments · 972 presets Open plugin":
     - text: SKA
     - emphasis: ZON
     - text: Instruments · 972 presets Open plugin
+  - button "Play SKAZON browser voice"
   - button "S-QUALIZER Effects · 14 presets Open plugin":
     - text: S-
     - emphasis: QUALIZER
     - text: Effects · 14 presets Open plugin
+  - button "Play S-QUALIZER browser voice"
   - button "SKAZI REVERB Effects · 75 presets Open plugin":
     - text: SKAZI
     - emphasis: REVERB
     - text: Effects · 75 presets Open plugin
+  - button "Play SKAZI REVERB browser voice"
   - button "BULLY Instruments · 577 presets Open plugin":
     - text: BUL
     - emphasis: LY
     - text: Instruments · 577 presets Open plugin
+  - button "Play BULLY browser voice"
   - button "SKAZI Instruments · 3,650 presets Open plugin":
     - text: SKA
     - emphasis: ZI
     - text: Instruments · 3,650 presets Open plugin
+  - button "Play SKAZI browser voice"
   - button "BAMBA Instruments · 260 presets Open plugin":
     - text: BAM
     - emphasis: BA
     - text: Instruments · 260 presets Open plugin
+  - button "Play BAMBA browser voice"
   - button "TAHINI Effects · 276 presets Open plugin":
     - text: TAH
     - emphasis: INI
     - text: Effects · 276 presets Open plugin
+  - button "Play TAHINI browser voice"
   - button "TBON 303 Instruments · 544 presets Open plugin":
     - text: TBON
     - emphasis: "303"
     - text: Instruments · 544 presets Open plugin
+  - button "Play TBON 303 browser voice"
   - button "SALAT Effects · 104 presets Open plugin":
     - text: SA
     - emphasis: LAT
     - text: Effects · 104 presets Open plugin
+  - button "Play SALAT browser voice"
   - button "MIDI GOD MIDI · 126 presets Open plugin":
     - text: MIDI
     - emphasis: GOD
     - text: MIDI · 126 presets Open plugin
+  - button "Play MIDI GOD browser voice"
   - button "KICKASS Instruments · 50 presets Open plugin":
     - text: KICK
     - emphasis: ASS
     - text: Instruments · 50 presets Open plugin
+  - button "Play KICKASS browser voice"
   - button "SUBICH Instruments · 1,200 presets Open plugin":
     - text: SUB
     - emphasis: ICH
     - text: Instruments · 1,200 presets Open plugin
+  - button "Play SUBICH browser voice"
   - button "SHAKSUKA Effects · 509 presets Open plugin":
     - text: SHAK
     - emphasis: SUKA
     - text: Effects · 509 presets Open plugin
+  - button "Play SHAKSUKA browser voice"
   - button "PITAPUMP Effects · 105 presets Open plugin":
     - text: PITA
     - emphasis: PUMP
     - text: Effects · 105 presets Open plugin
+  - button "Play PITAPUMP browser voice"
   - button "ZHUG Effects · 118 presets Open plugin":
     - text: ZH
     - emphasis: UG
     - text: Effects · 118 presets Open plugin
+  - button "Play ZHUG browser voice"
   - button "THE FILTERFISH Effects · 800 presets Open plugin":
     - text: THE
     - emphasis: FILTERFISH
     - text: Effects · 800 presets Open plugin
+  - button "Play THE FILTERFISH browser voice"
   - button "KUBE Instruments · 306 presets Open plugin":
     - text: KU
     - emphasis: BE
     - text: Instruments · 306 presets Open plugin
+  - button "Play KUBE browser voice"
   - button "QUAZI Effects · 104 presets Open plugin":
     - text: QUA
     - emphasis: ZI
     - text: Effects · 104 presets Open plugin
+  - button "Play QUAZI browser voice"
   - button "SKACID Instruments · 129 presets Open plugin":
     - text: SK
     - emphasis: ACID
     - text: Instruments · 129 presets Open plugin
+  - button "Play SKACID browser voice"
   - button "SKILTER Effects · 150 presets Open plugin":
     - text: SKIL
     - emphasis: TER
     - text: Effects · 150 presets Open plugin
+  - button "Play SKILTER browser voice"
   - button "SKWIDE Effects · 70 presets Open plugin":
     - text: SK
     - emphasis: WIDE
     - text: Effects · 70 presets Open plugin
+  - button "Play SKWIDE browser voice"

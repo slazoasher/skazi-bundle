@@ -143,12 +143,7 @@ function stopLoop(){
 }
 $('#transport').onclick=()=>running?pauseLoop():starting?stopLoop():startLoop();$$('[data-layer]').forEach(b=>b.onclick=()=>{const key=b.dataset.layer;layers[key]=!layers[key];b.setAttribute('aria-pressed',String(layers[key]));b.title=(layers[key]?'Mute ':'Enable ')+key;updateLayers();});
 // A/B effect demonstration using the same source and a browser delay.
-let compareSource=null,compareContext=null,compareWet=null,comparing=false,wetEnabled=false,compareGeneration=0;
-const compare=document.createElement('div');compare.className='compare';compare.innerHTML='<div><p class="eyebrow">HEAR THE DIFFERENCE</p><h3>A little space changes everything.</h3><p>Compare the same phrase with and without a browser delay.</p></div><div class="compare-buttons"><button id="compare-play" class="button outline media-action" aria-pressed="false">'+mediaIcon(false)+'<span>Play phrase</span></button><button id="compare-mode" class="button outline" aria-pressed="false">Dry / Original</button></div><p class="note">Interaction demo using browser processing. This is not a TAHINI or SKAZI REVERB recording.</p>';
-$('#compare-mount').append(compare);
-async function playCompare(){const generation=++compareGeneration;stopPreview();stopLoop();try{if(!compareContext){compareContext=new AudioContext();const audio=new Audio(new URL('../audio/arp.wav',siteAssetBase).href);audio.loop=true;audio.volume=.6;compareSource=audio;const source=compareContext.createMediaElementSource(audio);const dry=compareContext.createGain();dry.gain.value=.6;const delay=compareContext.createDelay(2);delay.delayTime.value=beat*.75;const feedback=compareContext.createGain();feedback.gain.value=.42;compareWet=compareContext.createGain();compareWet.gain.value=0;source.connect(dry).connect(compareContext.destination);source.connect(delay);delay.connect(feedback).connect(delay);delay.connect(compareWet).connect(compareContext.destination);}await compareContext.resume();if(generation!==compareGeneration)return;compareWet.gain.value=wetEnabled?.55:0;await compareSource.play();if(generation!==compareGeneration){compareSource.pause();return;}comparing=true;$('#compare-play').innerHTML=mediaIcon(true)+'<span>Stop phrase</span>';$('#compare-play').setAttribute('aria-pressed','true');}catch{if(generation===compareGeneration)$('#compare-play').innerHTML=mediaIcon(false)+'<span>Retry phrase</span>';}}
-function stopCompare(){++compareGeneration;if(!comparing){compareSource?.pause();return;}compareSource.pause();compareSource.currentTime=0;compareWet.gain.setTargetAtTime(0,compareContext.currentTime,.02);comparing=false;$('#compare-play').innerHTML=mediaIcon(false)+'<span>Play phrase</span>';$('#compare-play').setAttribute('aria-pressed','false');}
-$('#compare-play').onclick=()=>comparing?stopCompare():playCompare();$('#compare-mode').onclick=()=>{wetEnabled=!wetEnabled;$('#compare-mode').textContent=wetEnabled?'Wet / Delay on':'Dry / Original';$('#compare-mode').setAttribute('aria-pressed',String(wetEnabled));if(compareWet)compareWet.gain.setTargetAtTime(wetEnabled?.55:0,compareContext.currentTime,.03);};
+function stopCompare(){}
 const dawHelp={'Ableton Live':'Open Settings → Plug-ins, enable VST3, and rescan. Find SKAZI in the browser under Plug-ins.','FL Studio':'Open Options → Manage plugins and run Find installed plugins. Add a SKAZI instrument or effect from the plugin list.','Logic Pro':'Find instruments under AU Instruments and effects under Audio FX. Use Plug-in Manager to check their status.','Cubase':'Open Studio → VST Plug-in Manager. Rescan if needed, then search for SKAZI in your instruments or effects.','Reaper':'Open Preferences → Plug-ins → VST and rescan. Search for SKAZI in the FX browser.','Bitwig Studio':'Check Settings → Locations → Plug-in Locations, then search for SKAZI in the browser.','Studio One':'Open the browser’s Instruments or Effects tab and search for SKAZI. Restart or rescan if newly installed plugins are missing.'};function selectDaw(name){$('#daw-help').textContent=dawHelp[name];$('#selected-daw').textContent='in '+name;$$('[data-daw]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.daw===name)));}$$('[data-daw]').forEach(b=>b.onclick=()=>selectDaw(b.dataset.daw));selectDaw('Ableton Live');
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();stopLoop();stopCompare();}});
 
@@ -221,7 +216,6 @@ function applySession(name,atTime){
   if(Object.keys(sessionPatternDefaults).length){
   presetDrafts.set(currentSession,structuredClone({patterns,noteEdits,layers,tempo:Math.round(60/beat)}));
  }
- beginHistory('Session '+name);
  scheduledLayerTime=atTime||0;cancelBuild();currentSession=name;
  const profile=SkaziStudio.profiles[name],draft=presetDrafts.get(name);
  const presets={roll:{active:['kick','bass','acid','space','fx'],steps:{kick:[0,4,8,12],bass:[1,2,3,5,6,7,9,10,11,13,14,15],acid:[0,3,6,8,10,11,14,15],space:[0,8],fx:[2,4,6,10,12,14,15]}},acid:{active:['kick','bass','acid','space','fx'],steps:{kick:[0,4,8,12],bass:[2,3,6,7,10,11,14,15],acid:[0,1,3,6,8,10,11,14],space:[0,8],fx:[2,4,6,10,12,14,15]}},minimal:{active:['kick','bass','space','fx'],steps:{kick:[0,4,8,12],bass:[3,6,10,14],acid:[2,6,10,14],space:[0,8],fx:[2,4,6,10,12,14]}}};
@@ -241,7 +235,7 @@ function applySession(name,atTime){
  $('#export-loop').title='Save '+barCount+' bars as stereo WAV';
  $('#session-key').textContent=profile.key;
  $('#drop-status').textContent=profile.title+' loaded. Make it yours.';document.dispatchEvent(new Event('studio-session-changed'));scheduledLayerTime=0;
- commitHistory('Session '+name);
+ updateHistoryUI();
 }
 function applyTempo(value,atTime=ctx?.currentTime||0){const elapsed=ctx?(atTime-playStart)/beat:0;beat=60/value;if(ctx&&(running||paused))playStart=atTime-elapsed*beat;studioEngine?.setBeat(beat,atTime);$('#studio-tempo').value=String(value);}
 function queueStudioTempo(value){if(running||paused){pendingTempo=value;$('#drop-status').textContent=value+' BPM queued for the next bar.';}else applyTempo(value);}
@@ -385,20 +379,59 @@ function selectBar(index){
  studioSelection.bar=selectedBar;
  document.dispatchEvent(new CustomEvent('studio-bar-selected',{detail:{bar:selectedBar}}));
 }
-let rackFilter='All';
+let rackFilter='All',auditionFolder='Kickass';
+const AUDITION_NOTES=[['C4',60,false],['C#4',61,true],['D4',62,false],['D#4',63,true],['E4',64,false],['F4',65,false],['F#4',66,true],['G4',67,false],['G#4',68,true],['A4',69,false],['A#4',70,true],['B4',71,false],['C5',72,false]];
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function midiName(note){return NOTE_NAMES[note%12]+(Math.floor(note/12)-1);}
 function renderStudioRack(list){
  const mount=$('#studio-plugin-rack');if(!mount)return;
  const counts={All:list.length,Instruments:0,Effects:0,MIDI:0};for(const plugin of list)counts[plugin.category]=(counts[plugin.category]||0)+1;
  for(const button of $$('[data-rack-filter]')){const count=button.querySelector('[data-rack-count]');if(count)count.textContent=String(counts[button.dataset.rackFilter]||0);}
- mount.innerHTML=list.map(plugin=>`<button type="button" class="rack-plugin" data-rack-plugin="${plugin.folder}" data-rack-category="${plugin.category}"><span class="rack-thumb"><img src="${plugin.image}" alt="" width="${plugin.imageWidth||480}" height="${plugin.imageHeight||300}" loading="lazy" decoding="async"></span><span class="rack-info"><b>${pluginName(plugin)}</b><small>${escapeText(plugin.category)} · ${escapeText(plugin.presets)}</small>${plugin.isNew?'<em class="rack-badge">New</em>':''}</span><span class="rack-open">Open plugin <span aria-hidden="true">\u2197</span></span></button>`).join('');
- mount.querySelectorAll('[data-rack-plugin]').forEach(button=>button.onclick=()=>openPlugin(button.dataset.rackPlugin,button));
+ mount.innerHTML=list.map(plugin=>`<div class="rack-item" data-rack-category="${plugin.category}" data-rack-folder="${plugin.folder}"><button type="button" class="rack-plugin" data-rack-plugin="${plugin.folder}"><span class="rack-thumb"><img src="${plugin.image}" alt="" width="${plugin.imageWidth||480}" height="${plugin.imageHeight||300}" loading="lazy" decoding="async"></span><span class="rack-info"><b>${pluginName(plugin)}</b><small>${escapeText(plugin.category)} · ${escapeText(plugin.presets)}</small>${plugin.isNew?'<em class="rack-badge">New</em>':''}</span><span class="rack-open">Open plugin <span aria-hidden="true">\u2197</span></span></button><button type="button" class="rack-play" data-rack-play="${plugin.folder}" aria-label="Play ${escapeText(plugin.name)} browser voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button></div>`).join('');
+ mount.querySelectorAll('[data-rack-plugin]').forEach(button=>button.onclick=()=>{setAudition(button.dataset.rackPlugin);openPlugin(button.dataset.rackPlugin,button);});
+ mount.querySelectorAll('[data-rack-play]').forEach(button=>button.onclick=()=>{const folder=button.dataset.rackPlay;setAudition(folder);playAudition(folder,window.SkaziPluginVoices?.profile(folder)?.note||60);});
+ populateAudition(list);
  applyRackFilter();
+}
+function populateAudition(list){
+ const select=$('#audition-plugin');if(!select)return;
+ select.innerHTML=list.map(plugin=>`<option value="${plugin.folder}">${escapeText(plugin.name)}</option>`).join('');
+ if(!list.some(plugin=>plugin.folder===auditionFolder))auditionFolder=list[0]?.folder||'Kickass';
+ select.value=auditionFolder;
+ const keys=$('#audition-keys');
+ if(keys){
+  keys.innerHTML=AUDITION_NOTES.map(([name,midi,black])=>`<button type="button" class="audition-key ${black?'is-black':'is-white'}" data-midi="${midi}" aria-label="Play ${name}">${name.replace(/\d/,'')}</button>`).join('');
+  keys.querySelectorAll('[data-midi]').forEach(key=>{
+   const midi=Number(key.dataset.midi);
+   const press=event=>{event.preventDefault();key.classList.add('is-active');playAudition(auditionFolder,midi);};
+   key.addEventListener('pointerdown',press);
+   for(const name of ['pointerup','pointerleave','pointercancel'])key.addEventListener(name,()=>key.classList.remove('is-active'));
+   key.addEventListener('click',event=>{if(event.detail===0){key.classList.add('is-active');playAudition(auditionFolder,midi);setTimeout(()=>key.classList.remove('is-active'),180);}});
+  });
+  keys.onkeydown=event=>{const map={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72};const midi=map[event.key.toLowerCase()];if(midi!==undefined){event.preventDefault();playAudition(auditionFolder,midi);}};
+ }
+ select.onchange=()=>setAudition(select.value,true);
+ setAudition(auditionFolder,false);
+}
+function setAudition(folder,preview){
+ auditionFolder=folder;
+ const select=$('#audition-plugin');if(select&&select.value!==folder)select.value=folder;
+ for(const item of $$('#studio-plugin-rack .rack-item'))item.classList.toggle('is-auditioned',item.dataset.rackFolder===folder);
+ const voice=window.SkaziPluginVoices;const label=voice?.profile?.(folder)?.name||folder;
+ const status=$('#audition-status');if(status&&!preview)status.textContent='Selected '+label+' · browser sketch voice';
+ if(preview)playAudition(folder,voice?.profile?.(folder)?.note||60);
+}
+function playAudition(folder,midi){
+ const voice=window.SkaziPluginVoices;const status=$('#audition-status');
+ if(!voice||!voice.available()){if(status)status.textContent=(voice?.profile?.(folder)?.name||folder)+' · '+midiName(midi)+' · audio preview unavailable in this browser.';return false;}
+ try{voice.play(folder,midi,{duration:.6,velocity:.85});if(status)status.textContent='Playing '+(voice.profile(folder).name||folder)+' · '+midiName(midi);return true;}
+ catch{if(status)status.textContent='Audio preview is unavailable in this browser.';return false;}
 }
 function applyRackFilter(){
  const active=rackFilter||'All';
  for(const button of $$('[data-rack-filter]'))button.setAttribute('aria-pressed',String(button.dataset.rackFilter===active));
  let shown=0;
- for(const card of $$('#studio-plugin-rack [data-rack-plugin]')){const show=active==='All'||card.dataset.rackCategory===active;card.hidden=!show;if(show)shown++;}
+ for(const item of $$('#studio-plugin-rack .rack-item')){const show=active==='All'||item.dataset.rackCategory===active;item.hidden=!show;if(show)shown++;}
  const count=$('#rack-count');if(count)count.textContent=shown+(shown===1?' plugin':' plugins')+(active==='All'?'':' · '+active);
 }
 $('#studio-plugins-toggle')?.addEventListener('click',()=>{
@@ -409,6 +442,7 @@ $('#studio-plugins-toggle')?.addEventListener('click',()=>{
 });
 for(const button of $$('[data-rack-filter]'))button.onclick=()=>{rackFilter=button.dataset.rackFilter;applyRackFilter();};
 window.SkazOpenPlugin=openPlugin;
+window.SkazAudition={select:setAudition,play:playAudition,current:()=>auditionFolder};
 window.SkazStudioUI={beginHistory,commitHistory,snapshotState,applyState:applyHistoryState,undo:undoHistory,redo:redoHistory,selectBar,getBar:()=>selectedBar,canUndo:()=>studioHistory.canUndo(currentSession),canRedo:()=>studioHistory.canRedo(currentSession),saveDraft,saveDraftSoon,markEdited,markEditedFlag:markEdited,saveProject,openProject,discardDraft,updateHistoryUI};
 document.addEventListener('studio-track-selected',()=>{const button=document.querySelector('[data-select-track][aria-pressed="true"]');if(button)studioSelection.track=button.dataset.selectTrack;});
 document.addEventListener('studio-panel-activated',event=>{if(event.detail?.name)studioSelection.panel=event.detail.name;});
