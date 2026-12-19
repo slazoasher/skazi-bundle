@@ -87,6 +87,7 @@ try {
   eq(await page.locator('.sound-extras, #compare-mount, .compare, .listen-grid').count(), 0, 'removed sketch and compare sections are absent');
   eq(await page.getByText('Enter the sound lab').count(), 0, 'hero sound-lab link is removed');
   eq(await page.locator('#catalog .tool').count(), plugins.length, 'catalog renders all 27 cards');
+  eq(await page.locator('.tool-flag.is-updated').count(), 0, 'catalog has no Updated badges');
   eq(await visibleCount(page), 8, 'default desktop shows 8 cards');
   ok((await page.locator('#result-count').textContent()).includes('8 OF 27'), 'default result count is 8 of 27');
 
@@ -146,6 +147,7 @@ try {
     await page.waitForFunction(() => { const image = document.querySelector('#plugin-details .detail-image'); return image && image.complete && image.naturalWidth > 0; }, { timeout: 4000 }).catch(() => {});
     ok(await image.evaluate(img => img.complete && img.naturalWidth > 0), `${plugin.name} dialog image loads`);
     if (plugin.version) ok((await page.locator('#plugin-details').innerText()).includes(plugin.version), `${plugin.name} version shown`);
+    eq(await page.locator('.dialog-flag.is-updated').count(), 0, `${plugin.name} has no Updated dialog flag`);
     if (plugin.whatsNew) ok((await page.locator('#plugin-details').innerText()).includes(plugin.whatsNew.slice(0, 20)), `${plugin.name} what's new shown`);
     ok(await page.locator('#plugin-details .tags span').count() >= 3, `${plugin.name} tags shown`);
     eq(await page.locator('#plugin-details .tags span').count(), plugin.tags.length, `${plugin.name} tag count`);
@@ -278,6 +280,22 @@ try {
   ok((await page.locator('#session-key').textContent()).length > 0, 'session key updates');
   await page.locator('[data-session="roll"]').click();
   await page.waitForTimeout(300);
+
+  // Choose any of the 27 plugins as the instrument for a track.
+  await page.locator('#tab-sound').click();
+  await page.waitForTimeout(200);
+  eq(await page.locator('#selected-track-plugin option').count(), 27, 'track instrument selector lists all 27 plugins');
+  eq(await page.locator('#selected-track-plugin').inputValue(), 'Subich', 'Bass starts on SUBICH');
+  await page.locator('#selected-track-plugin').selectOption('Skrazy');
+  await page.waitForTimeout(250);
+  ok((await page.locator('.arranger-track[data-track="bass"] .select-track small').textContent()) === 'SKRAZY', 'assigning a plugin updates the arranger label');
+  ok((await page.locator('[data-device="bass"] h3').textContent()) === 'SKRAZY', 'assigning a plugin updates the device panel');
+  ok((await page.locator('.studio-channel').filter({ has: page.locator('[data-level="bass"]') }).locator('small').textContent()) === 'SKRAZY', 'assigning a plugin updates the mixer channel');
+  await page.locator('#studio-undo').click();
+  await page.waitForTimeout(180);
+  eq(await page.locator('#selected-track-plugin').inputValue(), 'Subich', 'undo restores the track instrument');
+  await page.locator('#tab-pattern').click();
+  await page.waitForTimeout(180);
 
   // Pattern editing across phrase bars.
   await page.locator('#pattern-bars [data-bar="1"]').click();
@@ -448,6 +466,13 @@ try {
   await page.locator('#audition-keys [data-midi="60"]').dispatchEvent('pointerdown', { pointerType: 'mouse' });
   await page.waitForTimeout(150);
   ok((await page.locator('#audition-status').textContent()).includes('C4'), 'audition keyboard plays C4');
+  await page.locator('#audition-plugin').selectOption('Tahini');
+  await page.locator('#audition-assign').click();
+  await page.waitForTimeout(200);
+  ok((await page.locator('#audition-status').textContent()).includes('assigned'), 'Use on track assigns the audition plugin');
+  ok((await page.locator('.arranger-track[data-track="bass"] .select-track small').textContent()) === 'TAHINI', 'Use on track updates the selected track');
+  await page.locator('#studio-undo').click();
+  await page.waitForTimeout(150);
   await page.screenshot({ path: join(review, 'full-studio-rack-1440.png'), fullPage: true });
 
   // ---------- Draft restore and mobile/responsive ----------

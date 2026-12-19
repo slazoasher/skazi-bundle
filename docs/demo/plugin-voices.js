@@ -71,19 +71,11 @@
     return context;
   }
 
-  function play(folder, midi, options) {
-    const c = ensureContext();
-    if (!c) return null;
-    if (c.state === 'suspended') c.resume().catch(() => {});
-    const p = profile(folder);
-    const note = Number.isFinite(Number(midi)) ? Number(midi) : p.note;
-    const duration = (options && options.duration) || p.duration || 0.5;
-    const velocity = (options && options.velocity) || 0.8;
-    const t = c.currentTime + 0.01;
+  function schedule(c, destination, p, note, t, duration, velocity, live) {
     const end = t + duration;
     const bus = c.createGain();
     bus.gain.value = velocity * 0.55;
-    bus.connect(master);
+    bus.connect(destination);
 
     const filter = c.createBiquadFilter();
     filter.type = p.family === 'kick' ? 'lowpass' : p.family === 'fx' || p.family === 'robot' ? 'bandpass' : 'lowpass';
@@ -183,11 +175,11 @@
       delay.connect(feedback);
       feedback.connect(delay);
       delay.connect(wet);
-      wet.connect(master);
+      wet.connect(destination);
     }
 
     const handle = {
-      folder,
+      folder: p.folder,
       note,
       stop() {
         try {
@@ -198,12 +190,35 @@
             try { osc.stop(now + 0.12); } catch {}
           }
         } catch {}
-        active.delete(handle);
+        if (live) active.delete(handle);
       }
     };
-    active.add(handle);
-    setTimeout(() => active.delete(handle), (duration + 0.3) * 1000);
+    if (live) {
+      active.add(handle);
+      setTimeout(() => active.delete(handle), (duration + 0.3) * 1000);
+    }
     return handle;
+  }
+
+  function play(folder, midi, options) {
+    const c = ensureContext();
+    if (!c) return null;
+    if (c.state === 'suspended') c.resume().catch(() => {});
+    const p = profile(folder);
+    const note = Number.isFinite(Number(midi)) ? Number(midi) : p.note;
+    const duration = (options && options.duration) || p.duration || 0.5;
+    const velocity = (options && options.velocity) || 0.8;
+    return schedule(c, master, p, note, c.currentTime + 0.01, duration, velocity, true);
+  }
+
+  function playOn(c, destination, folder, midi, when, options) {
+    if (!c || !destination) return null;
+    const p = profile(folder);
+    const note = Number.isFinite(Number(midi)) ? Number(midi) : p.note;
+    const duration = (options && options.duration) || p.duration || 0.5;
+    const velocity = (options && options.velocity) || 0.8;
+    const start = Number.isFinite(Number(when)) ? Math.max(0, Number(when)) : c.currentTime + 0.01;
+    return schedule(c, destination, p, note, start, duration, velocity, false);
   }
 
   function stopAll() {
@@ -214,7 +229,7 @@
     return Boolean(root.AudioContext || root.webkitAudioContext);
   }
 
-  const api = {profile, profiles: PROFILES, play, stopAll, available};
+  const api = {profile, profiles: PROFILES, play, playOn, stopAll, available};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SkaziPluginVoices = api;
 })(typeof window !== 'undefined' ? window : globalThis);

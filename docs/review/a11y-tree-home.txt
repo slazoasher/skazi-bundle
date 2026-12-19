@@ -179,58 +179,58 @@
     - button "New"
   - searchbox "Search plugins"
   - paragraph: 8 OF 27 TOOLS / ALL
-  - button "SKRAZY interface New Updated Effects One knob SKRAZY One-knob pitch + stutter":
+  - button "SKRAZY interface New Effects One knob SKRAZY One-knob pitch + stutter":
     - img "SKRAZY interface"
-    - text: New Updated Effects One knob
+    - text: New Effects One knob
     - heading "SKRAZY" [level=3]:
       - text: SK
       - emphasis: RAZY
     - paragraph: One-knob pitch + stutter
-  - button "STB33 interface New Updated Instruments 30 sounds STB33 Acid machine":
+  - button "STB33 interface New Instruments 30 sounds STB33 Acid machine":
     - img "STB33 interface"
-    - text: New Updated Instruments 30 sounds
+    - text: New Instruments 30 sounds
     - heading "STB33" [level=3]:
       - text: STB
       - emphasis: "33"
     - paragraph: Acid machine
-  - button "SKABOTIC interface New Updated Effects 100 presets SKABOTIC Robot voice mutator":
+  - button "SKABOTIC interface New Effects 100 presets SKABOTIC Robot voice mutator":
     - img "SKABOTIC interface"
-    - text: New Updated Effects 100 presets
+    - text: New Effects 100 presets
     - heading "SKABOTIC" [level=3]:
       - text: SKA
       - emphasis: BOTIC
     - paragraph: Robot voice mutator
-  - button "SKAZILAYZER interface Updated Effects 5 skins SKAZILAYZER Spectrum, level and loudness analyser":
+  - button "SKAZILAYZER interface Effects 5 skins SKAZILAYZER Spectrum, level and loudness analyser":
     - img "SKAZILAYZER interface"
-    - text: Updated Effects 5 skins
+    - text: Effects 5 skins
     - heading "SKAZILAYZER" [level=3]:
       - text: SKAZI
       - emphasis: LAYZER
     - paragraph: Spectrum, level and loudness analyser
-  - button "SKATOM interface New Updated Effects 37 presets SKATOM Kinetic reactor filter & multi-FX":
+  - button "SKATOM interface New Effects 37 presets SKATOM Kinetic reactor filter & multi-FX":
     - img "SKATOM interface"
-    - text: New Updated Effects 37 presets
+    - text: New Effects 37 presets
     - heading "SKATOM" [level=3]:
       - text: SKA
       - emphasis: TOM
     - paragraph: Kinetic reactor filter & multi-FX
-  - button "SKY Z interface New Updated Instruments 555 presets SKY Z Additive star synth":
+  - button "SKY Z interface New Instruments 555 presets SKY Z Additive star synth":
     - img "SKY Z interface"
-    - text: New Updated Instruments 555 presets
+    - text: New Instruments 555 presets
     - heading "SKY Z" [level=3]:
       - text: SKY
       - emphasis: Z
     - paragraph: Additive star synth
-  - button "SKAZON interface Updated Instruments 972 presets SKAZON Hybrid wavetable + granular synth":
+  - button "SKAZON interface Instruments 972 presets SKAZON Hybrid wavetable + granular synth":
     - img "SKAZON interface"
-    - text: Updated Instruments 972 presets
+    - text: Instruments 972 presets
     - heading "SKAZON" [level=3]:
       - text: SKA
       - emphasis: ZON
     - paragraph: Hybrid wavetable + granular synth
-  - button "S-QUALIZER interface Updated Effects 14 presets S-QUALIZER 6-band dynamic EQ + tube EQ":
+  - button "S-QUALIZER interface Effects 14 presets S-QUALIZER 6-band dynamic EQ + tube EQ":
     - img "S-QUALIZER interface"
-    - text: Updated Effects 14 presets
+    - text: Effects 14 presets
     - heading "S-QUALIZER" [level=3]:
       - text: S-
       - emphasis: QUALIZER

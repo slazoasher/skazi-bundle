@@ -184,3 +184,12 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - **Red color unified:** removed every pink/light-red literal (`#ff8d94`, `#ff3b45`, `#ff2bd6`, `#d61a9e`, `#c7262c`); studio and site accents now use the site red `#e50914` (white text on red badges/buttons). Axe passes with the rack panel open.
 - **Filter labels:** collection filter buttons, clear button and result count are forced to one line; regression checks click All/Instruments/Movement/New on mobile.
 - Verification: Chromium **484**, Firefox **484**, WebKit **476**, touch **28**, accessibility tree **18**, `plugin-voices.cjs` passes, axe **0** violations, validators and render check pass. CI mirrors Chromium/Firefox/touch/accessibility checks.
+
+
+## Revision 49 - track instrument selection, Updated badge removal and red cleanup (19 December 2026)
+
+- **Choose plugins for the DAW:** the Sound panel now has a visible `Track instrument` selector for the selected track plus per-device selectors; each lists all 27 plugins. The plugin rack has a `Use on track` button that assigns the selected audition plugin to the currently selected track. Assignments update the arranger label, timeline clips, mixer channel, device image/name and transport voice. They persist in drafts, project files and undo/redo.
+- **Playback/export integration:** when a track is assigned a non-default plugin, live scheduling and offline WAV export route that track through the plugin's browser voice (`SkaziPluginVoices.playOn`); the default KICKASS/SUBICH/SKACID/TAHINI/SALAT slots keep the existing native/browser engines. Browser voices are website sketches, not native DSP.
+- **Removed `Updated` labels:** catalog cards no longer render an Updated badge and plugin dialogs no longer render an Updated flag; version and New remain.
+- **Red cleanup:** all pink/light-red literals remain removed; studio/site accents resolve to `#e50914`. Filter labels remain single-line.
+- Verification: Chromium/Firefox **520** checks, WebKit **512**, touch **28**, accessibility tree **18**, `plugin-voices.cjs`, `studio-state.cjs` (including trackPlugins defaults/clamping/round-trip), axe 0 on home, Sound and Plugins tabs, validators and render check pass.

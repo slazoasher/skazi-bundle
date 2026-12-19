@@ -102,3 +102,19 @@ body:has(#plugin-dialog[open]){overflow:hidden}
 @media(max-width:700px){.studio-workstation .studio-title{padding:8px 12px!important}}
 
 .studio-workstation .studio-identity{flex:none!important;width:auto!important;min-width:0}
+
+.device-instrument{display:flex;flex-direction:column;gap:6px;margin-top:14px;max-width:300px}
+.device-instrument>span{font:700 9px/1.4 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9a49b}
+.device-instrument select{min-height:38px;width:100%;padding:0 12px;border:1px solid #3a3a3a;border-radius:9px;background:#111;color:#fff;font:600 12px/1 Manrope,sans-serif}
+.device-instrument select:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.audition-assign{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid #4a4a4a;background:#1b1b1b;color:#f0ece4;font:700 10px/1 Manrope,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.audition-assign:hover,.audition-assign:focus-visible{border-color:var(--red);background:#241214;color:#fff}
+@media(max-width:700px){.device-instrument{max-width:none}}
+
+.sound-instrument{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #2a2a2a;background:#141414}
+.sound-instrument label{display:flex;align-items:center;gap:10px;flex:0 1 320px;min-width:0}
+.sound-instrument label span{font:700 9px/1.4 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9a49b;white-space:nowrap}
+.sound-instrument select{min-height:40px;flex:1;min-width:0;padding:0 12px;border:1px solid #3a3a3a;border-radius:9px;background:#111;color:#fff;font:600 12px/1 Manrope,sans-serif}
+.sound-instrument select:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sound-instrument p{margin:0;color:#a9a49b;font:500 10.5px/1.5 Manrope,sans-serif;flex:1 1 240px}
+@media(max-width:700px){.sound-instrument{padding:14px}.sound-instrument label{flex-basis:100%}.sound-instrument p{flex-basis:100%}}

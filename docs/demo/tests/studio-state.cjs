@@ -31,6 +31,9 @@ assert.equal(clamped.state.controls.drive, 0);
 assert.equal(clamped.state.controls.master, 100);
 
 const nested = normalize(legacy.state).state;
+assert.deepEqual(nested.trackPlugins, {kick: 'Kickass', bass: 'Subich', acid: 'Skacid', space: 'Tahini', fx: 'Salat'});
+assert.equal(normalize({trackPlugins: {bass: 'Skrazy', kick: 'bad folder!'}}).state.trackPlugins.bass, 'Skrazy');
+assert.equal(normalize({trackPlugins: {kick: 'bad folder!'}}).state.trackPlugins.kick, 'Kickass');
 nested.patterns.kick[0][0] = true;
 nested.patterns.kick[1][0] = false;
 nested.noteEdits.bass[0][0] = {note: 64, velocity: 50};
@@ -61,11 +64,13 @@ const bar1 = engine.plan('roll', 1, 0, nestedEdited.patterns, {bass: true}, nest
 assert.equal(bar0.note, 36);
 assert.notEqual(bar1?.note, 36, 'An edited note in bar 1 must not leak into bar 2');
 
+legacy.state.trackPlugins.bass = 'Skrazy';
 const project = serialize(legacy.state);
 const roundTrip = parseProject(project);
 assert.equal(roundTrip.ok, true);
 assert.deepEqual(roundTrip.state.patterns, legacy.state.patterns);
 assert.deepEqual(roundTrip.state.noteEdits, legacy.state.noteEdits);
+assert.equal(roundTrip.state.trackPlugins.bass, 'Skrazy');
 
 assert.equal(parseProject('{not json').ok, false);
 assert.equal(parseProject(JSON.stringify({app: 'other'})).ok, false);

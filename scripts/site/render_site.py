@@ -80,8 +80,6 @@ def card(plugin: dict, reference: dt.date) -> str:
     flags = []
     if new:
         flags.append('<span class="tool-flag is-new">New</span>')
-    if updated:
-        flags.append('<span class="tool-flag is-updated">Updated</span>')
     flag_html = f'<span class="tool-flags">{"".join(flags)}</span>' if flags else ''
     search = " ".join([
         plugin.get("name", ""),

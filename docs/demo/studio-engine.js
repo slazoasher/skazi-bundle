@@ -81,7 +81,8 @@
   input.connect(highpass).connect(glue).connect(guard).connect(dcBlock).connect(ceiling).connect(analyser).connect(destination);
   return analyser;
  }
- function create(ctx,channels,activeVoices=new Set(),settings={},trackSettings={}){
+ function create(ctx,channels,activeVoices=new Set(),settings={},trackSettings={},trackPlugins={}){
+  const defaultPlugins={kick:'Kickass',bass:'Subich',acid:'Skacid',space:'Tahini',fx:'Salat'};
   const controls={drive:28,tone:54,space:32,...settings};
   const buses={},fxNodes=[];
   const trackControls=structuredClone(trackSettings);
@@ -146,7 +147,13 @@
      previous:event.previous===undefined?undefined:Math.min(96,Math.max(24,event.previous+tune)),
      length:(event.length||1)*(channel.gate??100)/100};
    }
-   if(['kick','bass','acid'].includes(event.track)){
+   const assigned=trackPlugins?.[event.track];
+   const usePluginVoice=assigned&&assigned!==defaultPlugins[event.track]&&root.SkaziPluginVoices?.playOn;
+   if(usePluginVoice){
+    const destination=output||(event.track==='acid'?fxBus('acid',beat).input:channels[event.track]);
+    const duration=Math.max(.14,Math.min(1.8,beat*1.15*(event.length||1)));
+    root.SkaziPluginVoices.playOn(ctx,destination,assigned,event.note,time,{duration,velocity:Math.max(.08,Math.min(1,event.velocity||.8))});
+   }else if(['kick','bass','acid'].includes(event.track)){
     const destination=output||(event.track==='acid'?fxBus('acid',beat).input:channels[event.track]);
     const voiceControls={...controls,...channel};
     if(event.toneOffset)voiceControls.tone=Math.max(0,Math.min(100,voiceControls.tone+event.toneOffset));
@@ -189,7 +196,7 @@
   fade.gain.setValueAtTime(1,duration-.08);fade.gain.linearRampToValueAtTime(0,duration-1/sampleRate);
   mastering(ctx,master,fade);
   const channels={};for(const key of Object.keys(snapshot.layers)){channels[key]=ctx.createGain();channels[key].gain.value=snapshot.levels[key]**2;const pan=ctx.createStereoPanner();pan.pan.value=(snapshot.trackSettings?.[key]?.pan??0)/100;channels[key].connect(pan).connect(master);}
-  await loadVoices(ctx);const engine=create(ctx,channels,new Set(),snapshot.controls,snapshot.trackSettings);
+  await loadVoices(ctx);const engine=create(ctx,channels,new Set(),snapshot.controls,snapshot.trackSettings,snapshot.trackPlugins);
   for(let bar=0;bar<bars;bar++)for(let step=0;step<16;step++)for(const event of plan(snapshot.session,bar,step,snapshot.patterns,snapshot.layers,snapshot.noteEdits))engine.play(event,.03+(bar*16+step)*beat/4,beat,step);
   const buffer=await ctx.startRendering();engine.reset();return buffer;
  }

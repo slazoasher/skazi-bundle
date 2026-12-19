@@ -1,7 +1,7 @@
 - dialog "SKRAZY details":
   - button "Close plugin details ×": ×
   - img "SKRAZY interface"
-  - text: Effects / One knob New v1.0 Updated 10 Dec 2026
+  - text: Effects / One knob New v1.0
   - heading "SKRAZY" [level=2]:
     - text: SK
     - emphasis: RAZY

@@ -7,6 +7,8 @@
   const STEPS = 16;
   const SESSIONS = ['roll', 'acid', 'minimal'];
   const DEFAULT_TEMPO = 146;
+  const DEFAULT_TRACK_PLUGINS = {kick: 'Kickass', bass: 'Subich', acid: 'Skacid', space: 'Tahini', fx: 'Salat'};
+  const FOLDER_PATTERN = /^[A-Za-z0-9-]{1,40}$/;
 
   const clamp = (value, min, max, fallback) => {
     const number = Number(value);
@@ -102,11 +104,15 @@
         master: clamp(controls.master, 0, 100, 65)
       },
       trackSettings: normalizeTrackSettings(raw.trackSettings),
+      trackPlugins: Object.fromEntries(TRACKS.map(track => {
+        const value = raw.trackPlugins && typeof raw.trackPlugins === 'object' ? raw.trackPlugins[track] : null;
+        return [track, typeof value === 'string' && FOLDER_PATTERN.test(value) ? value : DEFAULT_TRACK_PLUGINS[track]];
+      })),
       solo,
       selected: {
         track: TRACKS.includes(selected.track) ? selected.track : 'bass',
         bar: Math.round(clamp(selected.bar, 0, PHRASE_BARS - 1, 0)),
-        panel: ['pattern', 'mixer', 'sound'].includes(selected.panel) ? selected.panel : 'pattern'
+        panel: ['pattern', 'mixer', 'sound', 'plugins'].includes(selected.panel) ? selected.panel : 'pattern'
       }
     };
     return {ok: true, state, error: ''};
@@ -153,7 +159,7 @@
   }
 
   function snapshotSignature(state) {
-    return JSON.stringify([state.session, state.tempo, state.patterns, state.noteEdits, state.layers, state.levels, state.controls, state.trackSettings, state.solo]);
+    return JSON.stringify([state.session, state.tempo, state.patterns, state.noteEdits, state.layers, state.levels, state.controls, state.trackSettings, state.trackPlugins, state.solo]);
   }
 
   class StudioHistory {
@@ -215,7 +221,7 @@
     }
   }
 
-  const api = {SCHEMA, TRACKS, PHRASE_BARS, STEPS, SESSIONS, DEFAULT_TEMPO, normalize, createDefault, cloneState, projectDocument, serialize, parseProject, snapshotSignature, StudioHistory};
+  const api = {SCHEMA, TRACKS, PHRASE_BARS, STEPS, SESSIONS, DEFAULT_TEMPO, DEFAULT_TRACK_PLUGINS, normalize, createDefault, cloneState, projectDocument, serialize, parseProject, snapshotSignature, StudioHistory};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SkaziStudioState = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -116,3 +116,8 @@ Concrete headlines and labels replace numbered/generic copy; catalog now 4-colum
 ## DAW audition / Undo-Redo / red pass - 19 December 2026
 
 Removed the sound-sketch accordion, the HEAR THE DIFFERENCE compare widget and the hero sound-lab link. Added per-plugin Play buttons, a 27-plugin audition selector and one-octave keyboard using browser sketch voices; redesigned Undo/Redo with icons and fixed title wrapping; unified all studio/site red to #e50914; forced filter labels to one line. Chromium/Firefox 484, WebKit 476, touch 28, accessibility tree 18, plugin-voice unit test and axe 0 pass. See Revision 48.
+
+
+## Track instrument + Updated removal - 19 December 2026
+
+Tracks can now be assigned any of the 27 plugins (Sound panel selector, per-device selector and rack "Use on track"), persisted in state/project/draft and routed through plugin voices in live playback and WAV export. Updated badges/flags removed. Chromium/Firefox 520, WebKit 512, touch 28, accessibility tree 18, axe 0. See Revision 49.
