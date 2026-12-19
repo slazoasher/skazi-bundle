@@ -128,3 +128,16 @@ body:has(#plugin-dialog[open]){overflow:hidden}
 
 /* PR #13: keep the restore banner action contrast stable from the first frame */
 .studio-workstation .restore-actions button{transition:none}
+
+/* PR #14: neutral hover states (no red on hover) */
+.studio-workstation .advanced-bottom button:hover{background:#242424;border-color:#666}
+.studio-title #studio-help-toggle:hover{border-color:#666}
+.keys-octaves button:hover:not(:disabled){border-color:#666}
+.track-rack-reset:hover{border-color:#666}
+.studio-history button:hover:not(:disabled){border-color:#666;color:#fff;background:#242424}
+.studio-workstation .studio-history button:hover:not(:disabled){background:#242424!important;border-color:#666!important;color:#fff!important}
+.studio-workstation .studio-plugins-toggle:hover{border-color:#666!important;background:#242424!important;color:#fff!important}
+.rack-plugin:hover{border-color:#666;background:#1c1c1c}
+.rack-play:hover{background:#2b2b2b;border-color:#666}
+.audition-assign:hover{border-color:#666;background:#242424;color:#fff}
+.track-quick-plugin:hover{border-color:#666;color:#fff}

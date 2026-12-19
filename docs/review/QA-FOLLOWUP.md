@@ -131,3 +131,8 @@ Added the hero ambient motion layer, a shared Windows/Mac download popup for the
 ## Static red hero glow - 19 December 2026
 
 Removed the keyframe animations from the red hero glow layers and orbit ring; they now stay static. The neutral grid drift and pointer spotlight/tilt remain. Chromium full QA 541, axe 0. See Revision 51.
+
+
+## Neutral hover states - 19 December 2026
+
+Removed red hover accents across the site and studio (links, cards, buttons, rack, studio controls); hover is now neutral white/gray while keyboard focus rings and selected/pressed red states stay red. Chromium full QA 541, axe 0. See Revision 52.

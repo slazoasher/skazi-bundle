@@ -209,3 +209,9 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 
 - Removed the keyframe animations on the red hero layers (`heroFloatA` on `.hero-glow-red`, `heroFloatB` on `.hero-glow-deep`, `heroOrbitSpin` on `.hero-orbit`): the red glows and orbit ring now stay static. The neutral grid drift and pointer spotlight/tilt remain, and pause under the motion toggle and `prefers-reduced-motion`.
 - Verification (local): validators and render check pass; Chromium full QA **541** checks with axe 0; hero screenshots refreshed in `docs/review/`.
+
+
+## Revision 52 - neutral hover states (19 December 2026)
+
+- Removed the red hover accents across the site and studio: links, social icons, catalog cards, plugin name glow, tool open buttons, chips, filters, dialog nav, download cards, back-to-top, plugin rack, audition/assign buttons, history buttons and quick plugin selectors now hover to neutral white/gray. Keyboard `:focus-visible` rings and persistent selected/pressed red states are unchanged.
+- Verification (local): validators and render check pass; Chromium full QA **541** checks with axe 0.

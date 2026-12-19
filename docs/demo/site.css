@@ -180,3 +180,26 @@ body:has(#download-dialog[open]){overflow:hidden}
 .back-to-top svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8px;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:900px){.back-to-top{right:14px;bottom:calc(80px + env(safe-area-inset-bottom));padding:0 12px}}
 @media(prefers-reduced-motion:reduce){.back-to-top,.download-card{transition:none}}
+
+/* PR #14: neutral hover states (no red on hover) */
+nav a:hover,.text-link:hover,.footer-rights:hover,.footer-meta>a:hover,.footer-socials a:hover,.timeline-item h3 a:hover{color:#fff}
+.instagram-poster:hover .round-play{background:#2b2b2b}
+.artist-socials a:hover{border-color:#6b6b6b;background:#242424;--icon-cutout:#242424;color:#fff}
+.artist-socials a:hover>svg{color:#fff}
+.hero-facts>a:hover{color:#fff;border-color:#666}
+.hero-facts :is(.platform-support,.format-support,a):hover{color:#fff}
+.hero-video-link:hover .round-play{color:#fff;border-color:#666}
+#collection .tool:hover{border-color:#5a5a5a}
+#collection .tool:hover .tool-cta{color:#fff;background:#2b2b2b;border-color:#5a5a5a}
+#collection .tool:hover .plugin-name-accent{text-shadow:none}
+#catalog .tool:hover .plugin-name-accent,#collection .tool:hover .plugin-name-accent,.feature:hover .plugin-name-accent{color:inherit!important}
+.studio-shaping button:hover{background:#2b2b2b;border-color:#666}
+.note-inspector button:hover{background:#242424;border-color:#666}
+.tool:hover .tool-open-icon,.feature-open:hover .tool-open-icon{background:#2b2b2b;border-color:#666}
+.listen:hover .listen-bottom b{background:#2b2b2b;border-color:#666}
+.device-channel .device-open:hover{background:#2b2b2b;border-color:#666}
+.mobile-menu:hover{color:#fff;background:#242424;border-color:#555}
+.clear-filters:hover,.dialog-nav button:hover,.chip:hover{border-color:#666;color:#fff}
+.feature button:hover{border-color:#666!important}
+.download-card:hover{border-color:#666;background:#1c1c1c}
+.download-close:hover,.back-to-top:hover{border-color:#666;background:#242424}
