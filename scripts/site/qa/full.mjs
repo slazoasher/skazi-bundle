@@ -85,8 +85,8 @@ try {
   eq(await page.title(), 'SKAZI Bundle — 27 Free Synths, Effects & MIDI Tools by Asher Swissa', 'home title');
   eq(await page.locator('h1').count(), 1, 'home has one h1');
   eq(await page.locator('#catalog .tool').count(), plugins.length, 'catalog renders all 27 cards');
-  eq(await visibleCount(page), 9, 'default desktop shows 9 cards');
-  ok((await page.locator('#result-count').textContent()).includes('9 OF 27'), 'default result count is 9 of 27');
+  eq(await visibleCount(page), 8, 'default desktop shows 8 cards');
+  ok((await page.locator('#result-count').textContent()).includes('8 OF 27'), 'default result count is 8 of 27');
 
   const categoryCounts = { Instruments: 0, Effects: 0, MIDI: 0, New: 0 };
   for (const plugin of plugins) categoryCounts[plugin.category]++;
@@ -115,7 +115,7 @@ try {
   ok(await page.locator('#catalog-empty').isVisible(), 'empty state is visible');
   await page.locator('#clear-filters').click();
   await page.waitForTimeout(120);
-  eq(await visibleCount(page), 9, 'clear filters restores default view');
+  eq(await visibleCount(page), 8, 'clear filters restores default view');
   ok(!(await page.locator('#catalog-empty').isVisible()), 'empty state hides after clear');
 
   await page.locator('#catalog-more').click();
@@ -125,7 +125,7 @@ try {
   ok((await waitImages(page, '#catalog img')).length === 0, 'all 27 card images load');
   await page.locator('#catalog-more').click();
   await page.waitForTimeout(150);
-  eq(await visibleCount(page), 9, 'show fewer returns to 9 cards');
+  eq(await visibleCount(page), 8, 'show fewer returns to 8 cards');
 
   // Every plugin dialog, its metadata and focus return.
   await page.locator('#catalog-more').click();

@@ -106,3 +106,8 @@ Chromium 462, Firefox 462, WebKit 454 full checks and 28 touch-emulation checks 
 ## Header and DAW redesign - 19 December 2026
 
 Top bar modernized and logo duplication removed; animated red ribbon removed; update bar made solid site red and thinner; DAW restyled with a 27-plugin rack (filters, thumbnails, dialog access). Full Chromium 468 / Firefox 468 / WebKit 460 checks, touch 28, accessibility tree 18 and axe 0 violations pass. See Revision 46.
+
+
+## AI-slop/design pass - 19 December 2026
+
+Concrete headlines and labels replace numbered/generic copy; catalog now 4-column at desktop with 8 default cards; featured band is dark and cohesive; plugin names unified; footer nav and compact phone hero added. Chromium/Firefox 473, WebKit 465, touch 28, accessibility tree 18, axe 0. See Revision 47.

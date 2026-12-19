@@ -97,7 +97,7 @@ def card(plugin: dict, reference: dt.date) -> str:
         f'aria-haspopup="dialog" aria-controls="plugin-dialog">'
         f'<span class="tool-image"><img src="{esc(src)}" '
         f'srcset="{esc(src)} 480w, {esc(src960)} 960w" '
-        f'sizes="(max-width: 650px) 88vw, (max-width: 1000px) 44vw, 400px" '
+        f'sizes="(max-width: 650px) 88vw, (max-width: 1000px) 44vw, 300px" '
         f'width="{width}" height="{height}" loading="lazy" decoding="async" '
         f'alt="{esc(plugin["name"])} interface">'
         f'<span class="tool-open-icon" aria-hidden="true">{EXPAND_ICON}</span></span>'

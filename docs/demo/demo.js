@@ -28,7 +28,7 @@ function render(){
   return categoryMatch&&(!query||card.dataset.search.includes(query));
  });
  const compact=matchMedia('(max-width: 900px)').matches;
- const limit=compact?6:9;
+ const limit=compact?6:8;
  const shown=!showAll&&filter==='All'&&!query?matches.slice(0,limit):matches;
  cards.forEach(card=>{card.hidden=true;});
  shown.forEach(card=>{card.hidden=false;});

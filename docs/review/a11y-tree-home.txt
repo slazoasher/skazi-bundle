@@ -42,11 +42,11 @@
     - text: 01 / THE INVITATION BUILT TO BE PLAYED. SHARED TO BE USED.
     - link "SCROLL TO EXPLORE ↓":
       - /url: "#sound"
-  - paragraph: 02 / PRESS PLAY
-  - heading "LESS WATCHING. MORE PLAYING." [level=2]:
-    - text: LESS WATCHING.
-    - emphasis: MORE PLAYING.
-  - paragraph: Five layers. Endless combinations. No studio experience needed.
+  - paragraph: BROWSER STUDIO
+  - heading "TRY IT IN YOUR BROWSER." [level=2]:
+    - text: TRY IT IN
+    - emphasis: YOUR BROWSER.
+  - paragraph: Five playable layers, right in the browser. No install needed.
   - text: SKAZI STUDIO
   - group "Session history":
     - button "Undo" [disabled]
@@ -136,11 +136,11 @@
   - button "Advanced"
   - text: Forest signal loaded. Make it yours.
   - group: Explore more sound sketches +
-  - paragraph: 03 / YOUR FIRST SESSION
-  - heading "YOUR NEXT OBSESSION." [level=2]:
-    - text: YOUR NEXT
-    - emphasis: OBSESSION.
-  - paragraph: Three ways into the collection. Follow whatever catches your ear.
+  - paragraph: FEATURED PLUGINS
+  - heading "START WITH THESE THREE." [level=2]:
+    - text: START WITH
+    - emphasis: THESE THREE.
+  - paragraph: Three different ways in. Open any of them.
   - article:
     - button "SUBICH interface":
       - img "SUBICH interface"
@@ -165,11 +165,11 @@
       - text: TAH
       - emphasis: INI
     - paragraph: Give a simple idea somewhere to go.
-  - paragraph: 04 / THE COLLECTION
-  - heading "THE WHOLE PLAYGROUND." [level=2]:
-    - text: THE WHOLE
-    - emphasis: PLAYGROUND.
-  - paragraph: Synths, rhythm, space, and happy accidents. All 27 tools, included in the bundle.
+  - paragraph: THE COLLECTION
+  - heading "ALL 27 PLUGINS." [level=2]:
+    - text: ALL 27
+    - emphasis: PLUGINS.
+  - paragraph: Synths, effects and MIDI tools. All 27, included in the bundle.
   - group "Filter collection":
     - button "All tools" [pressed]
     - button "Instruments"
@@ -181,7 +181,7 @@
     - button "Movement"
     - button "New"
   - searchbox "Search plugins"
-  - paragraph: 9 OF 27 TOOLS / ALL
+  - paragraph: 8 OF 27 TOOLS / ALL
   - button "SKRAZY interface New Updated Effects One knob SKRAZY One-knob pitch + stutter":
     - img "SKRAZY interface"
     - text: New Updated Effects One knob
@@ -238,19 +238,12 @@
       - text: S-
       - emphasis: QUALIZER
     - paragraph: 6-band dynamic EQ + tube EQ
-  - button "SKAZI REVERB interface Updated Effects 75 presets SKAZI REVERB Mega reverb machine":
-    - img "SKAZI REVERB interface"
-    - text: Updated Effects 75 presets
-    - heading "SKAZI REVERB" [level=3]:
-      - text: SKAZI
-      - emphasis: REVERB
-    - paragraph: Mega reverb machine
   - button "Show all 27 plugins"
-  - region "SEE THE SOUND.":
-    - paragraph: 05 / PRESS PLAY
-    - heading "SEE THE SOUND." [level=2]:
-      - text: SEE THE
-      - emphasis: SOUND.
+  - region "WATCH THEM IN ACTION.":
+    - paragraph: WATCH
+    - heading "WATCH THEM IN ACTION." [level=2]:
+      - text: WATCH THEM
+      - emphasis: IN ACTION.
     - paragraph: One promo, six quick how-tos. No autoplay. Sound on your terms.
     - text: Your browser cannot play this video.
     - paragraph: Every plugin in the bundle, newest first, cut to the last drop of “Sambusak” by Skazi & Shigaon. 0:28
@@ -278,10 +271,10 @@
   - text: ASHER SWISSA / SKAZI
   - link "Instagram":
     - /url: https://www.instagram.com/p/De4S-hiNfsQ/
-  - paragraph: 05 / THE PERSON BEHIND THE SOUND
-  - heading "THE ENERGY. THE PERSON." [level=2]:
-    - text: THE ENERGY.
-    - emphasis: THE PERSON.
+  - paragraph: THE STORY
+  - heading "THE ARTIST BEHIND IT." [level=2]:
+    - text: THE ARTIST
+    - emphasis: BEHIND IT.
   - paragraph: The artist is Asher Swissa. The tools are here for everyone. Explore the collection, find a sound, and take it somewhere new.
   - paragraph: Download the plugins. Explore the source. Make the next track yours.
   - navigation "SKAZI personal pages":
@@ -303,11 +296,11 @@
     - link "Follow on Threads":
       - /url: https://www.threads.com/@skazi_asher
       - text: Threads
-  - region "JUST LANDED.":
-    - paragraph: 07 / WHAT’S NEW
-    - heading "JUST LANDED." [level=2]:
-      - text: JUST
-      - emphasis: LANDED.
+  - region "LATEST UPDATES.":
+    - paragraph: WHAT’S NEW
+    - heading "LATEST UPDATES." [level=2]:
+      - text: LATEST
+      - emphasis: UPDATES.
     - paragraph: Real versions, real dates. The last three updates.
     - article:
       - paragraph: 16 Dec 2026 · v1.3
@@ -323,10 +316,10 @@
       - paragraph: New skins for QUAZI, ZHUG, BAMBA, SALAT, MIDI GOD, SHAKSUKA, PITA PUMP, SKILTER, S-QUALIZER and SKAZILAYZER. Same knobs, presets and layout. ZHUG gets WARMER, an opto leveling amp with peak reduction, warmth, mix and a gain-reduction meter, and SKAZILAYZER gets a fifth WALNUT finish. BAMBA's SPLICE LAYER becomes the SAMPLE LAYER with 20 renamed presets.
     - link "See everything that changed":
       - /url: whats-new/
-  - paragraph: 06 / YOUR TURN
-  - heading "MAKE SOME NOISE." [level=2]:
-    - text: MAKE SOME
-    - emphasis: NOISE.
+  - paragraph: DOWNLOAD
+  - heading "GET THE BUNDLE." [level=2]:
+    - text: GET THE
+    - emphasis: BUNDLE.
   - paragraph: 27 synths, effects and MIDI tools. One installer. Free.
   - paragraph: v1.37 · 16 Dec 2026 · Windows ~167 MB · Mac ~327 MB
   - link "Download for Windows":
@@ -357,6 +350,19 @@
   - paragraph: Add an instrument to a MIDI track, or an effect to an audio track. Choose a preset and start creating.
   - group: Specs, installation help & FAQ +
 - contentinfo:
+  - navigation "Footer":
+    - link "Studio":
+      - /url: "#sound"
+    - link "Plugins":
+      - /url: "#collection"
+    - link "Watch":
+      - /url: "#watch"
+    - link "What’s New":
+      - /url: "#whats-new"
+    - link "Download":
+      - /url: "#download"
+    - link "GitHub":
+      - /url: https://github.com/slazoasher/skazi-bundle
   - paragraph: © 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa
   - navigation "Follow SKAZI":
     - link "SKAZI on YouTube":

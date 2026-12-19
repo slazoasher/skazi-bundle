@@ -165,3 +165,12 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - SKAZI Studio restyled to the site's black/red palette. Added a **Plugins** tab and a `27 plugins` button in the studio header, opening a filterable rack of all 27 plugins (thumbnails, category, preset count, New badges); any rack card opens the plugin dialog. The rack states which five tracks are browser-rendered so the sketch is not misrepresented as 27 audio engines.
 - Verification: Chromium **468 checks**, Firefox **468**, WebKit **460** (Windows WebKit lacks OfflineAudioContext; fallback asserted), touch **28**, accessibility tree **18** with a new rack snapshot, axe **0** violations of any impact. `validate_site.py` and `render_site.py --check` pass. CI remains green (Chromium full, Firefox baseline, WebKit touch).
 - Evidence: `full-studio-rack-1440.png`, `visual-*/`, `a11y-tree-rack.txt`.
+
+
+## Revision 47 - AI-slop audit and design coherence pass (19 December 2026)
+
+- Removed inconsistent numbered section eyebrows (duplicate 05/out-of-order 06-07) and replaced them with concrete labels: Browser Studio, Featured Plugins, The Collection, Watch, The Story, What's New, Download.
+- Rewrote generic section headlines to concrete product language (Try it in your browser, Start with these three, All 27 plugins, Watch them in action, The artist behind it, Latest updates, Get the bundle). Standardized section headline scale to 46-72 px (Download 56-96 px, Story 46-72 px).
+- Unified plugin-name typography (no split red gradient/accents), gave catalog cards consistent borders/radius, switched the catalog to a responsive 4-column grid at desktop with a default of 8 visible cards (mobile 6), and replaced the light cream featured band with a dark surface matching the rest of the site.
+- Added a footer navigation row, and rebuilt the phone hero order so the logo, headline and download actions come before the portrait (at 390 px the actions start at 541 px instead of 913 px). Hero portrait is now a contained 300 px banner on phones.
+- Verification: Chromium **473**, Firefox **473**, WebKit **465**, touch **28**, accessibility tree **18**, axe **0** violations; validators and render check pass. Layout metrics were checked at 320/390/768/1024/1440; screenshots are stored for human review.
