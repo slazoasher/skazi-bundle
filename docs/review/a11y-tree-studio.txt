@@ -1,7 +1,8 @@
-- text: STUDIO
+- text: SKAZI STUDIO
 - group "Session history":
   - button "Undo" [disabled]
   - button "Redo" [disabled]
+- button "Open all 27 plugins in the studio rack": 27 plugins
 - button "How to use the studio"
 - group "Playback":
   - button "Play"
@@ -88,6 +89,7 @@
   - tab "Pattern" [selected]
   - tab "Mixer"
   - tab "Sound"
+  - tab "Plugins"
   - text: 02 / SUBICH
 - tabpanel "Pattern":
   - text: PHRASE BAR

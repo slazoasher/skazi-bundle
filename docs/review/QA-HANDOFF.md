@@ -156,3 +156,12 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - **macOS installer:** hash matched; xar inspection shows 27 VST3, 27 AU and 27 app bundles. It was not executed: this host is Windows.
 - **Performance experiment:** critical-CSS extraction was trialled but not adopted. It lowered observed LCP to 201 ms while the simulated Lantern score stayed in the same range (85) because the simulation still models a 3.9 s LCP. The observed 325 ms LCP is retained as the performance evidence.
 - Remaining external checks: physical iOS/Android devices, real Safari/macOS, a live speech screen reader, a UAC-elevated installer run, and loading the installed VST3/AU bundles inside a DAW.
+
+
+## Revision 46 - header redesign, ribbon removal and 27-plugin DAW rack (19 December 2026)
+
+- Top bar redesigned as a modern translucent sticky bar with pill navigation and a red pill CTA. The header logo was removed, so the SKAZI logo appears only in the hero; the What's New and 404 headers follow the same pattern.
+- The animated red ticker ribbon was removed from the home page and its JavaScript removed. The What's New bar above the header is now solid site red (`--red`), 36-38 px high, with a smaller dismiss target.
+- SKAZI Studio restyled to the site's black/red palette. Added a **Plugins** tab and a `27 plugins` button in the studio header, opening a filterable rack of all 27 plugins (thumbnails, category, preset count, New badges); any rack card opens the plugin dialog. The rack states which five tracks are browser-rendered so the sketch is not misrepresented as 27 audio engines.
+- Verification: Chromium **468 checks**, Firefox **468**, WebKit **460** (Windows WebKit lacks OfflineAudioContext; fallback asserted), touch **28**, accessibility tree **18** with a new rack snapshot, axe **0** violations of any impact. `validate_site.py` and `render_site.py --check` pass. CI remains green (Chromium full, Firefox baseline, WebKit touch).
+- Evidence: `full-studio-rack-1440.png`, `visual-*/`, `a11y-tree-rack.txt`.

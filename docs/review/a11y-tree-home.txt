@@ -6,9 +6,6 @@
     - /url: whats-new/
 - button "Dismiss update notice ×"
 - banner:
-  - link "SKAZI, back to top":
-    - /url: "#top"
-    - img "SKAZI"
   - navigation "Main navigation":
     - link "The sound":
       - /url: "#sound"
@@ -45,16 +42,16 @@
     - text: 01 / THE INVITATION BUILT TO BE PLAYED. SHARED TO BE USED.
     - link "SCROLL TO EXPLORE ↓":
       - /url: "#sound"
-  - button "Pause visual motion"
   - paragraph: 02 / PRESS PLAY
   - heading "LESS WATCHING. MORE PLAYING." [level=2]:
     - text: LESS WATCHING.
     - emphasis: MORE PLAYING.
   - paragraph: Five layers. Endless combinations. No studio experience needed.
-  - text: STUDIO
+  - text: SKAZI STUDIO
   - group "Session history":
     - button "Undo" [disabled]
     - button "Redo" [disabled]
+  - button "Open all 27 plugins in the studio rack": 27 plugins
   - button "How to use the studio"
   - group "Playback":
     - button "Play"

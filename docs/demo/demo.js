@@ -71,7 +71,7 @@ search.addEventListener('input',event=>{if(!event.isComposing)cleanSearch();});
 search.addEventListener('paste',e=>{const pasted=e.clipboardData?.getData('text')||'';const clean=pasted.replace(englishSearch,'');if(clean===pasted)return;e.preventDefault();search.setRangeText(clean,search.selectionStart,search.selectionEnd,'end');searchHint.hidden=false;render();});
 $$('#catalog .tool').forEach(button=>button.onclick=()=>openPlugin(button.dataset.plugin,button));
 render();
-fetch(new URL('plugins.json',siteAssetBase)).then(r=>{if(!r.ok)throw Error('catalog');return r.json();}).then(data=>{plugins=data.map(p=>({...p,image:new URL(p.image,siteAssetBase).href}));const featured=[['Subich','01 / FEEL THE LOW END','A focused foundation for your next bassline.'],['Skacid','02 / FOLLOW THE ACID','Accent, slide, and a sequence that keeps moving.'],['Tahini','03 / OPEN UP THE SPACE','Give a simple idea somewhere to go.']];$('#featured').innerHTML=featured.map(([folder,label,line])=>{const p=plugins.find(x=>x.folder===folder);return `<article class="feature"><button class="feature-image feature-open" data-plugin="${folder}" aria-haspopup="dialog" aria-controls="plugin-dialog"><img src="${p.image.replace('-480','-960')}" alt="${escapeText(p.name)} interface" loading="lazy"><span class="tool-open-icon" aria-hidden="true">${expandIcon}</span></button><div class="micro">${label}</div><h3>${pluginName(p)}</h3><p>${line}</p></article>`;}).join('');$$('#featured [data-plugin]').forEach(b=>b.onclick=()=>openPlugin(b.dataset.plugin));render();settleInitialSection();const deepPlugin=new URLSearchParams(location.search).get('plugin');if(deepPlugin&&plugins.some(p=>p.folder===deepPlugin))requestAnimationFrame(()=>openPlugin(deepPlugin));}).catch(()=>{const status=$('#result-count');if(status)status.textContent='The plugin details could not load. The full list is still available below.';render();});
+fetch(new URL('plugins.json',siteAssetBase)).then(r=>{if(!r.ok)throw Error('catalog');return r.json();}).then(data=>{plugins=data.map(p=>({...p,image:new URL(p.image,siteAssetBase).href}));renderStudioRack(plugins);const featured=[['Subich','01 / FEEL THE LOW END','A focused foundation for your next bassline.'],['Skacid','02 / FOLLOW THE ACID','Accent, slide, and a sequence that keeps moving.'],['Tahini','03 / OPEN UP THE SPACE','Give a simple idea somewhere to go.']];$('#featured').innerHTML=featured.map(([folder,label,line])=>{const p=plugins.find(x=>x.folder===folder);return `<article class="feature"><button class="feature-image feature-open" data-plugin="${folder}" aria-haspopup="dialog" aria-controls="plugin-dialog"><img src="${p.image.replace('-480','-960')}" alt="${escapeText(p.name)} interface" loading="lazy"><span class="tool-open-icon" aria-hidden="true">${expandIcon}</span></button><div class="micro">${label}</div><h3>${pluginName(p)}</h3><p>${line}</p></article>`;}).join('');$$('#featured [data-plugin]').forEach(b=>b.onclick=()=>openPlugin(b.dataset.plugin));render();settleInitialSection();const deepPlugin=new URLSearchParams(location.search).get('plugin');if(deepPlugin&&plugins.some(p=>p.folder===deepPlugin))requestAnimationFrame(()=>openPlugin(deepPlugin));}).catch(()=>{const status=$('#result-count');if(status)status.textContent='The plugin details could not load. The full list is still available below.';const rack=$('#studio-plugin-rack');if(rack)rack.textContent='The plugin rack could not load. Refresh to try again.';render();});
 // A synchronized, original browser synthesizer sketch. No plugin output claims.
 const channelPanners={},trackSettings={},presetDrafts=new Map();
 const channelGains={},channelAnalysers={},channelMeterBuffers={},meterSmoothing={};let playStart=0;let analyser=null;let ctx=null,master=null,timer=null,nextTime=0,step=0,running=false,starting=false,paused=false,pausing=false,runGeneration=0;const activeVoices=new Set();const layers={kick:true,bass:true,acid:false,space:false,fx:false};let beat=60/138;
@@ -385,6 +385,30 @@ function selectBar(index){
  studioSelection.bar=selectedBar;
  document.dispatchEvent(new CustomEvent('studio-bar-selected',{detail:{bar:selectedBar}}));
 }
+let rackFilter='All';
+function renderStudioRack(list){
+ const mount=$('#studio-plugin-rack');if(!mount)return;
+ const counts={All:list.length,Instruments:0,Effects:0,MIDI:0};for(const plugin of list)counts[plugin.category]=(counts[plugin.category]||0)+1;
+ for(const button of $$('[data-rack-filter]')){const count=button.querySelector('[data-rack-count]');if(count)count.textContent=String(counts[button.dataset.rackFilter]||0);}
+ mount.innerHTML=list.map(plugin=>`<button type="button" class="rack-plugin" data-rack-plugin="${plugin.folder}" data-rack-category="${plugin.category}"><span class="rack-thumb"><img src="${plugin.image}" alt="" width="${plugin.imageWidth||480}" height="${plugin.imageHeight||300}" loading="lazy" decoding="async"></span><span class="rack-info"><b>${pluginName(plugin)}</b><small>${escapeText(plugin.category)} · ${escapeText(plugin.presets)}</small>${plugin.isNew?'<em class="rack-badge">New</em>':''}</span><span class="rack-open">Open plugin <span aria-hidden="true">\u2197</span></span></button>`).join('');
+ mount.querySelectorAll('[data-rack-plugin]').forEach(button=>button.onclick=()=>openPlugin(button.dataset.rackPlugin,button));
+ applyRackFilter();
+}
+function applyRackFilter(){
+ const active=rackFilter||'All';
+ for(const button of $$('[data-rack-filter]'))button.setAttribute('aria-pressed',String(button.dataset.rackFilter===active));
+ let shown=0;
+ for(const card of $$('#studio-plugin-rack [data-rack-plugin]')){const show=active==='All'||card.dataset.rackCategory===active;card.hidden=!show;if(show)shown++;}
+ const count=$('#rack-count');if(count)count.textContent=shown+(shown===1?' plugin':' plugins')+(active==='All'?'':' · '+active);
+}
+$('#studio-plugins-toggle')?.addEventListener('click',()=>{
+ const advanced=$('#studio-advanced');if(advanced?.hidden)$('#studio-advanced-toggle')?.click();
+ window.SkazStudioActivatePanel?.('plugins');
+ $('#tab-plugins')?.focus({preventScroll:true});
+ advanced?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+});
+for(const button of $$('[data-rack-filter]'))button.onclick=()=>{rackFilter=button.dataset.rackFilter;applyRackFilter();};
+window.SkazOpenPlugin=openPlugin;
 window.SkazStudioUI={beginHistory,commitHistory,snapshotState,applyState:applyHistoryState,undo:undoHistory,redo:redoHistory,selectBar,getBar:()=>selectedBar,canUndo:()=>studioHistory.canUndo(currentSession),canRedo:()=>studioHistory.canRedo(currentSession),saveDraft,saveDraftSoon,markEdited,markEditedFlag:markEdited,saveProject,openProject,discardDraft,updateHistoryUI};
 document.addEventListener('studio-track-selected',()=>{const button=document.querySelector('[data-select-track][aria-pressed="true"]');if(button)studioSelection.track=button.dataset.selectTrack;});
 document.addEventListener('studio-panel-activated',event=>{if(event.detail?.name)studioSelection.panel=event.detail.name;});
@@ -423,6 +447,7 @@ function syncHeaderActions(){
  headerFrame=0;const show=true;
  if(show===lastHeaderState)return;lastHeaderState=show;
  for(const [element,hiddenClass] of [[headerBrand,'header-brand-hidden'],[headerDownload,'header-cta-hidden']]){
+  if(!element)continue;
   element.classList.toggle(hiddenClass,!show);element.setAttribute('aria-hidden',String(!show));element.tabIndex=show?0:-1;
  }
 }

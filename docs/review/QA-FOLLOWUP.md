@@ -101,3 +101,8 @@ Five UI defects were fixed: header identity/CTA visibility, mobile menu wrapping
 ## Cross-browser / touch / installer pass - 19 December 2026
 
 Chromium 462, Firefox 462, WebKit 454 full checks and 28 touch-emulation checks pass; accessibility tree has 16 passing checks. Windows installer was installed silently, verified as 27 VST3 + 27 apps, and uninstalled cleanly. macOS pkg was hash-verified and inspected (27 VST3/AU/app bundles) but cannot be executed on Windows. A live screen reader, physical devices and DAW loading remain external. Evidence: `INSTALLER-QA.md` and Revision 45 in `QA-HANDOFF.md`.
+
+
+## Header and DAW redesign - 19 December 2026
+
+Top bar modernized and logo duplication removed; animated red ribbon removed; update bar made solid site red and thinner; DAW restyled with a 27-plugin rack (filters, thumbnails, dialog access). Full Chromium 468 / Firefox 468 / WebKit 460 checks, touch 28, accessibility tree 18 and axe 0 violations pass. See Revision 46.

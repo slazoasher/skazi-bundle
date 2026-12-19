@@ -32,39 +32,19 @@
     for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)observeContent(node);
   });
   for(const id of ['#catalog','#featured']){const mount=document.querySelector(id);if(mount)contentObserver.observe(mount,{childList:true});}
-  const ticker=document.querySelector('.ticker');
-  const track=document.createElement('div');track.className='ticker-track';
-  const original=ticker.innerHTML;
-  const cycle=document.createElement('div');cycle.className='ticker-cycle';cycle.innerHTML=original;
-  track.setAttribute('aria-hidden','true');ticker.replaceChildren(track);
-  const resizeTicker=()=>{
-    const previous=track.getAnimations()[0];
-    const progress=previous?.currentTime;
-    const oldDuration=previous?.effect.getComputedTiming().duration;
-    track.replaceChildren();
-    const first=cycle.cloneNode(true);track.append(first);
-    while(first.getBoundingClientRect().width<Math.max(ticker.clientWidth*1.5,900))first.append(...[...cycle.childNodes].map(node=>node.cloneNode(true)));
-    track.append(first.cloneNode(true));
-    track.style.setProperty('--ticker-distance',`${first.getBoundingClientRect().width}px`);
-    track.style.setProperty('--ticker-duration',`${first.getBoundingClientRect().width/65}s`);
-    if(progress!=null)requestAnimationFrame(()=>{const animation=track.getAnimations()[0];if(animation)animation.currentTime=((progress%oldDuration)/oldDuration)*animation.effect.getComputedTiming().duration;});
-  };
-  resizeTicker();
-  new ResizeObserver(resizeTicker).observe(ticker);
-  document.fonts.ready.then(resizeTicker);
-  const motionToggle=document.createElement('button');motionToggle.className='motion-toggle';motionToggle.type='button';ticker.append(motionToggle);
+  let motionToggle=null;
   function setMotion(paused){
     motionPaused=paused;document.body.classList.toggle('motion-paused',paused);
-    motionToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(paused?'<path d="m8 5 11 7-11 7z"/>':'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>')+'</svg>';
-    motionToggle.setAttribute('aria-label',paused?'Resume visual motion':'Pause visual motion');motionToggle.setAttribute('aria-pressed',String(paused));
+    if(motionToggle){
+      motionToggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(paused?'<path d="m8 5 11 7-11 7z"/>':'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>')+'</svg>';
+      motionToggle.setAttribute('aria-label',paused?'Resume visual motion':'Pause visual motion');motionToggle.setAttribute('aria-pressed',String(paused));
+    }
     if(paused)for(const animation of document.getAnimations()){
       if(animation.effect?.target?.closest?.('#site-intro'))continue;
       if(animation.effect?.getTiming().iterations!==Infinity)animation.finish();
     }
     document.dispatchEvent(new Event('visual-motion-change'));updateScroll();
   }
-  motionToggle.addEventListener('click',()=>setMotion(!motionPaused));
-  new IntersectionObserver(entries=>ticker.classList.toggle('in-view',entries[0].isIntersecting)).observe(ticker);
   const links=[...document.querySelectorAll('#main-navigation a')];
   const navSections=[...document.querySelectorAll('#sound,#collection,#watch,#whats-new,#download')];
   function updateNavigation(){

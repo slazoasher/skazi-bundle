@@ -1,0 +1,128 @@
+- tabpanel "Plugins":
+  - paragraph: PLUGIN RACK
+  - heading "ALL 27 PLUGINS" [level=3]
+  - paragraph: Open any SKAZI plugin panel from here. The five sketch tracks above render browser audio; the full plugins install from the bundle.
+  - group "Filter plugin rack":
+    - button "All 27" [pressed]
+    - button "Instruments 11"
+    - button "Effects 15"
+    - button "MIDI 1"
+  - text: 27 plugins
+  - button "SKRAZY Effects · One knob New Open plugin":
+    - text: SK
+    - emphasis: RAZY
+    - text: Effects · One knob
+    - emphasis: New
+    - text: Open plugin
+  - button "STB33 Instruments · 30 sounds New Open plugin":
+    - text: STB
+    - emphasis: "33"
+    - text: Instruments · 30 sounds
+    - emphasis: New
+    - text: Open plugin
+  - button "SKABOTIC Effects · 100 presets New Open plugin":
+    - text: SKA
+    - emphasis: BOTIC
+    - text: Effects · 100 presets
+    - emphasis: New
+    - text: Open plugin
+  - button "SKAZILAYZER Effects · 5 skins Open plugin":
+    - text: SKAZI
+    - emphasis: LAYZER
+    - text: Effects · 5 skins Open plugin
+  - button "SKATOM Effects · 37 presets New Open plugin":
+    - text: SKA
+    - emphasis: TOM
+    - text: Effects · 37 presets
+    - emphasis: New
+    - text: Open plugin
+  - button "SKY Z Instruments · 555 presets New Open plugin":
+    - text: SKY
+    - emphasis: Z
+    - text: Instruments · 555 presets
+    - emphasis: New
+    - text: Open plugin
+  - button "SKAZON Instruments · 972 presets Open plugin":
+    - text: SKA
+    - emphasis: ZON
+    - text: Instruments · 972 presets Open plugin
+  - button "S-QUALIZER Effects · 14 presets Open plugin":
+    - text: S-
+    - emphasis: QUALIZER
+    - text: Effects · 14 presets Open plugin
+  - button "SKAZI REVERB Effects · 75 presets Open plugin":
+    - text: SKAZI
+    - emphasis: REVERB
+    - text: Effects · 75 presets Open plugin
+  - button "BULLY Instruments · 577 presets Open plugin":
+    - text: BUL
+    - emphasis: LY
+    - text: Instruments · 577 presets Open plugin
+  - button "SKAZI Instruments · 3,650 presets Open plugin":
+    - text: SKA
+    - emphasis: ZI
+    - text: Instruments · 3,650 presets Open plugin
+  - button "BAMBA Instruments · 260 presets Open plugin":
+    - text: BAM
+    - emphasis: BA
+    - text: Instruments · 260 presets Open plugin
+  - button "TAHINI Effects · 276 presets Open plugin":
+    - text: TAH
+    - emphasis: INI
+    - text: Effects · 276 presets Open plugin
+  - button "TBON 303 Instruments · 544 presets Open plugin":
+    - text: TBON
+    - emphasis: "303"
+    - text: Instruments · 544 presets Open plugin
+  - button "SALAT Effects · 104 presets Open plugin":
+    - text: SA
+    - emphasis: LAT
+    - text: Effects · 104 presets Open plugin
+  - button "MIDI GOD MIDI · 126 presets Open plugin":
+    - text: MIDI
+    - emphasis: GOD
+    - text: MIDI · 126 presets Open plugin
+  - button "KICKASS Instruments · 50 presets Open plugin":
+    - text: KICK
+    - emphasis: ASS
+    - text: Instruments · 50 presets Open plugin
+  - button "SUBICH Instruments · 1,200 presets Open plugin":
+    - text: SUB
+    - emphasis: ICH
+    - text: Instruments · 1,200 presets Open plugin
+  - button "SHAKSUKA Effects · 509 presets Open plugin":
+    - text: SHAK
+    - emphasis: SUKA
+    - text: Effects · 509 presets Open plugin
+  - button "PITAPUMP Effects · 105 presets Open plugin":
+    - text: PITA
+    - emphasis: PUMP
+    - text: Effects · 105 presets Open plugin
+  - button "ZHUG Effects · 118 presets Open plugin":
+    - text: ZH
+    - emphasis: UG
+    - text: Effects · 118 presets Open plugin
+  - button "THE FILTERFISH Effects · 800 presets Open plugin":
+    - text: THE
+    - emphasis: FILTERFISH
+    - text: Effects · 800 presets Open plugin
+  - button "KUBE Instruments · 306 presets Open plugin":
+    - text: KU
+    - emphasis: BE
+    - text: Instruments · 306 presets Open plugin
+  - button "QUAZI Effects · 104 presets Open plugin":
+    - text: QUA
+    - emphasis: ZI
+    - text: Effects · 104 presets Open plugin
+  - button "SKACID Instruments · 129 presets Open plugin":
+    - text: SK
+    - emphasis: ACID
+    - text: Instruments · 129 presets Open plugin
+  - button "SKILTER Effects · 150 presets Open plugin":
+    - text: SKIL
+    - emphasis: TER
+    - text: Effects · 150 presets Open plugin
+  - button "SKWIDE Effects · 70 presets Open plugin":
+    - text: SK
+    - emphasis: WIDE
+    - text: Effects · 70 presets Open plugin

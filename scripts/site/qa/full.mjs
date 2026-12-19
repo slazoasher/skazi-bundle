@@ -417,6 +417,23 @@ try {
     }
   }
 
+  // Plugin rack: all 27 plugins inside the DAW.
+  await page.locator('#studio-plugins-toggle').click();
+  await page.waitForTimeout(500);
+  ok(await page.locator('#panel-plugins').isVisible(), 'plugin rack panel opens from the studio header');
+  eq(await page.locator('#studio-plugin-rack .rack-plugin').count(), 27, 'plugin rack lists all 27 plugins');
+  ok((await waitImages(page, '#studio-plugin-rack img')).length === 0, 'plugin rack thumbnails have no broken images');
+  for (const [name, expected] of [['Instruments', 11], ['Effects', 15], ['MIDI', 1], ['All', 27]]) {
+    await page.locator(`[data-rack-filter="${name}"]`).click();
+    await page.waitForTimeout(100);
+    eq(await page.locator('#studio-plugin-rack .rack-plugin:not([hidden])').count(), expected, `plugin rack ${name} filter count`);
+  }
+  await page.locator('#studio-plugin-rack .rack-plugin:not([hidden])').first().click();
+  await page.waitForTimeout(200);
+  ok((await page.locator('#plugin-dialog[open]').count()) === 1, 'rack card opens the plugin dialog');
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: join(review, 'full-studio-rack-1440.png'), fullPage: true });
+
   // ---------- Draft restore and mobile/responsive ----------
   const mobile = await newPage(390, 844);
   await mobile.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });

@@ -44,7 +44,7 @@ try {
   const homeTree = await page.locator('body').ariaSnapshot();
   await writeFile(join(review, 'a11y-tree-home.txt'), homeTree);
 
-  ok(await page.getByRole('link', { name: 'SKAZI, back to top' }).isVisible(), 'brand link exposes an accessible name');
+  ok(await page.getByRole('link', { name: 'Skip to content' }).isVisible(), 'skip link exposes an accessible name');
   ok(await page.getByRole('navigation', { name: 'Main navigation' }).isVisible(), 'main navigation landmark is named');
   ok(await page.getByRole('heading', { level: 1, name: /FROM THE STAGE/ }).isVisible(), 'hero heading is exposed');
   ok(await page.getByRole('button', { name: /SKRAZY/ }).first().isVisible(), 'plugin card exposes a button name');
@@ -71,6 +71,12 @@ try {
   ok(studioTree.includes('- button "Play"') || studioTree.includes('- button "Resume"'), 'transport exposes a play control');
   ok(studioTree.includes('Bar 1') || studioTree.includes('step 1'), 'pattern grid exposes bar/step names');
   ok(studioTree.includes('- tablist'), 'studio panel tabs expose a tablist');
+  await page.locator('#studio-plugins-toggle').click();
+  await page.waitForTimeout(500);
+  const rackTree = await page.locator('#panel-plugins').ariaSnapshot();
+  await writeFile(join(review, 'a11y-tree-rack.txt'), rackTree);
+  ok(rackTree.includes('ALL 27 PLUGINS'), 'plugin rack exposes its heading');
+  ok(rackTree.includes('STB33') && rackTree.includes('SUBICH'), 'plugin rack exposes plugin cards');
 } catch (error) {
   failures.push('script error: ' + error.message);
 }

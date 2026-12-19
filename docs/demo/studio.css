@@ -12,3 +12,52 @@ body:has(#plugin-dialog[open]) .mobile-download{display:none!important}
 body:has(#plugin-dialog[open]){overflow:hidden}
 
 .studio-noscript{margin:0;padding:18px 22px;border-bottom:1px solid #3a3a3a;background:#1b1b1b;color:#f0ece4;font-size:13px;line-height:1.6}
+
+/* PR #9: modern black/red studio and 27-plugin rack */
+.studio-workstation{background:#111!important;border:1px solid #2a2a2a;border-radius:16px;overflow:hidden;box-shadow:0 28px 70px #0009}
+.studio-workstation .studio-title{background:#161616;border-bottom:1px solid #2a2a2a;height:46px;padding:0 16px;font-size:11px;gap:8px}
+.studio-workstation .studio-title .studio-brand-mark{display:none}
+.studio-workstation .studio-identity{gap:7px;color:#fff}
+.studio-workstation .studio-identity:before{content:'SKAZI';font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#fff}
+.studio-workstation .studio-product-name{color:#ff8d94;font-weight:800;letter-spacing:.18em}
+.studio-workstation .studio-history{margin-left:auto;margin-right:0}
+.studio-workstation .studio-history button{min-height:34px;border-color:#3a3a3a;color:#c9c3ba}
+.studio-workstation .studio-plugins-toggle{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;width:auto!important;min-width:0!important;height:34px!important;min-height:34px;margin:0!important;padding:0 12px!important;border-radius:999px!important;border:1px solid #4a4a4a!important;background:#1c1c1c!important;color:#f0ece4!important;font:700 10px/1 Manrope,sans-serif!important;letter-spacing:.03em;white-space:nowrap}
+.studio-workstation .studio-plugins-toggle svg{width:14px;height:14px;fill:none;stroke:var(--red);stroke-width:1.7px}
+.studio-workstation .studio-plugins-toggle:hover,.studio-workstation .studio-plugins-toggle:focus-visible{border-color:var(--red)!important;background:#241214!important;color:#fff!important}
+.studio-workstation .studio-title>button#studio-help-toggle{margin-left:0!important;width:34px!important;height:34px!important;min-width:34px;min-height:34px;border-color:#3a3a3a;color:#ddd}
+.studio-workstation .studio-transport{background:#121212;border-bottom:1px solid #262626;min-height:76px;padding:14px 18px}
+.studio-workstation .studio-dock-tabs{background:#151515;border-top:1px solid #2a2a2a;border-bottom:1px solid #262626;height:44px}
+.studio-workstation .studio-dock-tabs button{color:#a9a49b;border-color:#2a2a2a;min-height:44px;font:700 11px/1 Manrope,sans-serif;letter-spacing:.04em}
+.studio-workstation .studio-dock-tabs button[aria-selected=true]{background:#202020;color:#fff;box-shadow:inset 0 -2px var(--red)}
+.studio-workstation .studio-dock,.studio-workstation .studio-panel,.studio-workstation .studio-dock>div{background:#111}
+.studio-workstation .pattern-bar-toolbar{border-color:#2a2a2a}
+.studio-workstation .bar-tabs button{background:#171717;border-color:#363636}
+.studio-workstation .note-inspector{background:#151515;border-left-color:#2a2a2a}
+.studio-workstation .studio-channel{background:#151515;border-color:#2a2a2a}
+.studio-workstation .studio-channel.channel-selected{background:#1e1112;border-color:var(--red)}
+.studio-workstation .advanced-bottom{border-top:1px solid #2a2a2a;background:#111}
+#panel-plugins{display:block;padding:20px 22px 24px;background:#111}
+.rack-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin-bottom:16px}
+.rack-head .micro{color:#ff8d94;margin:0}
+.rack-head h3{font:700 34px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;margin:5px 0 0;color:#fff}
+.rack-head>p{max-width:440px;margin:0;color:#a9a49b;font-size:12px;line-height:1.6}
+.rack-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rack-filters{display:flex;gap:6px;flex-wrap:wrap}
+.rack-filters button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #3a3a3a;background:#171717;color:#bbb;font:700 10px/1 Manrope,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.rack-filters button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.rack-filters button span{opacity:.7;font-weight:600}
+.rack-count{margin-left:auto;color:#8e8880;font:600 10px/1.4 Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.studio-plugin-rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;max-height:620px;overflow:auto;padding:2px 4px 4px 2px}
+.rack-plugin{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;padding:0;text-align:left;background:#171717;border:1px solid #2e2e2e;border-radius:12px;overflow:hidden;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.rack-plugin:hover,.rack-plugin:focus-visible{border-color:var(--red);background:#1c1c1c;transform:translateY(-2px)}
+.rack-thumb{display:block;aspect-ratio:16/10;background:#0a0a0a;overflow:hidden}
+.rack-thumb img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
+.rack-plugin:hover .rack-thumb img{filter:saturate(1.05)}
+.rack-info{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px 0}
+.rack-info b{display:block;color:#fff;font:700 15px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rack-info small{font:600 9px/1.4 Manrope,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#9a948c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rack-badge{position:absolute;top:8px;left:8px;padding:2px 6px;border-radius:999px;background:var(--red);color:#fff;font:800 8px/1.4 Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal}
+.rack-open{display:flex;align-items:center;gap:4px;margin-top:auto;padding:8px 12px 11px;color:#ff8d94;font:700 9px/1.4 Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+@media(max-width:700px){#panel-plugins{padding:16px 14px 18px}.rack-head{flex-direction:column;align-items:flex-start;gap:8px}.rack-head h3{font-size:28px}.rack-head>p{max-width:none}.studio-plugin-rack{grid-template-columns:repeat(2,minmax(0,1fr));max-height:62vh}.rack-count{margin-left:0;width:100%}.studio-workstation .studio-identity:before{font-size:13px}.studio-workstation .studio-plugins-toggle{padding:0 9px!important}.studio-workstation .studio-history button{min-width:44px}}
+@media(prefers-reduced-motion:reduce){.rack-plugin{transition:none}}
