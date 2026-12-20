@@ -151,3 +151,8 @@ Added 27 static plugin pages and a hub with SEO/OG/JSON-LD and sitemap coverage,
 ## Manual QA checklist for external checks - 20 December 2026
 
 Added `docs/review/MANUAL-QA.md` with the remaining real-device, real-Safari/iOS, screen-reader, macOS installer and DAW checks so they can be run manually before release. See Revision 55.
+
+
+## Liquid glass news cards, red date fix and clean hero background - 20 December 2026
+
+Removed the red hero glows and orbit ring, switched the homepage news dates from pink to bright UI red and gave the What's New teaser cards an iOS-style liquid glass treatment. Chromium 633, Firefox 633, WebKit 625, touch 28, accessibility tree 18, axe 0. See Revision 56.

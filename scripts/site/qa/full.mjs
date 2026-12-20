@@ -109,8 +109,9 @@ try {
   eq(await page.locator('.hero .actions a').count(), 1, 'hero has one download action');
   ok((await page.locator('#hero-download').textContent()).includes('Free Download for Windows and Mac'), 'hero CTA wording');
   eq(await page.locator('.hero-ambient').count(), 1, 'hero ambient layer exists');
-  eq(await page.locator('.hero-spot').count(), 0, 'hero pointer spotlight is removed');
-  const heroAnimations = await page.locator('.hero').evaluate(el => ['.hero-grid', '.hero-glow-red', '.hero-orbit'].map(sel => getComputedStyle(el.querySelector(sel)).animationName));
+  eq(await page.locator('.hero-glow, .hero-spot, .hero-orbit').count(), 0, 'hero red glows, orbit and pointer spotlight are removed');
+  eq(await page.locator('.hero-grid').count(), 1, 'hero keeps the neutral grid');
+  const heroAnimations = await page.locator('.hero').evaluate(el => ['.hero-grid'].map(sel => getComputedStyle(el.querySelector(sel)).animationName));
   ok(heroAnimations.every(name => name === 'none'), 'hero ambient layers are static');
   eq(await page.locator('.hero-color-reveal').count(), 1, 'hero grayscale-to-color reveal layer exists');
   const artBox = await page.locator('.hero-art > img').first().boundingBox();
@@ -296,6 +297,9 @@ try {
   ok(await page.locator('#update-bar').isVisible(), 'update bar is visible');
   ok((await page.locator('#download-meta').textContent()).includes('v1.37'), 'download metadata has release tag');
   ok((await page.locator('#download-meta').textContent()).includes('167'), 'download metadata has Windows size');
+  eq(await page.locator('.news-teaser-item').count(), 3, 'home news teaser cards render');
+  eq(await page.locator('.news-teaser-item .micro').first().evaluate(el => getComputedStyle(el).color), 'rgb(255, 70, 80)', 'news dates use the bright UI red');
+  ok((await page.locator('.news-teaser-item').first().evaluate(el => getComputedStyle(el).backdropFilter)).includes('blur'), 'news teaser cards use liquid glass blur');
   const winHref = await page.locator('#windows-download').getAttribute('href');
   const macHref = await page.locator('#mac-download').getAttribute('href');
   ok(winHref.includes('SKAZI.Bundle.Setup.exe'), 'Windows download points at exe');
@@ -671,7 +675,7 @@ try {
   await reduced.goto(`${origin}/?intro=1`, { waitUntil: 'networkidle' });
   await reduced.waitForTimeout(300);
   ok(await reduced.evaluate(() => document.querySelector('#site-intro').hidden), 'reduced motion exits the intro');
-  eq(await reduced.evaluate(() => getComputedStyle(document.querySelector('.hero-glow-red')).animationName), 'none', 'reduced motion stops hero glow animation');
+  eq(await reduced.evaluate(() => getComputedStyle(document.querySelector('.hero-grid')).animationName), 'none', 'reduced motion stops hero grid animation');
   const reducedOverflow = await reduced.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(reducedOverflow <= 1, 'reduced motion has no overflow');
 

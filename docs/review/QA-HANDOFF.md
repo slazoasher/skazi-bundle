@@ -237,3 +237,12 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 ## Revision 55 - manual QA checklist for external checks (20 December 2026)
 
 - Added `docs/review/MANUAL-QA.md`: an actionable checklist for the checks that cannot run on the headless Windows host — real macOS Safari and iOS Safari, physical Android/iOS devices, NVDA/VoiceOver passes, macOS `.pkg` install/uninstall and DAW loading, trust UI on a live network, and the optional 95+ simulated Performance follow-up. References the existing automated evidence and installer log.
+
+
+## Revision 56 - liquid glass news cards, red date fix and clean hero background (20 December 2026)
+
+- Removed the remaining red hero effects: `.hero-glow-red`, `.hero-glow-deep`, `.hero-orbit` and their CSS are gone; the hero ambient layer keeps only the neutral grid.
+- Homepage What's New teaser dates (`16 Dec 2026 · v1.3`) no longer use the pink `#c07f86`; they now use the bright UI red `#ff4650` (already used in the UI; chosen over `#e50914` to keep WCAG AA contrast on the glass surface).
+- Added an iOS-style liquid glass treatment to `.news-teaser-item` cards: translucent gradient, `backdrop-filter: blur(24px) saturate(165%)`, rounded 22px corners, specular top highlight and inner rim, with soft ambient light blobs behind the grid (kept inside the grid to avoid overflow).
+- QA updated: the hero check now asserts no glow/orbit/spotlight and neutral grid only, the reduced-motion check targets the grid, plus new checks for `.news-teaser-item` glass blur and date color.
+- Verification (local): Chromium **633** checks, Firefox **633**, WebKit **625**, touch **28**, accessibility tree **18**, axe 0; validators and render check pass.

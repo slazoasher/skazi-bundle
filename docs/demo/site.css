@@ -138,13 +138,8 @@ footer.shell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 32px
 .hero-wordmark{z-index:2}
 .hero-foot{z-index:4}
 .hero-ambient{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.hero-glow{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen}
-.hero-glow-red{width:min(62vw,820px);aspect-ratio:1;right:-10%;top:-18%;background:radial-gradient(circle,rgba(229,9,20,.46),rgba(229,9,20,.16) 38%,transparent 68%)}
-.hero-glow-deep{width:min(48vw,620px);aspect-ratio:1;left:-14%;bottom:-24%;background:radial-gradient(circle,rgba(229,9,20,.24),transparent 66%)}
 .hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at 68% 36%,#000 6%,transparent 68%);mask-image:radial-gradient(ellipse at 68% 36%,#000 6%,transparent 68%);opacity:.55}
-.hero-orbit{position:absolute;right:-8%;top:10%;width:min(54vw,720px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(229,9,20,.3);box-shadow:inset 0 0 60px rgba(229,9,20,.08),0 0 90px rgba(229,9,20,.1)}
-.hero-orbit:before{content:"";position:absolute;inset:13%;border-radius:50%;border:1px dashed rgba(255,255,255,.13)}
-@media(max-width:700px){.hero-glow-red{width:92vw;right:-36%;top:-8%;opacity:.7}.hero-glow-deep{display:none}.hero-orbit{display:none}.hero-grid{opacity:.32}.hero .hero-art{transform:none!important}}
+@media(max-width:700px){.hero-grid{opacity:.32}.hero .hero-art{transform:none!important}}
 /* Download popup */
 .download-dialog{width:min(640px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;padding:34px 32px 26px;border:1px solid #3a3a3a;border-radius:20px;background:#121212;color:#f4f0e6;box-shadow:0 34px 100px #000d}
 .download-dialog::backdrop{background:#000c;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -250,3 +245,12 @@ nav a:hover,.text-link:hover,.footer-rights:hover,.footer-meta>a:hover,.footer-s
 /* PR #15: header CTA on generated pages matches the home header pill */
 header>.button.small{width:auto;justify-self:end;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 18px;border-radius:999px;background:var(--red);border:1px solid var(--red);color:#fff;font:800 10.5px/1 Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 header>.button.small:hover,header>.button.small:focus-visible{background:#c90812;border-color:#c90812;color:#fff}
+
+/* PR #16: liquid glass news teasers + bright UI red dates */
+.news-teaser-grid{position:relative;isolation:isolate}
+.news-teaser-grid:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(360px 220px at 12% 8%,rgba(255,255,255,.14),transparent 70%),radial-gradient(420px 260px at 88% 92%,rgba(180,200,255,.09),transparent 72%),radial-gradient(300px 200px at 55% 50%,rgba(229,9,20,.08),transparent 75%);filter:blur(6px);pointer-events:none}
+.news-teaser-item{position:relative;overflow:hidden;min-width:0;padding:22px;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(135deg,rgba(255,255,255,.095),rgba(255,255,255,.03) 46%,rgba(255,255,255,.07));-webkit-backdrop-filter:blur(24px) saturate(165%);backdrop-filter:blur(24px) saturate(165%);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.06),0 22px 48px rgba(0,0,0,.48)}
+.news-teaser-item:before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.16),transparent 52%),linear-gradient(118deg,transparent 38%,rgba(255,255,255,.1) 49%,transparent 60%);opacity:.55;pointer-events:none}
+.news-teaser-item:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 0 30px rgba(255,255,255,.035);pointer-events:none}
+.news-teaser-item>*{position:relative;z-index:1}
+.news-teaser-item .micro{color:#ff4650;margin-bottom:10px}
