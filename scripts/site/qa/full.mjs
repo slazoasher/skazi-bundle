@@ -123,6 +123,10 @@ try {
   ok(await page.locator('#popup-windows-download').isVisible() && await page.locator('#popup-mac-download').isVisible(), 'download popup shows Windows and Mac choices');
   eq(await page.locator('.download-card.is-preferred').count(), 1, 'download popup highlights one preferred OS');
   ok((await page.locator('#popup-download-meta').textContent()).includes('v1.37'), 'download popup shows release metadata');
+  ok(/^[0-9a-f]{64}$/.test((await page.locator('#checksum-windows').textContent()).trim()), 'download popup shows Windows SHA-256');
+  ok(/^[0-9a-f]{64}$/.test((await page.locator('#checksum-mac').textContent()).trim()), 'download popup shows Mac SHA-256');
+  eq(await page.locator('#popup-download-count').isVisible(), false, 'download count waits for live data');
+  eq(await page.locator('.download-dialog-links a').first().getAttribute('href'), '#install-guide', 'download popup links to the installation guide');
   await page.locator('#download-dialog-close').click();
   await page.waitForTimeout(120);
   eq(await page.locator('#download-dialog[open]').count(), 0, 'download popup closes');
@@ -131,10 +135,10 @@ try {
   await page.waitForTimeout(150);
   ok(await page.locator('#download-dialog[open]').count() === 1, 'header CTA opens the same download popup');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => !document.querySelector('#download-dialog').open, { timeout: 3000 });
   await page.evaluate(() => scrollTo(0, 1200));
-  await page.waitForTimeout(400);
-  ok(await page.locator('#back-to-top').evaluate(el => el.classList.contains('is-visible')), 'back-to-top appears after scrolling');
+  await page.waitForFunction(() => document.querySelector('#back-to-top').classList.contains('is-visible'), { timeout: 3000 });
+  ok(true, 'back-to-top appears after scrolling');
   await page.locator('#back-to-top').click();
   await page.waitForTimeout(1300);
   ok(await page.evaluate(() => scrollY < 50), 'back-to-top returns to the top');
@@ -224,13 +228,26 @@ try {
 
   // Deep link.
   await page.goto(`${origin}/?intro=0&plugin=Tahini`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.querySelector('#plugin-dialog')?.open, { timeout: 3000 }).catch(() => {});
   ok(await page.locator('#plugin-dialog[open]').count() === 1, 'deep link opens plugin dialog');
   eq((await page.locator('#plugin-title').innerText()).replace(/\s+/g, ' ').trim(), 'TAHINI', 'deep link opens TAHINI');
   await page.keyboard.press('Escape');
 
+  await page.goto(`${origin}/?intro=0&plugin=Subich`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.querySelector('#plugin-dialog')?.open, { timeout: 3000 }).catch(() => {});
+  eq(await page.locator('#detail-page').getAttribute('href'), 'plugins/subich/', 'plugin dialog links to the static plugin page');
+  await page.keyboard.press('Escape');
+  await page.goto(`${origin}/plugins/`, { waitUntil: 'networkidle' });
+  eq(await page.locator('.plugin-hub-card').count(), 27, 'plugin hub lists all 27 plugins');
+  await page.goto(`${origin}/plugins/subich/`, { waitUntil: 'networkidle' });
+  eq((await page.locator('#plugin-page-title').innerText()).replace(/\s+/g, ' ').trim(), 'SUBICH', 'plugin page shows the plugin name');
+  ok((await page.locator('link[rel="canonical"]').getAttribute('href')).endsWith('/plugins/subich/'), 'plugin page has its own canonical URL');
+  eq(await page.locator('script[type="application/ld+json"]').count(), 2, 'plugin page has SoftwareApplication and breadcrumb JSON-LD');
+  ok((await page.locator('[data-preview-src]').getAttribute('data-preview-src')).endsWith('audio/sub.wav'), 'plugin page has a working concept preview source');
+  ok((await page.request.get(`${origin}/audio/sub.wav`)).status() < 400, 'plugin page preview audio exists');
+
   // Links, assets and external link hygiene.
-  for (const path of ['/?intro=0', '/whats-new/']) {
+  for (const path of ['/?intro=0', '/whats-new/', '/plugins/', '/plugins/subich/']) {
     await page.goto(origin + path, { waitUntil: 'networkidle' });
     const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(link => ({ href: link.href, target: link.target, rel: link.rel })));
     for (const link of links) {
@@ -300,6 +317,27 @@ try {
   await screenshot(page, { path: join(review, 'full-home-1440.png') });
   await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
   await screenshot(page, { path: join(review, 'full-home-1440.png'), fullPage: true });
+
+  // Live GitHub release data (mocked through the ?live switch).
+  const livePage = await newPage(1280, 900);
+  await livePage.route('https://api.github.com/repos/slazoasher/skazi-bundle/releases/latest', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ tag_name: 'v1.37', published_at: '2026-12-16T09:39:53Z', assets: [
+      { name: 'SKAZI.Bundle.Setup.exe', size: 166584055, browser_download_url: 'https://example.invalid/win.exe', digest: 'sha256:' + 'a'.repeat(64), download_count: 1200 },
+      { name: 'SKAZI.Bundle.pkg', size: 326540916, browser_download_url: 'https://example.invalid/mac.pkg', digest: 'sha256:' + 'b'.repeat(64), download_count: 345 }
+    ] })
+  }));
+  await livePage.goto(`${origin}/?intro=0&live=1`, { waitUntil: 'networkidle' });
+  await livePage.waitForFunction(() => !document.getElementById('download-count').hidden, { timeout: 5000 }).catch(() => {});
+  ok((await livePage.locator('#download-count').textContent()).includes('1,545 downloads on GitHub'), 'download count comes from live GitHub data');
+  await livePage.locator('#hero-download').click();
+  await livePage.waitForTimeout(200);
+  ok((await livePage.locator('#popup-download-count').textContent()).includes('1,545 downloads on GitHub'), 'download popup shows the live count');
+  eq(await livePage.locator('#checksum-windows').textContent(), 'a'.repeat(64), 'live digest updates the Windows checksum');
+  eq(await livePage.locator('#checksum-mac').textContent(), 'b'.repeat(64), 'live digest updates the Mac checksum');
+  await livePage.keyboard.press('Escape');
+  await livePage.close();
 
   // ---------- Studio desktop ----------
   await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
@@ -498,6 +536,21 @@ try {
     }
   }
 
+  // MIDI export.
+  ok((await page.locator('#export-midi').getAttribute('title')).includes('16 bars'), 'MIDI export title follows the session length');
+  const midiDownload = page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+  await page.locator('#export-midi').click();
+  const midiFile = await midiDownload;
+  ok(Boolean(midiFile), 'MIDI export downloads a file');
+  if (midiFile) {
+    const midiPath = await midiFile.path();
+    const midiBytes = await readFile(midiPath);
+    eq(midiBytes.subarray(0, 4).toString(), 'MThd', 'MIDI file has MThd header');
+    ok(midiFile.suggestedFilename().endsWith('.mid'), 'MIDI filename ends with .mid');
+    ok(midiBytes.length > 100, 'MIDI file contains note data');
+  }
+  ok((await page.locator('#drop-status').textContent()).includes('MIDI saved'), 'MIDI export reports success');
+
   // Plugin rack: all 27 plugins inside the DAW, each with a browser audition voice.
   await page.locator('#studio-plugins-toggle').click();
   await page.waitForTimeout(500);
@@ -631,7 +684,7 @@ try {
   }
 
   // ---------- Structure and accessibility invariants ----------
-  for (const path of ['/?intro=0', '/whats-new/', '/404.html']) {
+  for (const path of ['/?intro=0', '/whats-new/', '/404.html', '/plugins/', '/plugins/subich/']) {
     await page.goto(origin + path, { waitUntil: 'networkidle' });
     const structure = await page.evaluate(() => {
       const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
@@ -654,8 +707,18 @@ try {
   await page.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
   await page.locator('#catalog .tool').first().click();
   await page.waitForTimeout(100);
-  for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
-  ok(await page.evaluate(() => document.querySelector('#plugin-dialog').contains(document.activeElement)), 'dialog keeps focus trapped');
+  let outsideControl = '';
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    const escaped = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return '';
+      if (document.querySelector('#plugin-dialog').contains(el)) return '';
+      return el.id || el.tagName;
+    });
+    if (escaped) outsideControl = escaped;
+  }
+  eq(outsideControl, '', 'dialog keeps focus trapped');
   await page.keyboard.press('Escape');
 
   // Focus visibility on a keyboard path. WebKit (like Safari) does not put links in

@@ -138,6 +138,9 @@ def check_release() -> None:
     names = {asset.get("name") for asset in release.get("assets", [])}
     if not {"SKAZI.Bundle.Setup.exe", "SKAZI.Bundle.pkg"} <= names:
         fail("releases.json: missing installer assets")
+    for asset in release.get("assets", []):
+        if not re.fullmatch(r"[0-9a-f]{64}", str(asset.get("sha256", ""))):
+            fail(f"releases.json: {asset.get('name')} missing a valid sha256")
 
 
 def iter_text_files():
@@ -166,7 +169,8 @@ def parse_attrs(tag: str) -> dict[str, str]:
 
 
 def check_links() -> None:
-    pages = [DOCS / "index.html", DOCS / "whats-new" / "index.html", DOCS / "404.html"]
+    pages = [DOCS / "index.html", DOCS / "whats-new" / "index.html", DOCS / "404.html", DOCS / "plugins" / "index.html"]
+    pages += sorted((DOCS / "plugins").glob("*/index.html"))
     for page in pages:
         if not page.exists():
             fail(f"missing page {page.relative_to(ROOT)}")
@@ -239,7 +243,9 @@ def check_seo(index: str) -> None:
 
 
 def check_images_and_videos() -> None:
-    for name in ("index.html", "whats-new/index.html"):
+    names = ["index.html", "whats-new/index.html", "plugins/index.html"]
+    names += [str(path.relative_to(DOCS)).replace("\\", "/") for path in sorted((DOCS / "plugins").glob("*/index.html"))]
+    for name in names:
         page = DOCS / name
         if not page.exists():
             continue
@@ -269,6 +275,13 @@ def check_support_files() -> None:
     sitemap = DOCS / "sitemap.xml"
     if not sitemap.exists() or SITE + "/whats-new/" not in sitemap.read_text(encoding="utf-8"):
         fail("sitemap.xml: missing or missing whats-new url")
+    elif SITE + "/plugins/" not in sitemap.read_text(encoding="utf-8"):
+        fail("sitemap.xml: missing plugins hub url")
+    if sitemap.exists():
+        sitemap_text = sitemap.read_text(encoding="utf-8")
+        for plugin in check_plugins():
+            if f"{SITE}/plugins/{plugin['folder'].lower()}/" not in sitemap_text:
+                fail(f"sitemap.xml: missing plugin url for {plugin['name']}")
     if not (DOCS / "404.html").exists():
         fail("missing 404.html")
     redirect = DOCS / "demo" / "index.html"
@@ -300,6 +313,57 @@ def check_whats_new() -> None:
         fail("whats-new: should be indexable")
 
 
+def check_plugin_pages() -> None:
+    all_plugins = check_plugins()
+    hub = DOCS / "plugins" / "index.html"
+    if not hub.exists():
+        fail("missing plugins/index.html")
+    else:
+        raw = hub.read_text(encoding="utf-8")
+        if f'<link rel="canonical" href="{SITE}/plugins/">' not in raw:
+            fail("plugins/index.html: missing canonical")
+        if raw.count('class="plugin-hub-card"') != len(all_plugins):
+            fail("plugins/index.html: plugin card count mismatch")
+        if raw.count("<h1") != 1:
+            fail("plugins/index.html: expected one h1")
+        if "noindex" in raw:
+            fail("plugins/index.html: should be indexable")
+    for plugin in all_plugins:
+        slug = plugin["folder"].lower()
+        page = DOCS / "plugins" / slug / "index.html"
+        if not page.exists():
+            fail(f"missing plugins/{slug}/index.html")
+            continue
+        raw = page.read_text(encoding="utf-8")
+        where = f"plugins/{slug}/index.html"
+        canonical = f"{SITE}/plugins/{slug}/"
+        if f'<link rel="canonical" href="{canonical}">' not in raw:
+            fail(f"{where}: missing canonical")
+        if f'<meta property="og:url" content="{canonical}">' not in raw:
+            fail(f"{where}: missing og:url")
+        required = [
+            'name="description"',
+            'property="og:title"',
+            'property="og:description"',
+            'property="og:image"',
+            'name="twitter:card"',
+            "application/ld+json",
+            '"@type": "SoftwareApplication"',
+            '"@type": "BreadcrumbList"',
+            plugin["name"],
+            f'data-preview-src="../../audio/{plugin["preview"]}.wav"',
+        ]
+        for needle in required:
+            if needle not in raw:
+                fail(f"{where}: missing {needle}")
+        if raw.count("<h1") != 1:
+            fail(f"{where}: expected one h1")
+        if "noindex" in raw:
+            fail(f"{where}: should be indexable")
+        if "aggregateRating" in raw:
+            fail(f"{where}: invented aggregateRating found")
+
+
 def check_rendered() -> None:
     sys.path.insert(0, str(ROOT / "scripts" / "site"))
     try:
@@ -313,13 +377,25 @@ def check_rendered() -> None:
     page = DOCS / "whats-new" / "index.html"
     if page.exists() and render_site.whats_new_page() != page.read_text(encoding="utf-8"):
         fail("whats-new/index.html is stale; run python scripts/site/render_site.py")
+    hub = DOCS / "plugins" / "index.html"
+    if not hub.exists() or render_site.plugins_index_page() != hub.read_text(encoding="utf-8"):
+        fail("plugins/index.html is stale; run python scripts/site/render_site.py")
+    all_plugins = render_site.plugins()
+    for plugin in all_plugins:
+        slug = render_site.plugin_slug(plugin)
+        path = DOCS / "plugins" / slug / "index.html"
+        if not path.exists() or render_site.plugin_page(plugin, all_plugins) != path.read_text(encoding="utf-8"):
+            fail(f"plugins/{slug}/index.html is stale; run python scripts/site/render_site.py")
+    sitemap = DOCS / "sitemap.xml"
+    if not sitemap.exists() or render_site.sitemap_xml() != sitemap.read_text(encoding="utf-8"):
+        fail("sitemap.xml is stale; run python scripts/site/render_site.py")
 
 
 def check_media_files() -> None:
     for path in (DOCS / "video").glob("*.mp4"):
         if path.stat().st_size < 100_000:
             fail(f"{path.relative_to(ROOT)}: suspiciously small video")
-    for name in ("promo-poster.jpg", "twister.png"):
+    for name in ("promo-poster.webp", "twister.webp"):
         if not (DOCS / "img" / name).exists():
             fail(f"missing img/{name}")
 
@@ -335,6 +411,7 @@ def main() -> int:
     check_images_and_videos()
     check_support_files()
     check_whats_new()
+    check_plugin_pages()
     check_media_files()
     check_rendered()
     if errors:

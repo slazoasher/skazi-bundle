@@ -7,12 +7,14 @@
     {
       "name": "SKAZI.Bundle.Setup.exe",
       "size": 166584055,
-      "browser_download_url": "https://github.com/slazoasher/skazi-bundle/releases/download/v1.37/SKAZI.Bundle.Setup.exe"
+      "browser_download_url": "https://github.com/slazoasher/skazi-bundle/releases/download/v1.37/SKAZI.Bundle.Setup.exe",
+      "sha256": "f61ad071b8c18a5e5b12a7427ac86cb2293f9e74aed3b022ba3acd1c6bd51ed5"
     },
     {
       "name": "SKAZI.Bundle.pkg",
       "size": 326540916,
-      "browser_download_url": "https://github.com/slazoasher/skazi-bundle/releases/download/v1.37/SKAZI.Bundle.pkg"
+      "browser_download_url": "https://github.com/slazoasher/skazi-bundle/releases/download/v1.37/SKAZI.Bundle.pkg",
+      "sha256": "baed76d7dfa10079e95c027ade3761fc1da60aaf29aad744a28a81fe5d9d67f0"
     }
   ],
   "cachedAt": "2026-12-17T00:00:00Z"

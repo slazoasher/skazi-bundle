@@ -14,6 +14,8 @@
   - button "Play concept preview"
   - link "Included in the free bundle ↓":
     - /url: "#download"
+  - link "Full plugin page →":
+    - /url: plugins/skrazy/
   - paragraph: Concept audio demonstrates the website experience; it is not recorded plugin output.
   - button "← SKWIDE"
   - button "STB33 →"

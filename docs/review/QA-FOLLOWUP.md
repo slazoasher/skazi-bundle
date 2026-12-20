@@ -141,3 +141,8 @@ Removed red hover accents across the site and studio (links, cards, buttons, rac
 ## Static hero except colour reveal - 19 December 2026
 
 All hero motion removed except the grayscale-to-color pointer reveal: no grid drift, spotlight, tilt, scroll drift or entrance animations. Chromium 544, Firefox 544, WebKit 536, axe 0. See Revision 53.
+
+
+## Plugin pages, download transparency, MIDI export and performance - 20 December 2026
+
+Added 27 static plugin pages and a hub with SEO/OG/JSON-LD and sitemap coverage, live GitHub download counts, SHA-256 checksums, install-guide link and requirements in the download popup, Standard MIDI export in SKAZI Studio with a unit test, WebP conversion of 10 large assets and a fresh Lighthouse run (mobile 88, desktop 99, A11y/Best/SEO 100). Stabilized Firefox/WebKit QA waits. Chromium 629, Firefox 629, WebKit 621, touch 28, accessibility tree 18, axe 0. See Revision 54.

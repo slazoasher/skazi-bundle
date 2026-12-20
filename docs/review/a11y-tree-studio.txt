@@ -16,6 +16,7 @@
 - group "Session actions":
   - button "Build the drop"
   - button "Save loop as WAV"
+  - button "Save loop as MIDI"
 - text: ARRANGEMENT 16 BARS / LOOP
 - button "Edit pattern"
 - region "Four-bar phrase editor. Scroll horizontally to explore the clips.":

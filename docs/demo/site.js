@@ -32,6 +32,10 @@
   const mobileLink = document.getElementById('mobile-download-link');
   const versionChip = document.getElementById('hero-version');
   const updateVersion = document.getElementById('update-version');
+  const countEls = [document.getElementById('download-count'), document.getElementById('popup-download-count')].filter(Boolean);
+  const checksumWindows = document.getElementById('checksum-windows');
+  const checksumMac = document.getElementById('checksum-mac');
+  const checksums = document.getElementById('download-checksums');
 
   if (mobileLink && mac) {
     mobileLink.href = latestBase + pkg;
@@ -52,6 +56,8 @@
     return Number.isNaN(date.valueOf()) ? '' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   };
   const formatSize = bytes => bytes ? Math.round(bytes / 1e6) + ' MB' : '';
+  const formatCount = value => new Intl.NumberFormat('en-US').format(value);
+  const digestOf = asset => String(asset?.digest || asset?.sha256 || '').replace(/^sha256:/i, '');
   const applyRelease = release => {
     if (!release) return;
     const assets = Array.isArray(release.assets) ? release.assets : [];
@@ -64,6 +70,16 @@
     if (popupMeta) popupMeta.textContent = summary;
     if (versionChip) versionChip.textContent = [tag, date].filter(Boolean).join(' · ');
     if (updateVersion) updateVersion.textContent = tag;
+    const downloads = assets.reduce((sum, asset) => sum + (Number(asset.download_count) > 0 ? Number(asset.download_count) : 0), 0);
+    if (downloads > 0) {
+      const label = formatCount(downloads) + ' downloads on GitHub';
+      for (const element of countEls) { element.textContent = label; element.hidden = false; }
+    }
+    const winDigest = digestOf(win);
+    const macDigest = digestOf(macAsset);
+    if (checksumWindows) checksumWindows.textContent = winDigest || 'Unavailable';
+    if (checksumMac) checksumMac.textContent = macDigest || 'Unavailable';
+    if (checksums) checksums.hidden = !(winDigest || macDigest);
   };
 
   const cacheKey = 'skazi-release-v1.37';
@@ -74,7 +90,7 @@
   const fallback = fetch(new URL('releases.json', document.currentScript.src), { cache: 'no-cache' })
     .then(response => response.ok ? response.json() : Promise.reject())
     .catch(() => null);
-  const liveHost = location.hostname === 'slazoasher.github.io' || new URLSearchParams(location.search).has('live');
+  const liveHost = location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('live');
   const live = liveHost ? fetch('https://api.github.com/repos/slazoasher/skazi-bundle/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
     .then(response => response.ok ? response.json() : Promise.reject())
     .catch(() => null) : Promise.resolve(null);

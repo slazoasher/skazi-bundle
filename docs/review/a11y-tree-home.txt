@@ -59,6 +59,7 @@
   - group "Session actions":
     - button "Build the drop"
     - button "Save loop as WAV"
+    - button "Save loop as MIDI"
   - text: ARRANGEMENT 16 BARS / LOOP
   - button "Edit pattern"
   - region "Four-bar phrase editor. Scroll horizontally to explore the clips.":
@@ -302,7 +303,10 @@
   - heading "ALL 27 PLUGINS." [level=2]:
     - text: ALL 27
     - emphasis: PLUGINS.
-  - paragraph: Synths, effects and MIDI tools. All 27, included in the bundle.
+  - paragraph:
+    - text: Synths, effects and MIDI tools. All 27, included in the bundle.
+    - link "Open the plugin library →":
+      - /url: plugins/
   - group "Filter collection":
     - button "All tools" [pressed]
     - button "Instruments"

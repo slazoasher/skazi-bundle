@@ -55,7 +55,7 @@ function openPlugin(folder,trigger){
  const version=p.version?'<span class="dialog-flag">v'+escapeText(p.version)+'</span>':'';
  const updated=''; const newFlag=p.isNew?'<span class="dialog-flag is-new">New</span>':'';
  const whatsNew=p.whatsNew?'<div class="dialog-whats-new"><p class="micro">WHAT\u2019S NEW</p><p>'+escapeText(p.whatsNew)+'</p><a class="text-link" href="whats-new/">See the full changelog \u2192</a></div>':'';
- $('#plugin-details').innerHTML='<img class="detail-image" src="'+image960+'" srcset="'+image480+' 480w, '+image960+' 960w" sizes="(max-width: 700px) 88vw, 760px" width="960" height="'+Math.round((p.imageHeight||345)*2)+'" alt="'+escapeText(p.name)+' interface" decoding="async"><span class="micro">'+escapeText(p.category)+' / '+escapeText(p.presets)+'</span><div class="dialog-flags">'+newFlag+version+updated+'</div><h2 id="plugin-title">'+pluginName(p)+'</h2><p>'+escapeText(p.description)+'</p>'+whatsNew+'<div class="tags">'+p.tags.map(t=>'<span>'+escapeText(t)+'</span>').join('')+'</div><div class="dialog-actions">'+(p.preview?'<button class="button media-action" id="detail-play" aria-pressed="false"><svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>Play concept preview</span></button>':'')+'<a class="text-link" id="detail-download" href="#download">Included in the free bundle \u2193</a></div><p class="note">Concept audio demonstrates the website experience; it is not recorded plugin output.</p><div class="dialog-nav"><button type="button" id="detail-prev" data-goto="'+prev.folder+'">\u2190 '+escapeText(prev.name)+'</button><button type="button" id="detail-next" data-goto="'+next.folder+'">'+escapeText(next.name)+' \u2192</button></div>';
+ $('#plugin-details').innerHTML='<img class="detail-image" src="'+image960+'" srcset="'+image480+' 480w, '+image960+' 960w" sizes="(max-width: 700px) 88vw, 760px" width="960" height="'+Math.round((p.imageHeight||345)*2)+'" alt="'+escapeText(p.name)+' interface" decoding="async"><span class="micro">'+escapeText(p.category)+' / '+escapeText(p.presets)+'</span><div class="dialog-flags">'+newFlag+version+updated+'</div><h2 id="plugin-title">'+pluginName(p)+'</h2><p>'+escapeText(p.description)+'</p>'+whatsNew+'<div class="tags">'+p.tags.map(t=>'<span>'+escapeText(t)+'</span>').join('')+'</div><div class="dialog-actions">'+(p.preview?'<button class="button media-action" id="detail-play" aria-pressed="false"><svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>Play concept preview</span></button>':'')+'<a class="text-link" id="detail-download" href="#download">Included in the free bundle \u2193</a><a class="text-link" id="detail-page" href="plugins/'+p.folder.toLowerCase()+'/">Full plugin page \u2192</a></div><p class="note">Concept audio demonstrates the website experience; it is not recorded plugin output.</p><div class="dialog-nav"><button type="button" id="detail-prev" data-goto="'+prev.folder+'">\u2190 '+escapeText(prev.name)+'</button><button type="button" id="detail-next" data-goto="'+next.folder+'">'+escapeText(next.name)+' \u2192</button></div>';
  if(p.preview)$('#detail-play').onclick=()=>playPreview(p.preview,$('#detail-play'));
  $('#detail-download').onclick=()=>{stopPreview();dialog.close();};
  $('#detail-prev').onclick=()=>openPlugin(prev.folder,$('#detail-prev'));
@@ -233,7 +233,7 @@ function applySession(name,atTime){
  applyTempo(draft?.tempo??profile.tempo,when);
  const barCount=SkaziStudio.barsFor(name);
  $('#arrangement-length').textContent=barCount+' BARS / LOOP';
- $('#export-loop').title='Save '+barCount+' bars as stereo WAV';
+ $('#export-loop').title='Save '+barCount+' bars as stereo WAV';$('#export-midi').title='Save '+barCount+' bars as MIDI';
  $('#session-key').textContent=profile.key;
  $('#drop-status').textContent=profile.title+' loaded. Make it yours.';document.dispatchEvent(new Event('studio-session-changed'));scheduledLayerTime=0;
  updateHistoryUI();
@@ -248,6 +248,14 @@ $('#export-loop').onclick=async()=>{
  try{const snapshot={session:currentSession,tempo:Math.round(60/beat),noteEdits:structuredClone(noteEdits),layers:Object.fromEntries(Object.entries(layers).map(([key,on])=>[key,on&&(!solo.length||solo.includes(key))])),patterns:structuredClone(patterns),levels:{...channelLevels},controls:{...studioControls},trackSettings:structuredClone(trackSettings)};
  const buffer=await SkaziStudio.renderLoop(snapshot),url=URL.createObjectURL(new Blob([SkaziStudio.wav(buffer)],{type:'audio/wav'})),link=document.createElement('a');link.href=url;link.download='skazi-studio-'+snapshot.session+'-'+snapshot.tempo+'bpm.wav';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('#drop-status').textContent='Loop saved · stereo WAV · 44.1 kHz · effects tail included.';
  }catch{ $('#drop-status').textContent='Loop could not be saved in this browser. Try again in a current browser.';}finally{button.disabled=false;button.removeAttribute('aria-busy');}
+};
+$('#export-midi').onclick=()=>{
+ const solo=$$('[data-solo][aria-pressed="true"]').map(b=>b.dataset.solo);
+ try{
+  const snapshot={session:currentSession,tempo:Math.round(60/beat),noteEdits:structuredClone(noteEdits),layers:Object.fromEntries(Object.entries(layers).map(([key,on])=>[key,on&&(!solo.length||solo.includes(key))])),patterns:structuredClone(patterns)};
+  const bytes=SkaziMidi.encode(snapshot),url=URL.createObjectURL(new Blob([bytes],{type:'audio/midi'})),link=document.createElement('a');link.href=url;link.download='skazi-studio-'+snapshot.session+'-'+snapshot.tempo+'bpm.mid';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $('#drop-status').textContent='MIDI saved \u00b7 '+SkaziStudio.barsFor(snapshot.session)+' bars \u00b7 '+snapshot.tempo+' BPM.';
+ }catch{ $('#drop-status').textContent='MIDI could not be saved. Try again.'; }
 };
 for(const [track,level] of Object.entries({kick:91,bass:85,acid:72,space:65,fx:78})){
  const control=document.querySelector('[data-level="'+track+'"]');
@@ -301,7 +309,7 @@ function applyHistoryState(state){
  for(const input of $$('[data-shape]')){const key=input.dataset.shape;if(studioControls[key]===undefined)continue;input.value=String(Math.round(studioControls[key]));if(input.nextElementSibling)input.nextElementSibling.value=Math.round(studioControls[key])+'%';if(key!=='master')studioEngine?.set(key,studioControls[key]);}
  beat=60/next.tempo;const tempoInput=$('#studio-tempo');if(tempoInput)tempoInput.value=String(next.tempo);studioEngine?.setBeat(beat,ctx?.currentTime||0);
  $$('[data-session]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.session===currentSession)));
- const profile=SkaziStudio.profiles[currentSession];if(profile){const keyField=$('#session-key');if(keyField)keyField.textContent=profile.key;const lengthField=$('#arrangement-length');if(lengthField)lengthField.textContent=SkaziStudio.barsFor(currentSession)+' BARS / LOOP';const exportButton=$('#export-loop');if(exportButton)exportButton.title='Save '+SkaziStudio.barsFor(currentSession)+' bars as stereo WAV';}
+ const profile=SkaziStudio.profiles[currentSession];if(profile){const keyField=$('#session-key');if(keyField)keyField.textContent=profile.key;const lengthField=$('#arrangement-length');if(lengthField)lengthField.textContent=SkaziStudio.barsFor(currentSession)+' BARS / LOOP';const exportButton=$('#export-loop');if(exportButton)exportButton.title='Save '+SkaziStudio.barsFor(currentSession)+' bars as stereo WAV';const midiButton=$('#export-midi');if(midiButton)midiButton.title='Save '+SkaziStudio.barsFor(currentSession)+' bars as MIDI';}
  if(window.SkazStudioSolo){window.SkazStudioSolo.clear();for(const track of next.solo)window.SkazStudioSolo.add(track);window.SkazStudioApplySolo?.();}
  updateLayers();
  document.dispatchEvent(new CustomEvent('studio-state-applied',{detail:{state:next}}));

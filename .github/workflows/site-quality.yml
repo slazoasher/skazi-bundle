@@ -38,6 +38,7 @@ jobs:
         run: |
           node docs/demo/tests/studio-state.cjs
           node docs/demo/tests/plugin-voices.cjs
+          node docs/demo/tests/studio-midi.cjs
       - name: Studio sequence and audio tests
         run: |
           node docs/demo/tests/studio-sequence.cjs
