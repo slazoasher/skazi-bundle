@@ -232,3 +232,8 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - **Performance:** converted 10 large raster assets (hero logo, studio logo, promo poster, TWISTER, story portraits, six how-to posters) to WebP, saving about 600 KB. Fresh Lighthouse 12.8.2: mobile **88** (LCP 3.7 s simulated, TBT 130 ms, CLS 0) and desktop **99** (LCP 0.8 s, TBT 0 ms); Accessibility/Best Practices/SEO **100** on both; `modern-image-formats` and `uses-optimized-images` now pass; mobile total weight 1,002 KiB (was 1,205 KiB). Warm local observed LCP is about 0.1 s. The simulated 95+ target was not pursued further.
 - **QA robustness:** back-to-top and plugin deep-link checks use `waitForFunction` instead of fixed waits (fixes a Firefox/WebKit flake), and the focus-trap check scans 40 tabs for escapes to background controls.
 - Verification (local): Chromium **629** checks, Firefox **629**, WebKit **621**, touch **28**, accessibility tree **18**, `run.mjs` pass, axe 0 violations; `validate_site.py`, `render_site.py --check` and all seven Node suites pass.
+
+
+## Revision 55 - manual QA checklist for external checks (20 December 2026)
+
+- Added `docs/review/MANUAL-QA.md`: an actionable checklist for the checks that cannot run on the headless Windows host — real macOS Safari and iOS Safari, physical Android/iOS devices, NVDA/VoiceOver passes, macOS `.pkg` install/uninstall and DAW loading, trust UI on a live network, and the optional 95+ simulated Performance follow-up. References the existing automated evidence and installer log.

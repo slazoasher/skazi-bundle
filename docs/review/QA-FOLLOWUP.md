@@ -146,3 +146,8 @@ All hero motion removed except the grayscale-to-color pointer reveal: no grid dr
 ## Plugin pages, download transparency, MIDI export and performance - 20 December 2026
 
 Added 27 static plugin pages and a hub with SEO/OG/JSON-LD and sitemap coverage, live GitHub download counts, SHA-256 checksums, install-guide link and requirements in the download popup, Standard MIDI export in SKAZI Studio with a unit test, WebP conversion of 10 large assets and a fresh Lighthouse run (mobile 88, desktop 99, A11y/Best/SEO 100). Stabilized Firefox/WebKit QA waits. Chromium 629, Firefox 629, WebKit 621, touch 28, accessibility tree 18, axe 0. See Revision 54.
+
+
+## Manual QA checklist for external checks - 20 December 2026
+
+Added `docs/review/MANUAL-QA.md` with the remaining real-device, real-Safari/iOS, screen-reader, macOS installer and DAW checks so they can be run manually before release. See Revision 55.
