@@ -40,7 +40,7 @@ const matrix = [
 
 for (const { name, engine, device } of matrix) {
   const browser = await engine.launch(engine === chromium ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});
-  const context = await browser.newContext({ ...device });
+  const context = await browser.newContext({ ...device, colorScheme: 'dark' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

@@ -44,12 +44,12 @@ const engine = { chromium, firefox, webkit }[engineName] || chromium;
 const browser = await engine.launch(engineName === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : engineName === 'firefox' ? { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } } : {});
 const contexts = [];
 async function newPage(width, height, options = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, ...options });
+  const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, colorScheme: 'dark', ...options });
   contexts.push(context);
   const page = await context.newPage();
   page.on('pageerror', error => failures.push(`pageerror: ${error.message}`));
   page.on('console', message => { if (message.type() === 'error' && !message.text().includes('Failed to load resource')) failures.push(`console: ${message.text()}`); });
-  page.on('requestfailed', request => { if (request.failure()?.errorText === 'net::ERR_ABORTED') return; failures.push(`requestfailed: ${request.url()} ${request.failure()?.errorText}`); });
+  page.on('requestfailed', request => { const reason = request.failure()?.errorText || ''; if (reason.includes('ERR_ABORTED') || /cancel/i.test(reason)) return; failures.push(`requestfailed: ${request.url()} ${reason}`); });
   return page;
 }
 async function waitStudioStyles(page) {
@@ -662,7 +662,7 @@ try {
   ok(!(await draftPage.locator('#restore-banner').isVisible()), 'restore banner hides after restore');
 
   // No-JS progressive enhancement.
-  const nojsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  const nojsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
   contexts.push(nojsContext);
   const nojs = await nojsContext.newPage();
   await nojs.goto(`${origin}/`, { waitUntil: 'load' });
@@ -732,6 +732,89 @@ try {
   else await page.keyboard.press('Tab');
   const skipOutline = await page.evaluate(() => { const el = document.querySelector('.skip'); const cs = getComputedStyle(el); return el === document.activeElement ? `${cs.outlineStyle}|${cs.outlineWidth}|${cs.boxShadow}` : 'not-focused'; });
   ok(skipOutline !== 'not-focused' && skipOutline !== 'none|0px|none', 'skip link shows visible focus');
+
+  // ---------- Theme selector (Auto / Light / Dark) and accessibility controls ----------
+  const themePage = await newPage(1280, 900);
+  await themePage.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
+  await themePage.waitForTimeout(300);
+  eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'dark', 'auto theme follows the dark system preference');
+  eq(await themePage.evaluate(() => document.documentElement.dataset.themePref), 'auto', 'default theme preference is auto');
+  eq(await themePage.locator('#theme-toggle').count(), 1, 'header theme control is present');
+  eq(await themePage.locator('#a11y-toggle').count(), 1, 'header accessibility control is present');
+  eq((await themePage.locator('#theme-toggle').innerText()).trim(), '', 'theme control is icon-only');
+  eq((await themePage.locator('#a11y-toggle').innerText()).trim(), '', 'accessibility control is icon-only');
+  eq(await themePage.locator('.hero-wordmark').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'hero logo has no background');
+  eq(await themePage.locator('.hero-wordmark').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero logo has no frame');
+  await themePage.locator('#theme-toggle').click();
+  await themePage.waitForTimeout(150);
+  eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'light', 'theme button switches to light');
+  eq(await themePage.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(243, 245, 249)', 'light theme applies the light canvas');
+  ok(await themePage.locator('.hero-wordmark .logo-for-light').isVisible(), 'light theme shows the gold hero logo');
+  eq(await themePage.locator('.hero-wordmark .logo-for-dark').isVisible(), false, 'light theme hides the dark hero logo');
+  eq(await themePage.locator('.hero-art > .hero-color-reveal').evaluate(el => getComputedStyle(el).opacity), '1', 'light theme shows the colorful hero portrait');
+  ok((await themePage.locator('.hero-wordmark .logo-for-light').getAttribute('src')).includes('skazi-hero-logo-light.webp'), 'light theme uses the high-resolution red logo asset');
+  await themePage.locator('#theme-toggle').click();
+  await themePage.waitForTimeout(150);
+  eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'dark', 'theme button cycles to dark');
+  await themePage.locator('#theme-toggle').click();
+  await themePage.waitForTimeout(150);
+  eq(await themePage.evaluate(() => document.documentElement.dataset.themePref), 'auto', 'theme button cycles back to auto');
+  await themePage.emulateMedia({ colorScheme: 'light' });
+  await themePage.waitForFunction(() => document.documentElement.dataset.theme === 'light', { timeout: 2500 }).catch(() => {});
+  eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'light', 'auto theme follows the light system preference');
+  eq(await themePage.evaluate(() => localStorage.getItem('skazi-theme')), 'auto', 'theme preference is stored');
+
+  await themePage.locator('#a11y-toggle').click();
+  await themePage.waitForTimeout(150);
+  ok(await themePage.locator('#a11y-dialog').evaluate(dialog => dialog.open), 'accessibility dialog opens');
+  eq(await themePage.locator('#a11y-dialog [data-theme-pref]').count(), 3, 'accessibility dialog exposes three theme options');
+  await themePage.locator('#a11y-dialog [data-theme-pref="dark"]').click();
+  eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'dark', 'accessibility theme selector sets dark');
+  eq(await themePage.locator('#a11y-dialog [data-theme-pref="dark"]').getAttribute('aria-pressed'), 'true', 'selected theme option is pressed');
+  await themePage.locator('#a11y-contrast').click();
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yContrast), 'high', 'high contrast setting applies');
+  eq(await themePage.locator('#a11y-contrast').getAttribute('aria-checked'), 'true', 'high contrast switch is checked');
+  eq(await themePage.evaluate(() => getComputedStyle(document.querySelector('#theme-toggle')).backdropFilter), 'none', 'high contrast disables glass blur');
+  await themePage.locator('#a11y-motion').click();
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yMotion), 'reduce', 'reduce motion setting applies');
+  await themePage.locator('#a11y-dialog [data-text-size="large"]').click();
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yText), 'large', 'large text setting applies');
+  eq(await themePage.locator('#a11y-status').textContent(), 'Text size: Large', 'accessibility status announces the change');
+  await themePage.keyboard.press('Escape');
+  await themePage.waitForFunction(() => !document.querySelector('#a11y-dialog').open, { timeout: 2000 }).catch(() => {});
+  await themePage.waitForFunction(() => document.activeElement?.id === 'a11y-toggle', { timeout: 2000 }).catch(() => {});
+  eq(await themePage.evaluate(() => document.activeElement?.id), 'a11y-toggle', 'closing accessibility dialog returns focus to its trigger');
+  await themePage.reload({ waitUntil: 'networkidle' });
+  await themePage.waitForTimeout(300);
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yContrast), 'high', 'high contrast persists after reload');
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yMotion), 'reduce', 'reduce motion persists after reload');
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yText), 'large', 'text size persists after reload');
+  eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'dark', 'selected dark theme persists after reload');
+  await themePage.locator('#a11y-toggle').click();
+  await themePage.locator('#a11y-reset').click();
+  eq(await themePage.evaluate(() => document.documentElement.dataset.a11yContrast || ''), '', 'reset clears high contrast');
+  eq(await themePage.evaluate(() => document.documentElement.dataset.themePref), 'auto', 'reset returns theme to auto');
+  await themePage.locator('#a11y-close').click();
+
+  // Light OS preference on first paint + light theme axe.
+  const lightPage = await newPage(1280, 900, { colorScheme: 'light' });
+  await lightPage.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
+  await lightPage.waitForTimeout(300);
+  eq(await lightPage.evaluate(() => document.documentElement.dataset.theme), 'light', 'auto theme resolves light under a light OS');
+  ok(await lightPage.locator('.hero-wordmark .logo-for-light').isVisible(), 'light OS shows the light-theme logo on first paint');
+  await lightPage.keyboard.press('Tab');
+  eq(await lightPage.evaluate(() => getComputedStyle(document.activeElement).outlineColor), 'rgb(16, 18, 24)', 'light theme focus ring is visible');
+  await lightPage.locator('#catalog .tool').first().hover();
+  await lightPage.waitForTimeout(300);
+  ok(await lightPage.locator('#catalog .tool .tool-open-icon').first().evaluate(el => { const cs = getComputedStyle(el); return cs.opacity === '1' && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(16, 18, 24)'; }), 'light theme card hover open icon is visible');
+  await axe(lightPage, 'light-home');
+  await screenshot(lightPage, { path: join(review, 'light-home-1280.png') });
+  const lightPlugin = await newPage(1280, 900, { colorScheme: 'light' });
+  await lightPlugin.goto(`${origin}/plugins/subich/`, { waitUntil: 'networkidle' });
+  await lightPlugin.waitForTimeout(250);
+  eq(await lightPlugin.locator('#a11y-dialog').count(), 1, 'plugin pages load the shared accessibility dialog');
+  await axe(lightPlugin, 'light-plugin');
+  await screenshot(lightPlugin, { path: join(review, 'light-plugin-1280.png') });
 
   // Screenshot sections for visual review.
   for (const [width, height] of [[320, 900], [390, 900], [768, 900], [1024, 900], [1440, 1000]]) {

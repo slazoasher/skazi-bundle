@@ -15,6 +15,8 @@
       - /url: "#watch"
     - link "What’s New":
       - /url: "#whats-new"
+  - 'button "Theme: Auto. Switch theme"'
+  - button "Accessibility options"
   - link "Get the bundle":
     - /url: "#download"
 - main:

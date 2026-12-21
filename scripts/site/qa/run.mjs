@@ -43,7 +43,7 @@ async function screenshot(target, options) {
 const widths = [320, 390, 768, 1024, 1440];
 try {
   for (const width of widths) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'no-preference' });
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'no-preference', colorScheme: 'dark' });
     const page = await context.newPage();
     const errors = [];
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -96,7 +96,7 @@ try {
   }
 
   for (const width of [390, 1440]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: 'dark' });
     const page = await context.newPage();
     const errors = [];
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -115,7 +115,7 @@ try {
     await context.close();
   }
 
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, colorScheme: 'dark' });
   const page = await context.newPage();
   const errors = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

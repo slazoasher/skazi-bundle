@@ -33,7 +33,7 @@ function ok(condition, message) {
 }
 
 const browser = await chromium.launch({ args: ['--force-renderer-accessibility'] });
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));

@@ -255,6 +255,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#0c0c0c">
+<script>(()=>{{try{{const pref=localStorage.getItem('skazi-theme')||'auto';const dark=pref==='dark'||(pref!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.themePref=pref;}}catch{{}}}})();</script>
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(meta_desc)}">
 <link rel="canonical" href="{canonical}">
@@ -267,7 +268,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 <link rel="icon" href="../../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../img/apple-touch-icon.png">
 <link rel="preload" href="../../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../demo/site.css?v=5">
+<link rel="stylesheet" href="../../demo/site.css?v=7">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
@@ -311,6 +312,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
+<script src="../../demo/ui-chrome.js?v=3" defer></script>
 <script src="../../demo/plugin-page.js?v=1" defer></script>
 </body></html>
 """
@@ -357,6 +359,7 @@ def plugins_index_page() -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#0c0c0c">
+<script>(()=>{{try{{const pref=localStorage.getItem('skazi-theme')||'auto';const dark=pref==='dark'||(pref!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.themePref=pref;}}catch{{}}}})();</script>
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(meta_desc)}">
 <link rel="canonical" href="{canonical}">
@@ -369,7 +372,7 @@ def plugins_index_page() -> str:
 <link rel="icon" href="../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../demo/site.css?v=5">
+<link rel="stylesheet" href="../demo/site.css?v=7">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body>
@@ -392,6 +395,7 @@ def plugins_index_page() -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
+<script src="../demo/ui-chrome.js?v=3" defer></script>
 <script src="../demo/plugin-page.js?v=1" defer></script>
 </body></html>
 """
@@ -440,6 +444,7 @@ def whats_new_page() -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#0c0c0c">
+<script>(()=>{{try{{const pref=localStorage.getItem('skazi-theme')||'auto';const dark=pref==='dark'||(pref!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.themePref=pref;}}catch{{}}}})();</script>
 <title>What's New — SKAZI Bundle {esc(latest['tag_name'])}</title>
 <meta name="description" content="Every SKAZI update since 7 Nov 2026: TAHINI 1.3, SUBICH 2.0, BULLY 2.0, MIDI GOD 1.2, new plugins and new hardware skins.">
 <link rel="canonical" href="{SITE_URL}/whats-new/">
@@ -452,7 +457,7 @@ def whats_new_page() -> str:
 <link rel="icon" href="../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../demo/site.css?v=5">
+<link rel="stylesheet" href="../demo/site.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -479,6 +484,7 @@ def whats_new_page() -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
+<script src="../demo/ui-chrome.js?v=3" defer></script>
 <script src="../demo/site.js?v=2" defer></script>
 </body></html>
 """

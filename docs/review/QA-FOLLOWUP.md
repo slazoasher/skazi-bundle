@@ -161,3 +161,8 @@ Removed the red hero glows and orbit ring, switched the homepage news dates from
 ## Liquid Glass across the site UI - 20 December 2026
 
 Extended liquid glass from the news cards to the whole site and Studio: header/nav, buttons, catalog and featured cards, watch frames, TWISTER, setup/download/specs panels, dialogs, mobile bars, footer pills, plugin pages, timeline cards and studio surfaces. Lighthouse mobile 87 / desktop 99, A11y/Best/SEO 100. Chromium 633, Firefox 633, WebKit 625, touch 28, accessibility tree 18, axe 0. See Revision 57.
+
+
+## Light theme, theme selector, accessibility controls and hero polish - 21 December 2026
+
+Added an Auto/Light/Dark theme selector (persisted, follows the OS by default) and a white liquid-glass light theme, an icon-only accessibility dialog (high contrast, reduce motion, text sizes, reset), a bare high-resolution red hero logo, transparent color cutouts of the SKAZI hero and story portraits, icon-only header controls and a light-theme hover/focus audit. Chromium 677, Firefox 677, WebKit 669, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 58.
