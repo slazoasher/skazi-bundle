@@ -156,6 +156,22 @@ try {
   eq(await visibleCount(page), 27, 'desktop shows all 27 cards by default');
   ok((await page.locator('#result-count').textContent()).includes('27 OF 27'), 'default result count is 27 of 27');
   eq(await page.locator('#catalog-more').count(), 0, 'show-more control is removed');
+  const accentColor = await page.locator('.plugin-name-accent').filter({ hasText: /\S/ }).first().evaluate(el => getComputedStyle(el).color);
+  eq(accentColor, 'rgb(229, 9, 20)', 'plugin name accents use the brand red');
+  const socialIcons = await page.evaluate(() => {
+    const yt = document.querySelector('.footer-socials a[title="YouTube"]');
+    const sp = document.querySelector('.footer-socials a[title="Spotify"]');
+    const ytRect = yt.querySelector('svg rect');
+    const ytPath = yt.querySelector('svg path');
+    const spCircle = sp.querySelector('svg circle');
+    const spPath = sp.querySelector('svg path');
+    return {
+      ytColor: getComputedStyle(yt).color, ytRectFill: getComputedStyle(ytRect).fill, ytRectStroke: getComputedStyle(ytRect).stroke, ytPathFill: getComputedStyle(ytPath).fill,
+      spColor: getComputedStyle(sp).color, spCircleFill: getComputedStyle(spCircle).fill, spCircleStroke: getComputedStyle(spCircle).stroke, spPathStroke: getComputedStyle(spPath).stroke
+    };
+  });
+  ok(socialIcons.ytRectFill === 'none' && socialIcons.ytRectStroke === socialIcons.ytColor && socialIcons.ytPathFill === socialIcons.ytColor, 'footer YouTube icon uses adaptive outline colors');
+  ok(socialIcons.spCircleFill === 'none' && socialIcons.spCircleStroke === socialIcons.spColor && socialIcons.spPathStroke === socialIcons.spColor, 'footer Spotify icon uses adaptive outline colors');
 
   const categoryCounts = { Instruments: 0, Effects: 0, MIDI: 0, New: 0 };
   for (const plugin of plugins) categoryCounts[plugin.category]++;
@@ -681,6 +697,7 @@ try {
   eq(lightLogoWidth, darkLogoWidth, 'light and dark hero logos render at the same size');
   eq(await themePage.locator('.hero-wordmark .logo-for-dark').isVisible(), false, 'light theme hides the dark hero logo');
   eq(await themePage.locator('.hero-art > .hero-color-reveal').evaluate(el => getComputedStyle(el).opacity), '1', 'light theme shows the colorful hero portrait');
+  eq(await themePage.locator('.transport-actions').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'transport group has no dark backing in light theme');
   eq(await themePage.locator('.studio-brand-mark').evaluate(el => getComputedStyle(el).display), 'grid', 'studio brand mark renders in light theme');
   eq(await themePage.locator('.studio-product-name').evaluate(el => getComputedStyle(el).color), 'rgb(16, 18, 24)', 'studio title uses dark ink in light theme');
   ok(await themePage.evaluate(() => { const head = document.querySelector('.arranger-track-head'); const row = head.closest('.arranger-track'); return head.getBoundingClientRect().height <= row.getBoundingClientRect().height + 1; }), 'studio track head fits its row');

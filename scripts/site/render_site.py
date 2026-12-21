@@ -268,7 +268,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 <link rel="icon" href="../../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../img/apple-touch-icon.png">
 <link rel="preload" href="../../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../demo/site.css?v=9">
+<link rel="stylesheet" href="../../demo/site.css?v=10">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
@@ -372,7 +372,7 @@ def plugins_index_page() -> str:
 <link rel="icon" href="../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../demo/site.css?v=9">
+<link rel="stylesheet" href="../demo/site.css?v=10">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body>
@@ -457,7 +457,7 @@ def whats_new_page() -> str:
 <link rel="icon" href="../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../demo/site.css?v=9">
+<link rel="stylesheet" href="../demo/site.css?v=10">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

@@ -506,3 +506,13 @@ html[data-theme="light"] .studio-workstation .track-tools [data-layer][aria-pres
   .studio-workstation #studio-plugins-toggle{padding:0 6px!important;min-width:34px!important;justify-content:center}
   .studio-workstation #studio-plugins-toggle span{display:none}
 }
+
+/* PR #23: theme-aware transport group and play/pause/stop states */
+.studio-workstation .transport-actions{display:inline-flex!important;align-items:center;gap:6px!important;background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;height:auto!important;min-height:0!important;width:auto!important;box-shadow:none!important}
+.studio-workstation .transport-actions #transport{box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 12px rgba(229,9,20,.22)!important;border-color:rgba(255,255,255,.2)!important}
+.studio-workstation .transport-actions #transport[aria-pressed="true"],.studio-workstation .transport-actions[data-transport-state="playing"] #transport{background:linear-gradient(135deg,rgba(229,9,20,.16),rgba(229,9,20,.08))!important;border-color:rgba(229,9,20,.45)!important;color:var(--red-ink,#ff4650)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+html[data-theme="light"] .studio-workstation .transport-actions #transport[aria-pressed="true"],html[data-theme="light"] .studio-workstation .transport-actions[data-transport-state="playing"] #transport{color:#c70812!important;background:rgba(229,9,20,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)!important}
+.studio-workstation .transport-actions #reset-session:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:10px!important;background:var(--st-panel)!important;border:1px solid var(--st-line)!important;color:var(--st-ink)!important;box-shadow:none!important}
+.studio-workstation .transport-actions #reset-session:hover{background:var(--st-panel-2)!important;border-color:var(--st-line-2)!important}
+.studio-workstation .transport-actions #reset-session[hidden]{display:none!important}
+.studio-workstation .transport-actions #reset-session .control-label{display:none}

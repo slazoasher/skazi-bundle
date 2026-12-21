@@ -684,3 +684,8 @@ details.specs-faq .specs-grid{padding:4px 0 18px}
 .back-to-top span{display:none!important}
 .back-to-top svg{width:17px;height:17px}
 @media(max-width:700px){.back-to-top{right:12px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important}}
+
+/* PR #23: red plugin name accents and adaptive footer icons */
+.plugin-name-accent{color:var(--red)!important;font-style:normal!important}
+#catalog .tool:hover .plugin-name-accent,#catalog .tool:focus-visible .plugin-name-accent,#collection .tool:hover .plugin-name-accent,.feature:hover .plugin-name-accent{color:var(--red)!important}
+.footer-socials svg .icon-cutout,.footer-socials svg .icon-stroke{fill:currentColor;stroke:currentColor}

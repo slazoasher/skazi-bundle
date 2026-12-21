@@ -176,3 +176,8 @@ Re-cut the hero portrait with cleaner hair edges and a bottom fade, redesigned S
 ## Demo-only studio, removed bottom download section, clean hero cutout and minimal header - 21 December 2026
 
 Decontaminated the hero cutout edges, removed the redundant bottom download section (download lives at the top and in the popup), stripped the Studio back to a browser demo (no restore, project files, draft persistence or export), rebuilt the Studio top bar to be minimal and put the same logo size and clean technical copy across both themes. Chromium 658, Firefox 658, WebKit 652, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 60.
+
+
+## Red plugin accents, footer icons and transport buttons - 21 December 2026
+
+Restored red plugin-name suffixes, rebuilt YouTube and Spotify footer icons with adaptive outline colors, and fixed light-theme Play/Pause/Stop styling with no dark backing or black shadows. Chromium 662, Firefox 662, WebKit 656, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 61.

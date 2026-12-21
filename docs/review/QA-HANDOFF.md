@@ -283,3 +283,11 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - **Minimal Studio top:** single-line wordmark (red dot + SKAZI Studio), ghost icon-only Undo/Redo (labels hidden on mobile), ghost Plugins/Help controls, compact transport with a clean Play pill, BAR/STEP readout, tempo, key and a restrained segmented preset control, plus a minimal arrangement caption and M/S track toggles. Mobile header fits one row; readout units no longer collapse.
 - **Copy and design cleanup:** replaced "Your sound, in motion.", "BUILT TO BE PLAYED…", "01 / THE INVITATION", "Build the drop" status lines and other promotional phrasing with concise technical copy; renamed the accessibility dialog heading; set the same hero logo width in dark and light; styled the back-to-top control as a compact circular button; added `scroll-margin-top` to anchored sections.
 - **QA:** Chromium **658** checks, Firefox **658**, WebKit **652**, touch **28**, accessibility tree **18**, axe 0 in both themes; validators, render check and all seven Node suites pass.
+
+
+## Revision 61 - red plugin accents, footer icons and transport buttons (21 December 2026)
+
+- Restored the brand-red suffix in plugin names (`plugin-name-accent`) across catalog cards, dialogs, plugin pages and the hub, including hover/focus states.
+- Rebuilt the YouTube and Spotify footer icons as adaptive outline SVGs using `currentColor`, so they render clearly on both dark and light glass pills instead of solid blobs.
+- Fixed light-theme Play/Pause/Stop: removed the dark backing box on `.transport-actions`, gave Play a compact red pill with a red-tinted shadow, turned Pause into a soft red-glass state, and made Stop a compact glass icon button that appears only while playing. No black shadows or grey state overrides remain.
+- Added QA assertions for the red accent color, adaptive footer icon fills/strokes and the transparent transport group in light theme. Chromium **662** checks, Firefox **662**, WebKit **656**, touch **28**, accessibility tree **18**, axe 0 in both themes; validators and render check pass.
