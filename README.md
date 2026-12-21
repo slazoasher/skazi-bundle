@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="docs/img/skazi-logo.webp" alt="SKAZI" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/skazi-hero-logo.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/img/skazi-hero-logo-light.webp">
+    <img src="docs/img/skazi-hero-logo-light.webp" alt="SKAZI" width="320">
+  </picture>
 </div>
 
 <h1 align="center">SKAZI Bundle</h1>
@@ -14,12 +18,26 @@ One installer for Windows. One for Mac.</p>
   &nbsp;·&nbsp;
   <a href="https://github.com/slazoasher/skazi-bundle/releases/latest">Release notes</a>
   &nbsp;·&nbsp;
+  <a href="https://slazoasher.github.io/skazi-bundle/">Website</a>
+  &nbsp;·&nbsp;
   <a href="https://slazoasher.github.io/skazi-bundle/whats-new/">What’s New</a>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#plugin-collection">Plugin collection</a> · <a href="#try-it-in-your-browser">Browser studio</a> · <a href="https://slazoasher.github.io/skazi-bundle/whats-new/">What’s New</a> · <a href="#troubleshooting">Troubleshooting</a>
+  <a href="https://slazoasher.github.io/skazi-bundle/">Website</a> · <a href="#install">Install</a> · <a href="#plugin-collection">Plugin collection</a> · <a href="#try-it-in-your-browser">Browser studio</a> · <a href="https://slazoasher.github.io/skazi-bundle/whats-new/">What’s New</a> · <a href="#troubleshooting">Troubleshooting</a>
 </p>
+
+## Website
+
+The official site lives at **https://slazoasher.github.io/skazi-bundle/** and is built from the static files in [`docs/`](docs/).
+
+- **Design system** — Liquid Glass surfaces in a black theme and a white theme, shared tokens for spacing, radii, borders and shadows, Barlow Condensed + Manrope self-hosted fonts and a single brand red (`#e50914`).
+- **Automatic theme** — the header theme button cycles **Auto / Light / Dark**; Auto follows the operating system and reacts to live changes. The preference is stored in `localStorage` and applied before first paint.
+- **Accessibility** — an icon-only header button opens a display and accessibility dialog with theme selection, high contrast, reduce motion, three text sizes and reset. The settings persist and the dialog returns focus to its trigger.
+- **27 plugin pages** — every plugin has a dedicated page under [`docs/plugins/`](docs/plugins/) with its artwork, description, concept preview, related plugins, canonical/Open Graph metadata and structured data, plus a searchable plugin hub and `sitemap.xml`.
+- **Download popup** — the hero and header download buttons open a single Windows / macOS installer dialog with OS detection, release metadata, live GitHub download counts and SHA-256 checksums. Download links on plugin pages open the same popup.
+- **SKAZI Studio demo** — a browser-only demo for hearing and editing all 27 plugins' sounds through five demo tracks, four phrase bars, pattern editing, mixer, sound panel and plugin rack. It does not save drafts, open project files or export audio; the real plugins install from the bundle.
+- **What's New & Watch** — a dated release timeline generated from [`docs/demo/changelog.json`](docs/demo/changelog.json) and the project videos on the home page.
 
 ## Install
 
@@ -244,11 +262,53 @@ Browse all 27 plugins by category. Select a screenshot to enlarge it or a plugin
 
 ## Try it in your browser
 
-[![SKAZI Studio showing five tracks, a live spectrum and playback controls](docs/review/studio-final.png)](https://sergey-bar.github.io/skazi-bundle/?v=50#lab)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/review/readme-studio-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/review/readme-studio.png">
+  <img src="docs/review/readme-studio.png" alt="SKAZI Studio demo showing five tracks, pattern tabs and the master output">
+</picture>
 
-Press **Play** to hear *Forest Signal*, a 16-bar psytrance loop built with samples rendered from KICKASS, SUBICH and SKACID. Play the on-screen keys, edit the groove, mix the tracks and export a stereo WAV.
+[Open SKAZI Studio](https://slazoasher.github.io/skazi-bundle/?v=50#lab) · [Browse all 27 plugins](https://slazoasher.github.io/skazi-bundle/plugins/)
 
-[Open SKAZI Studio](https://sergey-bar.github.io/skazi-bundle/?v=50#lab) · [Watch the project trailer](https://sergey-bar.github.io/skazi-bundle/review/skazi-trailer.html?v=2)
+The browser studio is a demo for exploring all 27 plugins and their sounds. Press **Play** to hear *Forest signal*, a 16-bar demo loop built with samples rendered from KICKASS, SUBICH and SKACID. Switch sessions, play the on-screen keys, edit the four phrase bars, adjust the mixer and audition every plugin from the rack. Edits stay in memory for the current page; the studio does not save drafts, open project files or export audio. Install the real plugins from the bundle for full DSP and DAW integration.
+
+## Website development
+
+The site is plain static HTML, CSS and JavaScript served from `docs/` — no build step is required for the browser code.
+
+```bash
+python scripts/site/render_site.py          # regenerate What's New, plugin pages and sitemap.xml
+python scripts/site/validate_site.py        # validate content, links, assets, SEO and generated pages
+python scripts/site/render_site.py --check  # CI check that generated files are current
+```
+
+Studio unit tests:
+
+```bash
+node docs/demo/tests/studio-state.cjs
+node docs/demo/tests/plugin-voices.cjs
+node docs/demo/tests/studio-midi.cjs
+node docs/demo/tests/studio-sequence.cjs
+node docs/demo/tests/audio-lifecycle.cjs
+node docs/demo/tests/native-voices.cjs
+node docs/demo/tests/opening-lifecycle.cjs
+```
+
+Playwright QA (run once to install dependencies and browsers):
+
+```bash
+cd scripts/site/qa
+npm install
+npx playwright install chromium firefox webkit
+node run.mjs          # responsive checks and axe at 320-1440 px
+node full.mjs         # full functional, accessibility, theme, dialog and studio checks
+node touch.mjs        # Android and iOS touch emulation
+node a11y-tree.mjs    # accessibility tree snapshots
+$env:BROWSER='firefox'; node full.mjs
+$env:BROWSER='webkit'; node full.mjs
+```
+
+CI in [`.github/workflows/site-quality.yml`](.github/workflows/site-quality.yml) runs the validators, studio tests and browser suites on every change to the site.
 
 ## Troubleshooting
 
