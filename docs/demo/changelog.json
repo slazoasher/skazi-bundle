@@ -1,0 +1,98 @@
+[
+  {
+    "date": "2026-12-16",
+    "title": "TAHINI 1.3 — GROOVE, DUB SWELL, HOLD + TAIL DRAW",
+    "version": "1.3",
+    "summary": "SWING pushes every other repeat late and FEEL moves the repeats around the beat. DIFFUSION softens the tail, DUB SWELL pushes feedback past 100%, HOLD and THROW give you dub throws, and TAIL DRAW shapes all 16 repeats. 12 new GROOVE + DUB presets.",
+    "plugins": ["Tahini"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.37"
+  },
+  {
+    "date": "2026-12-15",
+    "title": "TAHINI 1.2 — TAIL DRAW + SYNC",
+    "version": "1.2",
+    "summary": "Draw the level of each of 16 repeats — swell into the drop, bounce, gate or psy gallop — and switch SYNC off for free time in ms. 14 new DRAWN TAILS presets and a new skin.",
+    "plugins": ["Tahini"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.36"
+  },
+  {
+    "date": "2026-12-14",
+    "title": "New hardware skins + ZHUG WARMER",
+    "version": "",
+    "summary": "New skins for QUAZI, ZHUG, BAMBA, SALAT, MIDI GOD, SHAKSUKA, PITA PUMP, SKILTER, S-QUALIZER and SKAZILAYZER. Same knobs, presets and layout. ZHUG gets WARMER, an opto leveling amp with peak reduction, warmth, mix and a gain-reduction meter, and SKAZILAYZER gets a fifth WALNUT finish. BAMBA's SPLICE LAYER becomes the SAMPLE LAYER with 20 renamed presets.",
+    "plugins": ["Quazi", "Zhug", "Bamba", "Salat", "MidiGod", "Shaksuka", "PitaPump", "Skilter", "Squalizer", "Skazilayzer"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.34"
+  },
+  {
+    "date": "2026-12-10",
+    "title": "New plugin: SKRAZY",
+    "version": "1.0",
+    "summary": "One CRAZY knob drives a runaway pitch and tempo-synced stutter. Up, down, zigzag and rise modes, quantize and smooth, wet/dry mix and a GRAB button that catches the last slice.",
+    "plugins": ["Skrazy"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.33"
+  },
+  {
+    "date": "2026-12-01",
+    "title": "STB33, SUBICH 2.0 + BULLY 2.0",
+    "version": "2.0",
+    "summary": "STB33 is a new acid machine with a 64-step grid sequencer, a SEQ LIBRARY of classic acid lines, BURN drive and MIDI NOTE mode. SUBICH 2.0 adds 7-voice unison, an 808 pitch drop, clean sub split, 8 distortions, formant, OTT, pump and 1,200 bass presets in 24 types. BULLY 2.0 adds a SUPER page, WAV drop onto any oscillator and a new bass library.",
+    "plugins": ["STB33", "Subich", "Bully"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.32"
+  },
+  {
+    "date": "2026-11-29",
+    "title": "MIDI GOD 1.2 + SKAZI REVERB 1.2",
+    "version": "1.2",
+    "summary": "MIDI GOD QUANTIZE runs from 1 bar to 1/32 with triplets and swing, notes move with the mouse or arrow keys, audio drags in from the DAW and audio-to-MIDI is much stronger. SKAZI REVERB gets TAIL SPREAD, feedback that holds without running away, no clicks and a lighter window. SKILTER no longer freezes or goes silent, SKATOM can no longer jump in volume, and the SKILTER, S-QUALIZER and SKWIDE windows are lighter.",
+    "plugins": ["MidiGod", "Skverb", "Skilter", "Skatom", "Squalizer", "Skwide"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.31"
+  },
+  {
+    "date": "2026-11-28",
+    "title": "TBON 303 MOD page + SKACID fix",
+    "version": "",
+    "summary": "TBON 303 gets a MOD page: OSC B, unison up to 7 voices, diode or transistor filter, 2 synced LFOs with pump and MIDI CC on the main knobs, plus DRIVE 2, OTT and a TURBO button. SKACID's sequencer and arp now play only while you hold a MIDI note.",
+    "plugins": ["TBON303", "Skacid"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.30"
+  },
+  {
+    "date": "2026-11-25",
+    "title": "New plugins: SKABOTIC + SKAZILAYZER",
+    "version": "1.0",
+    "summary": "SKABOTIC turns any vocal into a robot: 24-band vocoder, talk box and auto-tune in any key, MIDI poly or mono, 8-bit crush, metal, ring mod, frequency shift, tempo-synced stutter and mono-safe width. SKAZILAYZER is a studio-style analyser with a jumping block spectrum, note readout, peak freeze and EBU R128 loudness.",
+    "plugins": ["Skabotic", "Skazilayzer"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.29"
+  },
+  {
+    "date": "2026-11-24",
+    "title": "New plugin: SKATOM",
+    "version": "1.0",
+    "summary": "A kinetic reactor filter and multi-FX: one big DETONATION knob with 8 effect slots you fill by dragging, 6 modules in any order, a 16-snapshot XY reactor and tempo-locked RISE builds made from your own sound, up to +48 semitones.",
+    "plugins": ["Skatom"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.28"
+  },
+  {
+    "date": "2026-11-19",
+    "title": "New plugin: SKY Z",
+    "version": "1.0",
+    "summary": "An additive star synth: up to 64 harmonics you see as stars and shape into constellations, an analog-style oscillator, 12 filters, four orbiting LFOs, a 32-step lane arpeggiator, 10 reorderable FX and 555 presets.",
+    "plugins": ["Skyz"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.27"
+  },
+  {
+    "date": "2026-11-10",
+    "title": "New plugin: SKAZON",
+    "version": "2.0",
+    "summary": "A hybrid wavetable and granular synth: two oscillators with warp modes, a grain cloud, four LFOs, four macros, a drag-and-drop 16-slot matrix, a full FX rack and SOUND MATCH that builds a patch from any sample.",
+    "plugins": ["Skazon"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.26"
+  },
+  {
+    "date": "2026-11-07",
+    "title": "New plugin: S-QUALIZER",
+    "version": "1.0",
+    "summary": "A 6-band console EQ: low cut, four dynamic bands with mid/side and sidechain, high cut up to brickwall, three phase modes, band solo, EQ match, a passive tube EQ and a third-octave analyser.",
+    "plugins": ["Squalizer"],
+    "href": "https://github.com/slazoasher/skazi-bundle/releases/tag/v1.25"
+  }
+]

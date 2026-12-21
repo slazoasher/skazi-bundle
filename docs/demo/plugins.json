@@ -1,0 +1,751 @@
+[
+  {
+    "name": "SKRAZY",
+    "folder": "Skrazy",
+    "image": "../img/skrazy-480.webp",
+    "subtitle": "One-knob pitch + stutter",
+    "description": "One CRAZY knob drives a runaway pitch together with a tempo-synced stutter. Up, down, zigzag and rise modes, quantize and smooth, wet/dry mix and a GRAB button that catches the last slice.",
+    "presets": "One knob",
+    "category": "Effects",
+    "preview": "riser",
+    "tags": [
+      "One knob",
+      "Pitch up to 144 st",
+      "Stutter 1/8 to 1/64",
+      "GRAB",
+      "New"
+    ],
+    "nameParts": [
+      "SK",
+      "RAZY"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-10",
+    "isNew": true,
+    "whatsNew": "New plugin: one CRAZY knob drives a runaway pitch and tempo-synced stutter, with quantize, smooth and GRAB.",
+    "imageWidth": 480,
+    "imageHeight": 360
+  },
+  {
+    "name": "STB33",
+    "folder": "STB33",
+    "image": "../img/stb33-480.webp",
+    "subtitle": "Acid machine",
+    "description": "A red-hot acid box with the SKAZI 303 voice: accent, slide, glide and a BURN drive. Paint the 64-step grid sequencer, lock it to a scale and play it as a pattern, from MIDI or as a synth.",
+    "presets": "30 sounds",
+    "category": "Instruments",
+    "preview": "acid",
+    "tags": [
+      "30 sounds",
+      "64-step grid",
+      "SEQ LIBRARY",
+      "MIDI NOTE mode",
+      "Scale lock",
+      "BURN",
+      "New"
+    ],
+    "nameParts": [
+      "STB",
+      "33"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-01",
+    "isNew": true,
+    "whatsNew": "New plugin: acid machine with a 64-step grid sequencer, SEQ LIBRARY, BURN drive and MIDI NOTE mode.",
+    "imageWidth": 480,
+    "imageHeight": 304
+  },
+  {
+    "name": "SKABOTIC",
+    "folder": "Skabotic",
+    "image": "../img/skabotic-480.webp",
+    "subtitle": "Robot voice mutator",
+    "description": "Turn any vocal into a robot. A 24-band vocoder follows your voice or plays from MIDI, with auto-tune in any key, formant, 8-bit crush and a sci-fi lab of frequency shift, stutter, chop and mono-safe width.",
+    "presets": "100 presets",
+    "category": "Effects",
+    "preview": "stutter",
+    "tags": [
+      "100 presets",
+      "Vocoder · talk box",
+      "MIDI poly / mono",
+      "Auto-tune in key",
+      "8-bit · metal",
+      "Stutter · chop",
+      "New"
+    ],
+    "nameParts": [
+      "SKA",
+      "BOTIC"
+    ],
+    "version": "1.2",
+    "updated": "2026-11-25",
+    "isNew": true,
+    "whatsNew": "New plugin: 24-band vocoder, talk box and auto-tune robot, MIDI poly/mono, 8-bit crush, stutter and chop.",
+    "imageWidth": 480,
+    "imageHeight": 379
+  },
+  {
+    "name": "SKAZILAYZER",
+    "folder": "Skazilayzer",
+    "image": "../img/skazilayzer-480.webp",
+    "subtitle": "Spectrum, level and loudness analyser",
+    "description": "A studio-style analyser: jumping LED blocks from 1 octave down to 1/96 octave, note readout on touch, peak freeze, peak/RMS/VU and EBU R128 loudness, a goniometer and a scrolling waveform, in five skins.",
+    "presets": "5 skins",
+    "category": "Effects",
+    "preview": "filter",
+    "tags": [
+      "5 skins",
+      "Note readout",
+      "1 to 1/96 octave",
+      "FFT up to 32K",
+      "Peak freeze",
+      "EBU R128 LUFS",
+      "New skin"
+    ],
+    "nameParts": [
+      "SKAZI",
+      "LAYZER"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "New hardware skin, plus a fifth WALNUT finish.",
+    "imageWidth": 480,
+    "imageHeight": 338
+  },
+  {
+    "name": "SKATOM",
+    "folder": "Skatom",
+    "image": "../img/skatom-480.webp",
+    "subtitle": "Kinetic reactor filter & multi-FX",
+    "description": "A mechanical filter and multi-FX for drops and builds. Drag effects onto the big DETONATION knob, morph 16 snapshots on the XY reactor and fire tempo-locked RISE builds made from your own sound.",
+    "presets": "37 presets",
+    "category": "Effects",
+    "preview": "glitch",
+    "tags": [
+      "37 presets",
+      "8-slot mega knob",
+      "XY snapshot morph",
+      "Tempo-locked RISE",
+      "Shepard climb",
+      "9 reverbs",
+      "New"
+    ],
+    "nameParts": [
+      "SKA",
+      "TOM"
+    ],
+    "version": "1.0",
+    "updated": "2026-11-24",
+    "isNew": true,
+    "whatsNew": "New plugin: kinetic reactor filter and multi-FX with DETONATION, XY snapshot morph and tempo-locked RISE. Volume jumps are fixed.",
+    "imageWidth": 480,
+    "imageHeight": 365
+  },
+  {
+    "name": "SKY Z",
+    "folder": "Skyz",
+    "image": "../img/skyz-480.webp",
+    "subtitle": "Additive star synth",
+    "description": "An additive star synth that draws up to 64 harmonics as stars you shape into constellations. An analog nebula oscillator, 12 filters, four orbiting LFOs, a 32-step lane arpeggiator and 10 reorderable FX.",
+    "presets": "555 presets",
+    "category": "Instruments",
+    "preview": "arp",
+    "tags": [
+      "555 presets",
+      "Additive star field",
+      "32-step lane arp",
+      "10 reorderable FX",
+      "RANDOM sound builder",
+      "New"
+    ],
+    "nameParts": [
+      "SKY ",
+      "Z"
+    ],
+    "version": "1.0",
+    "updated": "2026-11-28",
+    "isNew": true,
+    "whatsNew": "New plugin: an additive star synth. 31 arp presets that stayed silent on a short note now play right on the key.",
+    "imageWidth": 480,
+    "imageHeight": 348
+  },
+  {
+    "name": "SKAZON",
+    "folder": "Skazon",
+    "image": "../img/skazon-480.webp",
+    "subtitle": "Hybrid wavetable + granular synth",
+    "description": "A hybrid wavetable and granular synth in a matte black hardware look. Two oscillators with warp modes, a grain cloud, a drag-and-drop 16-slot matrix and a full FX rack, plus SOUND MATCH that builds a patch from any sample.",
+    "presets": "972 presets",
+    "category": "Instruments",
+    "preview": "psy",
+    "tags": [
+      "972 presets",
+      "Wavetable + granular",
+      "Drag-and-drop mod matrix",
+      "SOUND MATCH",
+      "FX rack"
+    ],
+    "nameParts": [
+      "SKA",
+      "ZON"
+    ],
+    "version": "2.0",
+    "updated": "2026-11-10",
+    "isNew": false,
+    "whatsNew": "Hybrid wavetable + granular synth with SOUND MATCH, a drag-and-drop 16-slot mod matrix and a full FX rack.",
+    "imageWidth": 480,
+    "imageHeight": 341
+  },
+  {
+    "name": "S-QUALIZER",
+    "folder": "Squalizer",
+    "image": "../img/squalizer-480.webp",
+    "subtitle": "6-band dynamic EQ + tube EQ",
+    "description": "A console-style 6-band dynamic EQ with low and high cut, bands on stereo, mid, side, left or right, and sidechain-keyed dynamics. Zero-latency, natural and linear phase modes, a passive tube EQ and a third-octave analyser.",
+    "presets": "14 presets",
+    "category": "Effects",
+    "preview": "echo",
+    "tags": [
+      "14 presets",
+      "Dynamic M/S bands",
+      "Linear phase",
+      "Tube EQ",
+      "Mono / side check",
+      "New skin"
+    ],
+    "nameParts": [
+      "S-",
+      "QUALIZER"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "New hardware skin. Same knobs, presets and layout.",
+    "imageWidth": 480,
+    "imageHeight": 450
+  },
+  {
+    "name": "SKAZI REVERB",
+    "folder": "Skverb",
+    "image": "../img/skverb-480.webp",
+    "subtitle": "Mega reverb machine",
+    "description": "A rack-style reverb in the spirit of the classic studio machines: ten algorithms from hall and plate to shimmer, reverse, gated and blackhole. TAIL SPREAD widens the tail, feedback holds without running away, and FREEZE, DUCK and a resonant tail filter shape the space.",
+    "presets": "75 presets",
+    "category": "Effects",
+    "preview": "echo",
+    "tags": [
+      "75 presets",
+      "10 algorithms",
+      "TAIL SPREAD",
+      "Resonant tail filter",
+      "Freeze + duck",
+      "Lighter window"
+    ],
+    "nameParts": [
+      "SKAZI ",
+      "REVERB"
+    ],
+    "version": "1.2",
+    "updated": "2026-11-29",
+    "isNew": false,
+    "whatsNew": "SKAZI REVERB 1.2: feedback that holds without running away, TAIL SPREAD, no clicks and a lighter window.",
+    "imageWidth": 480,
+    "imageHeight": 426
+  },
+  {
+    "name": "BULLY",
+    "folder": "Bully",
+    "image": "../img/bully-480.webp",
+    "subtitle": "Analog-character wavetable monster",
+    "description": "Three wavetable oscillators, analog drift and a saturated ladder filter. The SUPER page adds a sub oscillator, filter 3, chords, a 16-step sequencer, shimmer, widener and compressor, and you can drop any WAV onto an oscillator. Shape it with drag-and-drop modulation, chaos generators and a full FX rack.",
+    "presets": "577 presets",
+    "category": "Instruments",
+    "preview": "wide",
+    "tags": [
+      "577 presets",
+      "SUPER page",
+      "WAV drop",
+      "SHARP 24",
+      "FULL RANDOM",
+      "New bass library"
+    ],
+    "nameParts": [
+      "BUL",
+      "LY"
+    ],
+    "version": "2.0",
+    "updated": "2026-12-01",
+    "isNew": false,
+    "whatsNew": "BULLY 2.0: SUPER page (sub oscillator, filter 3, chords, 16-step sequencer, shimmer, widener, compressor), WAV drop onto any oscillator, SHARP 24, full random and a new bass library.",
+    "imageWidth": 480,
+    "imageHeight": 275
+  },
+  {
+    "name": "SKAZI",
+    "folder": "SKAZI-Synth",
+    "image": "../img/skazi-480.webp",
+    "subtitle": "Psy / acid / VA synth",
+    "description": "Supersaw unison, custom wavetables and a powerful sequencer. Perform with four macros, A/B morph and kick ducking, or roll a completely new sound.",
+    "presets": "3,650 presets",
+    "category": "Instruments",
+    "preview": "psy",
+    "tags": [
+      "3,650 presets",
+      "Supersaw",
+      "PERFORM page",
+      "Your own wavetables",
+      "Arp + sequencer",
+      "New studio look"
+    ],
+    "nameParts": [
+      "SKA",
+      "ZI"
+    ],
+    "version": "1.3",
+    "updated": "2026-12-01",
+    "isNew": false,
+    "whatsNew": "A new graphite and red studio look.",
+    "imageWidth": 480,
+    "imageHeight": 358
+  },
+  {
+    "name": "BAMBA",
+    "folder": "Bamba",
+    "image": "../img/bamba-480.webp",
+    "subtitle": "Riser & uplift maker",
+    "description": "Create uplifters, snare rolls, impacts and sub drops across 1–24 bars. Load your own samples in the SAMPLE LAYER, automate the roll rate and build the tension.",
+    "presets": "260 presets",
+    "category": "Instruments",
+    "preview": "riser",
+    "tags": [
+      "260 presets",
+      "SAMPLE LAYER",
+      "Quantized rolls",
+      "Up to 24 bars",
+      "+6 octaves",
+      "New skin"
+    ],
+    "nameParts": [
+      "BAM",
+      "BA"
+    ],
+    "version": "1.1",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "A new SAMPLE LAYER with 20 renamed presets, plus a new hardware skin.",
+    "imageWidth": 480,
+    "imageHeight": 357
+  },
+  {
+    "name": "TAHINI",
+    "folder": "Tahini",
+    "image": "../img/tahini-480.webp",
+    "subtitle": "Space delay + reverb",
+    "description": "Seven delay characters with filtered, driven and pitch-shifted repeats. GROOVE adds SWING and FEEL, DIFFUSION softens the tail, DUB SWELL pushes feedback past 100%, and TAIL DRAW shapes the level of all 16 repeats. Add shimmer, reverse, freeze and a spacious ducking reverb.",
+    "presets": "276 presets",
+    "category": "Effects",
+    "preview": "echo",
+    "tags": [
+      "276 presets",
+      "7 delay types",
+      "SWING + FEEL",
+      "DUB SWELL",
+      "HOLD / THROW",
+      "TAIL DRAW",
+      "New skin"
+    ],
+    "nameParts": [
+      "TAH",
+      "INI"
+    ],
+    "version": "1.3",
+    "updated": "2026-12-16",
+    "isNew": false,
+    "whatsNew": "SWING, FEEL, DIFFUSION, DUB SWELL, HOLD/THROW, TAIL DRAW and a new skin.",
+    "imageWidth": 480,
+    "imageHeight": 345
+  },
+  {
+    "name": "TBON 303",
+    "folder": "TBON303",
+    "image": "../img/tbon303-480.webp",
+    "subtitle": "Acid bass line synth",
+    "description": "Classic acid movement with accent, slide and a powerful resonant filter. The MOD page adds OSC B, unison up to 7 voices, a diode or transistor filter and two synced LFOs. Build patterns in the sequencer and push fourteen drive flavours with DRIVE 2, OTT and TURBO.",
+    "presets": "544 presets",
+    "category": "Instruments",
+    "preview": "acid",
+    "tags": [
+      "544 presets",
+      "MOD page",
+      "OSC B + 7-voice unison",
+      "14 drive types",
+      "Acid sequencer"
+    ],
+    "nameParts": [
+      "TBON ",
+      "303"
+    ],
+    "version": "1.0",
+    "updated": "2026-11-28",
+    "isNew": false,
+    "whatsNew": "MOD page: OSC B, unison up to 7 voices, diode or transistor filter, 2 synced LFOs with pump and MIDI CC on the main knobs, plus DRIVE 2, OTT and a TURBO button.",
+    "imageWidth": 480,
+    "imageHeight": 225
+  },
+  {
+    "name": "SALAT",
+    "folder": "Salat",
+    "image": "../img/salat-480.webp",
+    "subtitle": "Glitch multi-FX + RISE",
+    "description": "Rearrange your groove with synced chops, stutters and tape stops. Add a full FX chain and use RISE for long, tempo-locked pitch builds.",
+    "presets": "104 presets",
+    "category": "Effects",
+    "preview": "stutter",
+    "tags": [
+      "104 presets",
+      "MAKE A SALAT",
+      "RISE up to 4 octaves",
+      "Chop · drive · crush",
+      "Delay · reverb",
+      "New skin"
+    ],
+    "nameParts": [
+      "SA",
+      "LAT"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "New hardware skin. Same knobs, presets and layout.",
+    "imageWidth": 480,
+    "imageHeight": 272
+  },
+  {
+    "name": "MIDI GOD",
+    "folder": "MidiGod",
+    "image": "../img/midigod-480.webp",
+    "subtitle": "MIDI pattern generator + audio to MIDI",
+    "description": "Generate basslines, melodies, arps, chords and drums in your key across ten genres. QUANTIZE from 1 bar to 1/32 with triplets and swing, move notes with the mouse or arrows, ROLL BASS writes rolling psy and techno basslines around the kick, and audio turns into MIDI.",
+    "presets": "126 presets",
+    "category": "MIDI",
+    "preview": "arp",
+    "tags": [
+      "126 presets",
+      "QUANTIZE",
+      "Swing + triplets",
+      "Edit notes",
+      "ROLL BASS",
+      "Audio to MIDI"
+    ],
+    "nameParts": [
+      "MIDI ",
+      "GOD"
+    ],
+    "version": "1.2",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "MIDI GOD 1.2: QUANTIZE from 1 bar to 1/32 with triplets and swing, note editing with the mouse or arrow keys, drag audio in from the DAW and stronger audio-to-MIDI — plus a new hardware skin.",
+    "imageWidth": 480,
+    "imageHeight": 343
+  },
+  {
+    "name": "KICKASS",
+    "folder": "Kickass",
+    "image": "../img/kickass-480.webp",
+    "subtitle": "Kick drum synth",
+    "description": "Build punchy kicks with a two-stage pitch envelope, precise decay, three-band EQ and clean-to-driven tone. Layer your own samples for extra character.",
+    "presets": "50 presets",
+    "category": "Instruments",
+    "preview": "kick",
+    "tags": [
+      "50 presets",
+      "Snap + sweep pitch",
+      "3-band EQ",
+      "Key track"
+    ],
+    "nameParts": [
+      "KICK",
+      "ASS"
+    ],
+    "version": "1.0",
+    "updated": "",
+    "isNew": false,
+    "whatsNew": "",
+    "imageWidth": 480,
+    "imageHeight": 248
+  },
+  {
+    "name": "SUBICH",
+    "folder": "Subich",
+    "image": "../img/subich-480.webp",
+    "subtitle": "Bass + sub bass synth",
+    "description": "A super bass synth built around 24 bass types: 7-voice unison, an 808-style pitch drop, a clean sub split, eight distortions, formant, OTT and pump. Shape the groove with dual filters, modulation, legato and glide.",
+    "presets": "1,200 presets",
+    "category": "Instruments",
+    "preview": "sub",
+    "tags": [
+      "1,200 presets",
+      "24 bass types",
+      "7-voice unison",
+      "808 pitch drop",
+      "Clean sub split",
+      "8 distortions",
+      "Formant · OTT · pump"
+    ],
+    "nameParts": [
+      "SUB",
+      "ICH"
+    ],
+    "version": "2.0",
+    "updated": "2026-12-01",
+    "isNew": false,
+    "whatsNew": "SUBICH 2.0: 7-voice unison, 808 pitch drop, clean sub split, 8 distortions, formant, OTT, pump and 1,200 bass presets in 24 types.",
+    "imageWidth": 480,
+    "imageHeight": 327
+  },
+  {
+    "name": "SHAKSUKA",
+    "folder": "Shaksuka",
+    "image": "../img/shaksuka-480.webp",
+    "subtitle": "Random chop & glitch FX",
+    "description": "Turn audio into rhythmic chops, stutters and reverses. Add tape stops, pitch shifts, gates and filters with swing and evolving grooves.",
+    "presets": "509 presets",
+    "category": "Effects",
+    "preview": "glitch",
+    "tags": [
+      "509 presets",
+      "11 effects",
+      "Groove quantize",
+      "Evolving patterns",
+      "New skin"
+    ],
+    "nameParts": [
+      "SHAK",
+      "SUKA"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "New hardware skin. Same knobs, presets and layout.",
+    "imageWidth": 480,
+    "imageHeight": 359
+  },
+  {
+    "name": "PITAPUMP",
+    "folder": "PitaPump",
+    "image": "../img/pitapump-480.webp",
+    "subtitle": "Sidechain LFO tool",
+    "description": "Shape the pulse with ten pump curves or draw your own. Sync to the song, trigger from MIDI or follow your kick.",
+    "presets": "105 presets",
+    "category": "Effects",
+    "preview": "pump",
+    "tags": [
+      "105 presets",
+      "Draw mode",
+      "Audio sidechain",
+      "Auto pre-amp",
+      "New skin"
+    ],
+    "nameParts": [
+      "PITA",
+      "PUMP"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "New hardware skin. Same knobs, presets and layout.",
+    "imageWidth": 480,
+    "imageHeight": 316
+  },
+  {
+    "name": "ZHUG",
+    "folder": "Zhug",
+    "image": "../img/zhug-480.webp",
+    "subtitle": "Saturator + widener",
+    "description": "Eight drive types, from warm tube colour to bitcrushed edges. Dial in multiband saturation, stereo width and a focused mono low end. WARMER adds an opto leveling amp with peak reduction, warmth and a gain-reduction meter.",
+    "presets": "118 presets",
+    "category": "Effects",
+    "preview": "drive",
+    "tags": [
+      "118 presets",
+      "WARMER",
+      "4x oversampled",
+      "Multiband",
+      "Bass mono",
+      "New skin"
+    ],
+    "nameParts": [
+      "ZH",
+      "UG"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "WARMER opto leveling amp with peak reduction, gain, warmth, emphasis, mix, compress or limit and a gain-reduction meter, plus a new hardware skin.",
+    "imageWidth": 480,
+    "imageHeight": 276
+  },
+  {
+    "name": "THE FILTERFISH",
+    "folder": "FilterFish",
+    "image": "../img/filterfish-480.webp",
+    "subtitle": "Filter FX",
+    "description": "Animate your sound with creative filters, LFOs and envelopes. Layer chorus, flanger, glitch, delay and reverb, or randomize the whole chain.",
+    "presets": "800 presets",
+    "category": "Effects",
+    "preview": "filter",
+    "tags": [
+      "800 presets",
+      "Many filter types",
+      "Glitch",
+      "Full FX chain"
+    ],
+    "nameParts": [
+      "THE ",
+      "FILTERFISH"
+    ],
+    "version": "1.0",
+    "updated": "",
+    "isNew": false,
+    "whatsNew": "",
+    "imageWidth": 480,
+    "imageHeight": 300
+  },
+  {
+    "name": "KUBE",
+    "folder": "Kube",
+    "image": "../img/kube-480.webp",
+    "subtitle": "Psytrance wavetable synth",
+    "description": "Two wavetable oscillators with 24 KUBE-only tables (growl, yoy, robot and more), or drag and drop your own Serum .wav wavetables. Two warp slots per oscillator, 16-voice unison with blend and width, sub, noise and wavefold, a filter, mod section and FX rack, in a lime-on-black skin.",
+    "presets": "306 presets",
+    "category": "Instruments",
+    "preview": "psy",
+    "tags": [
+      "306 presets",
+      "Serum .wav import",
+      "2 warps per osc",
+      "16-voice unison"
+    ],
+    "nameParts": [
+      "KU",
+      "BE"
+    ],
+    "version": "1.0",
+    "updated": "",
+    "isNew": false,
+    "whatsNew": "",
+    "imageWidth": 480,
+    "imageHeight": 374
+  },
+  {
+    "name": "QUAZI",
+    "folder": "Quazi",
+    "image": "../img/quazi-480.webp",
+    "subtitle": "4-band fuzz",
+    "description": "A clean 4-band crossover feeds each band into its own soft, hard, fuzz or tube distortion, with its own drive and level. Drag the crossovers on the screen. The mix blends each band with its clean self, so half-wet never sounds hollow. Stereo width with MONO BASS and a 3-band EQ (low shelf, bell, high shelf) finish the sound.",
+    "presets": "104 presets",
+    "category": "Effects",
+    "preview": "drive",
+    "tags": [
+      "104 presets",
+      "4 bands x 4 drive types",
+      "4x oversampled",
+      "Stereo width + mono bass",
+      "Post EQ",
+      "New skin"
+    ],
+    "nameParts": [
+      "QUA",
+      "ZI"
+    ],
+    "version": "1.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "New hardware skin. Same knobs, presets and layout.",
+    "imageWidth": 480,
+    "imageHeight": 279
+  },
+  {
+    "name": "SKACID",
+    "folder": "Skacid",
+    "image": "../img/skacid-480.webp",
+    "subtitle": "Acid bassline synth · Special Shigaon Edition",
+    "description": "A squelchy 303-style voice with accent and slide, driven by a 16-step sequencer that keeps evolving with chance, MUTATE, ratchets and swing. Play it as a sequencer, an arpeggiator or from MIDI, then push it through five distortions, OTT, delay and reverb.",
+    "presets": "129 presets",
+    "category": "Instruments",
+    "preview": "acid",
+    "tags": [
+      "129 presets",
+      "Evolving sequencer",
+      "MUTATE",
+      "SEQ · ARP · MIDI",
+      "5 distortions"
+    ],
+    "nameParts": [
+      "SK",
+      "ACID"
+    ],
+    "version": "1.2",
+    "updated": "2026-11-28",
+    "isNew": false,
+    "whatsNew": "The sequencer and arp now play only while you hold a MIDI note.",
+    "imageWidth": 480,
+    "imageHeight": 373
+  },
+  {
+    "name": "SKILTER",
+    "folder": "Skilter",
+    "image": "../img/skilter-480.webp",
+    "subtitle": "Morphing multimode filter",
+    "description": "Morph smoothly from lowpass to bandpass, highpass and notch at 12 to 48 dB, with analog-style resonance that self-oscillates. Move it with an LFO, an envelope follower or a tempo-locked step sequencer, add drive before or after, and watch it on a live spectrum.",
+    "presets": "150 presets",
+    "category": "Effects",
+    "preview": "filter",
+    "tags": [
+      "150 presets",
+      "LP · BP · HP · notch morph",
+      "Self-oscillation",
+      "LFO · envelope · step seq",
+      "Stability fixes",
+      "New skin"
+    ],
+    "nameParts": [
+      "SKIL",
+      "TER"
+    ],
+    "version": "3.0",
+    "updated": "2026-12-14",
+    "isNew": false,
+    "whatsNew": "No more freezes or silence, a much lighter window and a new hardware skin.",
+    "imageWidth": 480,
+    "imageHeight": 364
+  },
+  {
+    "name": "SKWIDE",
+    "folder": "Skwide",
+    "image": "../img/skwide-480.webp",
+    "subtitle": "Phase-safe stereo imager",
+    "description": "Push any sound up to 200% wide and it still sounds full in mono: every bit of width goes into the sides. An allpass spread engine opens up mono synths, the PHASE wheel and DRIFT move the image, DEPTH pulls it near or far, and MONO BASS keeps the low end tight.",
+    "presets": "70 presets",
+    "category": "Effects",
+    "preview": "wide",
+    "tags": [
+      "70 presets",
+      "200% width, mono safe",
+      "Phase wheel + drift",
+      "Haas SUPER WIDE",
+      "Imager + scope"
+    ],
+    "nameParts": [
+      "SK",
+      "WIDE"
+    ],
+    "version": "1.0",
+    "updated": "2026-11-29",
+    "isNew": false,
+    "whatsNew": "A much lighter window on your DAW.",
+    "imageWidth": 480,
+    "imageHeight": 381
+  }
+]

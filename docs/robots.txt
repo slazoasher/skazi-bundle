@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /demo/site.css
+Allow: /demo/studio.css
+Allow: /demo/*.js
+Disallow: /review/
+Disallow: /demo/qa/
+Disallow: /demo/
+
+Sitemap: https://slazoasher.github.io/skazi-bundle/sitemap.xml

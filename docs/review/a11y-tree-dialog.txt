@@ -1,0 +1,21 @@
+- dialog "SKRAZY details":
+  - button "Close plugin details ×": ×
+  - img "SKRAZY interface"
+  - text: Effects / One knob New v1.0
+  - heading "SKRAZY" [level=2]:
+    - text: SK
+    - emphasis: RAZY
+  - paragraph: One CRAZY knob drives a runaway pitch together with a tempo-synced stutter. Up, down, zigzag and rise modes, quantize and smooth, wet/dry mix and a GRAB button that catches the last slice.
+  - paragraph: WHAT’S NEW
+  - paragraph: "New plugin: one CRAZY knob drives a runaway pitch and tempo-synced stutter, with quantize, smooth and GRAB."
+  - link "See the full changelog →":
+    - /url: whats-new/
+  - text: One knob Pitch up to 144 st Stutter 1/8 to 1/64 GRAB New
+  - button "Play concept preview"
+  - link "Included in the free bundle ↓":
+    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest
+  - link "Full plugin page →":
+    - /url: plugins/skrazy/
+  - paragraph: Concept audio demonstrates the website experience; it is not recorded plugin output.
+  - button "← SKWIDE"
+  - button "STB33 →"
