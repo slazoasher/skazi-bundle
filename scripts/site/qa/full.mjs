@@ -146,8 +146,11 @@ try {
   eq(await page.evaluate(() => document.activeElement?.id), 'hero-title', 'back-to-top moves focus to the hero heading');
   eq(await page.locator('#catalog .tool').count(), plugins.length, 'catalog renders all 27 cards');
   eq(await page.locator('.tool-flag.is-updated').count(), 0, 'catalog has no Updated badges');
-  eq(await visibleCount(page), 8, 'default desktop shows 8 cards');
-  ok((await page.locator('#result-count').textContent()).includes('8 OF 27'), 'default result count is 8 of 27');
+  eq(await page.locator('.featured-section, #featured').count(), 0, 'featured shortlist is removed');
+  ok(await page.evaluate(() => document.querySelector('#lab')?.closest('section')?.nextElementSibling?.id === 'collection'), 'all 27 plugin catalogue follows Studio');
+  eq(await visibleCount(page), 27, 'desktop shows all 27 cards by default');
+  ok((await page.locator('#result-count').textContent()).includes('27 OF 27'), 'default result count is 27 of 27');
+  eq(await page.locator('#catalog-more').count(), 0, 'show-more control is removed');
 
   const categoryCounts = { Instruments: 0, Effects: 0, MIDI: 0, New: 0 };
   for (const plugin of plugins) categoryCounts[plugin.category]++;
@@ -176,21 +179,11 @@ try {
   ok(await page.locator('#catalog-empty').isVisible(), 'empty state is visible');
   await page.locator('#clear-filters').click();
   await page.waitForTimeout(120);
-  eq(await visibleCount(page), 8, 'clear filters restores default view');
+  eq(await visibleCount(page), 27, 'clear filters restores all 27 cards');
   ok(!(await page.locator('#catalog-empty').isVisible()), 'empty state hides after clear');
-
-  await page.locator('#catalog-more').click();
-  await page.waitForTimeout(250);
-  eq(await visibleCount(page), 27, 'show all reveals 27 cards');
-  ok((await page.locator('#catalog-more').textContent()).includes('fewer'), 'show all button flips to fewer');
   ok((await waitImages(page, '#catalog img')).length === 0, 'all 27 card images load');
-  await page.locator('#catalog-more').click();
-  await page.waitForTimeout(150);
-  eq(await visibleCount(page), 8, 'show fewer returns to 8 cards');
 
   // Every plugin dialog, its metadata and focus return.
-  await page.locator('#catalog-more').click();
-  await page.waitForTimeout(150);
   let dialogCheck = 0;
   for (const plugin of plugins) {
     const card = page.locator(`#catalog [data-plugin="${plugin.folder}"]`);
@@ -655,6 +648,9 @@ try {
   await draftPage.reload({ waitUntil: 'networkidle' });
   await draftPage.waitForTimeout(400);
   ok(await draftPage.locator('#restore-banner').isVisible(), 'draft banner appears');
+  eq((await draftPage.locator('.restore-title').innerText()).trim(), 'Restore your last session?', 'restore banner has the redesigned title');
+  ok((await draftPage.locator('#restore-time').textContent()).trim().length > 0, 'restore banner shows the saved time');
+  ok((await draftPage.locator('#restore-detail').textContent()).includes('155 BPM'), 'restore banner shows saved session details');
   eq(await draftPage.locator('#transport').getAttribute('aria-label'), 'Play', 'draft restore does not autoplay');
   await draftPage.locator('#restore-apply').click();
   await draftPage.waitForTimeout(200);
@@ -752,6 +748,10 @@ try {
   ok(await themePage.locator('.hero-wordmark .logo-for-light').isVisible(), 'light theme shows the gold hero logo');
   eq(await themePage.locator('.hero-wordmark .logo-for-dark').isVisible(), false, 'light theme hides the dark hero logo');
   eq(await themePage.locator('.hero-art > .hero-color-reveal').evaluate(el => getComputedStyle(el).opacity), '1', 'light theme shows the colorful hero portrait');
+  eq(await themePage.locator('.studio-brand-mark').evaluate(el => getComputedStyle(el).display), 'grid', 'studio brand mark renders in light theme');
+  eq(await themePage.locator('.studio-product-name').evaluate(el => getComputedStyle(el).color), 'rgb(16, 18, 24)', 'studio title uses dark ink in light theme');
+  ok(await themePage.evaluate(() => { const head = document.querySelector('.arranger-track-head'); const row = head.closest('.arranger-track'); return head.getBoundingClientRect().height <= row.getBoundingClientRect().height + 1; }), 'studio track head fits its row');
+  eq(await themePage.locator('#restore-banner').count(), 1, 'restore banner region exists');
   ok((await themePage.locator('.hero-wordmark .logo-for-light').getAttribute('src')).includes('skazi-hero-logo-light.webp'), 'light theme uses the high-resolution red logo asset');
   await themePage.locator('#theme-toggle').click();
   await themePage.waitForTimeout(150);
@@ -802,6 +802,7 @@ try {
   await lightPage.waitForTimeout(300);
   eq(await lightPage.evaluate(() => document.documentElement.dataset.theme), 'light', 'auto theme resolves light under a light OS');
   ok(await lightPage.locator('.hero-wordmark .logo-for-light').isVisible(), 'light OS shows the light-theme logo on first paint');
+  ok(await lightPage.evaluate(async () => { const img = new Image(); img.src = 'img/skazi-artist-1280.webp'; await img.decode(); const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0); const corner = ctx.getImageData(0, 0, 1, 1).data[3]; const bottom = ctx.getImageData(Math.floor(canvas.width / 2), canvas.height - 1, 1, 1).data[3]; return corner === 0 && bottom === 0; }), 'hero portrait cutout is transparent with a faded bottom edge');
   await lightPage.keyboard.press('Tab');
   eq(await lightPage.evaluate(() => getComputedStyle(document.activeElement).outlineColor), 'rgb(16, 18, 24)', 'light theme focus ring is visible');
   await lightPage.locator('#catalog .tool').first().hover();

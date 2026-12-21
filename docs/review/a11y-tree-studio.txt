@@ -1,4 +1,4 @@
-- text: SKAZI STUDIO
+- text: SKAZI SKAZI STUDIO
 - group "Session history":
   - button "Undo last edit" [disabled]: Undo
   - button "Redo last edit" [disabled]: Redo

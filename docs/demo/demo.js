@@ -8,7 +8,7 @@ const initialSectionHash=location.hash;let initialAnchorInterrupted=false;
 for(const eventName of ['wheel','touchstart','pointerdown','keydown'])addEventListener(eventName,()=>{initialAnchorInterrupted=true;},{once:true,passive:true});
 function alignInitialSection(){if(!initialSectionHash||initialSectionHash==='#'||initialAnchorInterrupted||location.hash!==initialSectionHash)return;let target;try{target=document.getElementById(decodeURIComponent(initialSectionHash.slice(1)));}catch{return;}if(target)target.scrollIntoView({behavior:'instant',block:'start'});}
 function settleInitialSection(){Promise.resolve(document.fonts?.ready).then(()=>requestAnimationFrame(alignInitialSection));}
-let plugins=[],filter='All',activeAudio=null,activeButton=null,showAll=false;
+let plugins=[],filter='All',activeAudio=null,activeButton=null;
 const DEFAULT_TRACK_PLUGINS={kick:'Kickass',bass:'Subich',acid:'Skacid',space:'Tahini',fx:'Salat'};
 const trackPlugins={...DEFAULT_TRACK_PLUGINS};
 const dialog=$('#plugin-dialog');
@@ -29,15 +29,9 @@ function render(){
   const categoryMatch=filter==='All'||filter==='New'&&card.dataset.new==='true'||category===filter||groups[filter]?.includes(folder);
   return categoryMatch&&(!query||card.dataset.search.includes(query));
  });
- const compact=matchMedia('(max-width: 900px)').matches;
- const limit=compact?6:8;
- const shown=!showAll&&filter==='All'&&!query?matches.slice(0,limit):matches;
+ const shown=matches;
  cards.forEach(card=>{card.hidden=true;});
  shown.forEach(card=>{card.hidden=false;});
- const more=$('#catalog-more');
- more.hidden=filter!=='All'||Boolean(query)||matches.length<=limit;
- more.setAttribute('aria-expanded',String(showAll));
- more.innerHTML=showAll?'Show fewer plugins <span aria-hidden="true">&uarr;</span>':'Show all '+cards.length+' plugins <span aria-hidden="true">&darr;</span>';
  $('#result-count').textContent=shown.length+' OF '+matches.length+' TOOLS / '+filter.toUpperCase();
  const empty=$('#catalog-empty');
  if(empty)empty.hidden=matches.length>0;
@@ -63,8 +57,8 @@ function openPlugin(folder,trigger){
  dialog.showModal();
 }
 $('#close-dialog').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{stopPreview();lastPluginTrigger?.focus({preventScroll:true});});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('keydown',e=>{if(!dialog.open)return;const map={ArrowRight:'#detail-next',ArrowLeft:'#detail-prev'};if(!map[e.key]||e.target.matches('input,textarea,select'))return;e.preventDefault();$(map[e.key]).click();});
-$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;showAll=false;$$('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
-const clearFilters=$('#clear-filters');if(clearFilters)clearFilters.onclick=()=>{filter='All';showAll=false;$('#search').value='';$('#search-hint').hidden=true;$$('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='All')));render();};const search=$('#search'),searchHint=$('#search-hint');
+$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
+const clearFilters=$('#clear-filters');if(clearFilters)clearFilters.onclick=()=>{filter='All';$('#search').value='';$('#search-hint').hidden=true;$$('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='All')));render();};const search=$('#search'),searchHint=$('#search-hint');
 const englishSearch=/[^A-Za-z0-9 .&'’+_\-/]/g;
 function cleanSearch(){const before=search.value,caret=search.selectionStart??before.length,clean=before.replace(englishSearch,''),nextCaret=before.slice(0,caret).replace(englishSearch,'').length;if(clean!==before){search.value=clean;search.setSelectionRange(nextCaret,nextCaret);searchHint.hidden=false;}else searchHint.hidden=true;render();}
 search.addEventListener('compositionend',cleanSearch);
@@ -72,7 +66,7 @@ search.addEventListener('input',event=>{if(!event.isComposing)cleanSearch();});
 search.addEventListener('paste',e=>{const pasted=e.clipboardData?.getData('text')||'';const clean=pasted.replace(englishSearch,'');if(clean===pasted)return;e.preventDefault();search.setRangeText(clean,search.selectionStart,search.selectionEnd,'end');searchHint.hidden=false;render();});
 $$('#catalog .tool').forEach(button=>button.onclick=()=>openPlugin(button.dataset.plugin,button));
 render();
-fetch(new URL('plugins.json',siteAssetBase)).then(r=>{if(!r.ok)throw Error('catalog');return r.json();}).then(data=>{plugins=data.map(p=>({...p,image:new URL(p.image,siteAssetBase).href}));initTrackPluginControls();renderStudioRack(plugins);const featured=[['Subich','01 / FEEL THE LOW END','A focused foundation for your next bassline.'],['Skacid','02 / FOLLOW THE ACID','Accent, slide, and a sequence that keeps moving.'],['Tahini','03 / OPEN UP THE SPACE','Give a simple idea somewhere to go.']];$('#featured').innerHTML=featured.map(([folder,label,line])=>{const p=plugins.find(x=>x.folder===folder);return `<article class="feature"><button class="feature-image feature-open" data-plugin="${folder}" aria-haspopup="dialog" aria-controls="plugin-dialog"><img src="${p.image.replace('-480','-960')}" alt="${escapeText(p.name)} interface" loading="lazy"><span class="tool-open-icon" aria-hidden="true">${expandIcon}</span></button><div class="micro">${label}</div><h3>${pluginName(p)}</h3><p>${line}</p></article>`;}).join('');$$('#featured [data-plugin]').forEach(b=>b.onclick=()=>openPlugin(b.dataset.plugin));render();settleInitialSection();const deepPlugin=new URLSearchParams(location.search).get('plugin');if(deepPlugin&&plugins.some(p=>p.folder===deepPlugin))requestAnimationFrame(()=>openPlugin(deepPlugin));}).catch(()=>{const status=$('#result-count');if(status)status.textContent='The plugin details could not load. The full list is still available below.';const rack=$('#studio-plugin-rack');if(rack)rack.textContent='The plugin rack could not load. Refresh to try again.';render();});
+fetch(new URL('plugins.json',siteAssetBase)).then(r=>{if(!r.ok)throw Error('catalog');return r.json();}).then(data=>{plugins=data.map(p=>({...p,image:new URL(p.image,siteAssetBase).href}));initTrackPluginControls();renderStudioRack(plugins);render();settleInitialSection();const deepPlugin=new URLSearchParams(location.search).get('plugin');if(deepPlugin&&plugins.some(p=>p.folder===deepPlugin))requestAnimationFrame(()=>openPlugin(deepPlugin));}).catch(()=>{const status=$('#result-count');if(status)status.textContent='The plugin details could not load. The full list is still available below.';const rack=$('#studio-plugin-rack');if(rack)rack.textContent='The plugin rack could not load. Refresh to try again.';render();});
 // A synchronized, original browser synthesizer sketch. No plugin output claims.
 const channelPanners={},trackSettings={},presetDrafts=new Map();
 const channelGains={},channelAnalysers={},channelMeterBuffers={},meterSmoothing={};let playStart=0;let analyser=null;let ctx=null,master=null,timer=null,nextTime=0,step=0,running=false,starting=false,paused=false,pausing=false,runGeneration=0;const activeVoices=new Set();const layers={kick:true,bass:true,acid:false,space:false,fx:false};let beat=60/138;
@@ -198,7 +192,6 @@ document.addEventListener('studio-audio-started',requestStageDraw);document.addE
 const stageObserver=new IntersectionObserver(entries=>{scopeVisible=entries[0].isIntersecting;$('#lab').classList.toggle('studio-in-view',scopeVisible);if(scopeVisible&&!visualFrame)visualFrame=requestAnimationFrame(drawStage);else if(!scopeVisible){cancelAnimationFrame(visualFrame);visualFrame=0;}});stageObserver.observe($('#lab'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&scopeVisible&&!visualFrame)visualFrame=requestAnimationFrame(drawStage);});
 
-$('#catalog-more').onclick=()=>{showAll=!showAll;render();if(!showAll)$('#catalog-more').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
 $('#mobile-menu').onclick=()=>{const open=$('#mobile-menu').getAttribute('aria-expanded')!=='true';$('#mobile-menu').setAttribute('aria-expanded',String(open));$('header').classList.toggle('menu-open',open);};
 $$('#main-navigation a').forEach(a=>a.addEventListener('click',()=>{$('#mobile-menu').setAttribute('aria-expanded','false');$('header').classList.remove('menu-open');}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('header').classList.contains('menu-open'))$('#mobile-menu').focus();$('#mobile-menu').setAttribute('aria-expanded','false');$('header').classList.remove('menu-open');}});
@@ -346,6 +339,7 @@ function hideRestoreBanner(){const banner=$('#restore-banner');if(banner)banner.
 function showRestoreBanner(draft){
  savedDraft=draft;const banner=$('#restore-banner');if(!banner)return;
  const time=$('#restore-time');if(time)time.textContent=formatDraftTime(draft.savedAt);
+ const detail=$('#restore-detail');if(detail){const names={roll:'Forest signal',acid:'Acid',minimal:'After hours'};const bits=[];if(Number.isFinite(Number(draft.tempo)))bits.push(Math.round(Number(draft.tempo))+' BPM');if(names[draft.session])bits.push(names[draft.session]);if(draft.session&&window.SkaziStudio?.barsFor)bits.push(window.SkaziStudio.barsFor(draft.session)+' bars');detail.textContent=bits.length?' · '+bits.join(' · '):'';}
  banner.hidden=false;
 }
 function restoreDraft(){

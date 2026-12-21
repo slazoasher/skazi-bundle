@@ -43,7 +43,7 @@
     - text: TRY IT IN
     - emphasis: YOUR BROWSER.
   - paragraph: Five playable layers, right in the browser. No install needed.
-  - text: SKAZI STUDIO
+  - text: SKAZI SKAZI STUDIO
   - group "Session history":
     - button "Undo last edit" [disabled]: Undo
     - button "Redo last edit" [disabled]: Redo
@@ -272,35 +272,6 @@
     - button "Keys SUBICH"
   - button "Advanced"
   - text: Forest signal loaded. Make it yours.
-  - paragraph: FEATURED PLUGINS
-  - heading "START WITH THESE THREE." [level=2]:
-    - text: START WITH
-    - emphasis: THESE THREE.
-  - paragraph: Three different ways in. Open any of them.
-  - article:
-    - button "SUBICH interface":
-      - img "SUBICH interface"
-    - text: 01 / FEEL THE LOW END
-    - heading "SUBICH" [level=3]:
-      - text: SUB
-      - emphasis: ICH
-    - paragraph: A focused foundation for your next bassline.
-  - article:
-    - button "SKACID interface":
-      - img "SKACID interface"
-    - text: 02 / FOLLOW THE ACID
-    - heading "SKACID" [level=3]:
-      - text: SK
-      - emphasis: ACID
-    - paragraph: Accent, slide, and a sequence that keeps moving.
-  - article:
-    - button "TAHINI interface":
-      - img "TAHINI interface"
-    - text: 03 / OPEN UP THE SPACE
-    - heading "TAHINI" [level=3]:
-      - text: TAH
-      - emphasis: INI
-    - paragraph: Give a simple idea somewhere to go.
   - paragraph: THE COLLECTION
   - heading "ALL 27 PLUGINS." [level=2]:
     - text: ALL 27
@@ -320,7 +291,7 @@
     - button "Movement"
     - button "New"
   - searchbox "Search plugins"
-  - paragraph: 8 OF 27 TOOLS / ALL
+  - paragraph: 27 OF 27 TOOLS / ALL
   - button "SKRAZY interface New Effects One knob SKRAZY One-knob pitch + stutter":
     - img "SKRAZY interface"
     - text: New Effects One knob
@@ -377,7 +348,139 @@
       - text: S-
       - emphasis: QUALIZER
     - paragraph: 6-band dynamic EQ + tube EQ
-  - button "Show all 27 plugins"
+  - button "SKAZI REVERB interface Effects 75 presets SKAZI REVERB Mega reverb machine":
+    - img "SKAZI REVERB interface"
+    - text: Effects 75 presets
+    - heading "SKAZI REVERB" [level=3]:
+      - text: SKAZI
+      - emphasis: REVERB
+    - paragraph: Mega reverb machine
+  - button "BULLY interface Instruments 577 presets BULLY Analog-character wavetable monster":
+    - img "BULLY interface"
+    - text: Instruments 577 presets
+    - heading "BULLY" [level=3]:
+      - text: BUL
+      - emphasis: LY
+    - paragraph: Analog-character wavetable monster
+  - button "SKAZI interface Instruments 3,650 presets SKAZI Psy / acid / VA synth":
+    - img "SKAZI interface"
+    - text: Instruments 3,650 presets
+    - heading "SKAZI" [level=3]:
+      - text: SKA
+      - emphasis: ZI
+    - paragraph: Psy / acid / VA synth
+  - button "BAMBA interface Instruments 260 presets BAMBA Riser & uplift maker":
+    - img "BAMBA interface"
+    - text: Instruments 260 presets
+    - heading "BAMBA" [level=3]:
+      - text: BAM
+      - emphasis: BA
+    - paragraph: Riser & uplift maker
+  - button "TAHINI interface Effects 276 presets TAHINI Space delay + reverb":
+    - img "TAHINI interface"
+    - text: Effects 276 presets
+    - heading "TAHINI" [level=3]:
+      - text: TAH
+      - emphasis: INI
+    - paragraph: Space delay + reverb
+  - button "TBON 303 interface Instruments 544 presets TBON 303 Acid bass line synth":
+    - img "TBON 303 interface"
+    - text: Instruments 544 presets
+    - heading "TBON 303" [level=3]:
+      - text: TBON
+      - emphasis: "303"
+    - paragraph: Acid bass line synth
+  - button "SALAT interface Effects 104 presets SALAT Glitch multi-FX + RISE":
+    - img "SALAT interface"
+    - text: Effects 104 presets
+    - heading "SALAT" [level=3]:
+      - text: SA
+      - emphasis: LAT
+    - paragraph: Glitch multi-FX + RISE
+  - button "MIDI GOD interface MIDI 126 presets MIDI GOD MIDI pattern generator + audio to MIDI":
+    - img "MIDI GOD interface"
+    - text: MIDI 126 presets
+    - heading "MIDI GOD" [level=3]:
+      - text: MIDI
+      - emphasis: GOD
+    - paragraph: MIDI pattern generator + audio to MIDI
+  - button "KICKASS interface Instruments 50 presets KICKASS Kick drum synth":
+    - img "KICKASS interface"
+    - text: Instruments 50 presets
+    - heading "KICKASS" [level=3]:
+      - text: KICK
+      - emphasis: ASS
+    - paragraph: Kick drum synth
+  - button "SUBICH interface Instruments 1,200 presets SUBICH Bass + sub bass synth":
+    - img "SUBICH interface"
+    - text: Instruments 1,200 presets
+    - heading "SUBICH" [level=3]:
+      - text: SUB
+      - emphasis: ICH
+    - paragraph: Bass + sub bass synth
+  - button "SHAKSUKA interface Effects 509 presets SHAKSUKA Random chop & glitch FX":
+    - img "SHAKSUKA interface"
+    - text: Effects 509 presets
+    - heading "SHAKSUKA" [level=3]:
+      - text: SHAK
+      - emphasis: SUKA
+    - paragraph: Random chop & glitch FX
+  - button "PITAPUMP interface Effects 105 presets PITAPUMP Sidechain LFO tool":
+    - img "PITAPUMP interface"
+    - text: Effects 105 presets
+    - heading "PITAPUMP" [level=3]:
+      - text: PITA
+      - emphasis: PUMP
+    - paragraph: Sidechain LFO tool
+  - button "ZHUG interface Effects 118 presets ZHUG Saturator + widener":
+    - img "ZHUG interface"
+    - text: Effects 118 presets
+    - heading "ZHUG" [level=3]:
+      - text: ZH
+      - emphasis: UG
+    - paragraph: Saturator + widener
+  - button "THE FILTERFISH interface Effects 800 presets THE FILTERFISH Filter FX":
+    - img "THE FILTERFISH interface"
+    - text: Effects 800 presets
+    - heading "THE FILTERFISH" [level=3]:
+      - text: THE
+      - emphasis: FILTERFISH
+    - paragraph: Filter FX
+  - button "KUBE interface Instruments 306 presets KUBE Psytrance wavetable synth":
+    - img "KUBE interface"
+    - text: Instruments 306 presets
+    - heading "KUBE" [level=3]:
+      - text: KU
+      - emphasis: BE
+    - paragraph: Psytrance wavetable synth
+  - button "QUAZI interface Effects 104 presets QUAZI 4-band fuzz":
+    - img "QUAZI interface"
+    - text: Effects 104 presets
+    - heading "QUAZI" [level=3]:
+      - text: QUA
+      - emphasis: ZI
+    - paragraph: 4-band fuzz
+  - button "SKACID interface Instruments 129 presets SKACID Acid bassline synth · Special Shigaon Edition":
+    - img "SKACID interface"
+    - text: Instruments 129 presets
+    - heading "SKACID" [level=3]:
+      - text: SK
+      - emphasis: ACID
+    - paragraph: Acid bassline synth · Special Shigaon Edition
+  - button "SKILTER interface Effects 150 presets SKILTER Morphing multimode filter":
+    - img "SKILTER interface"
+    - text: Effects 150 presets
+    - heading "SKILTER" [level=3]:
+      - text: SKIL
+      - emphasis: TER
+    - paragraph: Morphing multimode filter
+  - button "SKWIDE interface Effects 70 presets SKWIDE Phase-safe stereo imager":
+    - img "SKWIDE interface"
+    - text: Effects 70 presets
+    - heading "SKWIDE" [level=3]:
+      - text: SK
+      - emphasis: WIDE
+    - paragraph: Phase-safe stereo imager
   - region "WATCH THEM IN ACTION.":
     - paragraph: WATCH
     - heading "WATCH THEM IN ACTION." [level=2]:

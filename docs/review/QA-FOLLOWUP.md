@@ -166,3 +166,8 @@ Extended liquid glass from the news cards to the whole site and Studio: header/n
 ## Light theme, theme selector, accessibility controls and hero polish - 21 December 2026
 
 Added an Auto/Light/Dark theme selector (persisted, follows the OS by default) and a white liquid-glass light theme, an icon-only accessibility dialog (high contrast, reduce motion, text sizes, reset), a bare high-resolution red hero logo, transparent color cutouts of the SKAZI hero and story portraits, icon-only header controls and a light-theme hover/focus audit. Chromium 677, Firefox 677, WebKit 669, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 58.
+
+
+## Studio Liquid Glass 2.0, restore banner, full catalogue and cleaner hero cutout - 21 December 2026
+
+Re-cut the hero portrait with cleaner hair edges and a bottom fade, redesigned SKAZI Studio with theme-aware Liquid Glass tokens and a new title lockup, rebuilt the restore-session banner as a glass card with session details, and removed the "START WITH THESE THREE" shortlist so all 27 plugins follow Studio directly. Chromium 685, Firefox 685, WebKit 677, touch 28, accessibility tree 18, axe 0 (including the expanded Studio in both themes). See Revision 59.
