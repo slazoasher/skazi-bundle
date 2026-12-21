@@ -101,19 +101,6 @@
     if (release) write('sessionStorage', cacheKey, JSON.stringify({ tag_name: release.tag_name, published_at: release.published_at, assets: release.assets }));
   });
 
-  const winDownload = document.getElementById('windows-download');
-  const winNote = document.getElementById('windows-note');
-  const macDownload = document.getElementById('mac-download');
-  const macNote = document.getElementById('mac-note');
-  if (winDownload && winNote) {
-    winDownload.addEventListener('click', () => { winNote.hidden = false; });
-    winNote.querySelector('button')?.addEventListener('click', () => { winNote.hidden = true; winDownload.focus(); });
-  }
-  if (macDownload && macNote) {
-    macDownload.addEventListener('click', () => { macNote.hidden = false; });
-    macNote.querySelector('button')?.addEventListener('click', () => { macNote.hidden = true; macDownload.focus(); });
-  }
-
   if (mobile && hero) {
     const update = () => {
       const narrow = matchMedia('(max-width: 900px)').matches;
@@ -138,7 +125,7 @@
       if (typeof downloadDialog.showModal === 'function') {
         if (!downloadDialog.open) downloadDialog.showModal();
       } else {
-        location.hash = 'download';
+        location.href = releasePage;
       }
     };
     for (const trigger of [hero, headerDownload]) {
@@ -156,6 +143,16 @@
     }
     for (const link of [popupWindows, popupMac]) {
       link?.addEventListener('click', () => setTimeout(() => downloadDialog.close(), 160));
+    }
+    document.addEventListener('click', event => {
+      const link = event.target.closest('#detail-download');
+      if (!link) return;
+      event.preventDefault();
+      document.getElementById('plugin-dialog')?.close?.();
+      (headerDownload || hero)?.click();
+    });
+    if (new URLSearchParams(location.search).has('download')) {
+      requestAnimationFrame(() => openDownload(headerDownload || hero));
     }
   }
 

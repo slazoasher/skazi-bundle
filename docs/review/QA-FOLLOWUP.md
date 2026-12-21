@@ -171,3 +171,8 @@ Added an Auto/Light/Dark theme selector (persisted, follows the OS by default) a
 ## Studio Liquid Glass 2.0, restore banner, full catalogue and cleaner hero cutout - 21 December 2026
 
 Re-cut the hero portrait with cleaner hair edges and a bottom fade, redesigned SKAZI Studio with theme-aware Liquid Glass tokens and a new title lockup, rebuilt the restore-session banner as a glass card with session details, and removed the "START WITH THESE THREE" shortlist so all 27 plugins follow Studio directly. Chromium 685, Firefox 685, WebKit 677, touch 28, accessibility tree 18, axe 0 (including the expanded Studio in both themes). See Revision 59.
+
+
+## Demo-only studio, removed bottom download section, clean hero cutout and minimal header - 21 December 2026
+
+Decontaminated the hero cutout edges, removed the redundant bottom download section (download lives at the top and in the popup), stripped the Studio back to a browser demo (no restore, project files, draft persistence or export), rebuilt the Studio top bar to be minimal and put the same logo size and clean technical copy across both themes. Chromium 658, Firefox 658, WebKit 652, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 60.

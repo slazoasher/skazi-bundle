@@ -49,7 +49,7 @@ function openPlugin(folder,trigger){
  const version=p.version?'<span class="dialog-flag">v'+escapeText(p.version)+'</span>':'';
  const updated=''; const newFlag=p.isNew?'<span class="dialog-flag is-new">New</span>':'';
  const whatsNew=p.whatsNew?'<div class="dialog-whats-new"><p class="micro">WHAT\u2019S NEW</p><p>'+escapeText(p.whatsNew)+'</p><a class="text-link" href="whats-new/">See the full changelog \u2192</a></div>':'';
- $('#plugin-details').innerHTML='<img class="detail-image" src="'+image960+'" srcset="'+image480+' 480w, '+image960+' 960w" sizes="(max-width: 700px) 88vw, 760px" width="960" height="'+Math.round((p.imageHeight||345)*2)+'" alt="'+escapeText(p.name)+' interface" decoding="async"><span class="micro">'+escapeText(p.category)+' / '+escapeText(p.presets)+'</span><div class="dialog-flags">'+newFlag+version+updated+'</div><h2 id="plugin-title">'+pluginName(p)+'</h2><p>'+escapeText(p.description)+'</p>'+whatsNew+'<div class="tags">'+p.tags.map(t=>'<span>'+escapeText(t)+'</span>').join('')+'</div><div class="dialog-actions">'+(p.preview?'<button class="button media-action" id="detail-play" aria-pressed="false"><svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>Play concept preview</span></button>':'')+'<a class="text-link" id="detail-download" href="#download">Included in the free bundle \u2193</a><a class="text-link" id="detail-page" href="plugins/'+p.folder.toLowerCase()+'/">Full plugin page \u2192</a></div><p class="note">Concept audio demonstrates the website experience; it is not recorded plugin output.</p><div class="dialog-nav"><button type="button" id="detail-prev" data-goto="'+prev.folder+'">\u2190 '+escapeText(prev.name)+'</button><button type="button" id="detail-next" data-goto="'+next.folder+'">'+escapeText(next.name)+' \u2192</button></div>';
+ $('#plugin-details').innerHTML='<img class="detail-image" src="'+image960+'" srcset="'+image480+' 480w, '+image960+' 960w" sizes="(max-width: 700px) 88vw, 760px" width="960" height="'+Math.round((p.imageHeight||345)*2)+'" alt="'+escapeText(p.name)+' interface" decoding="async"><span class="micro">'+escapeText(p.category)+' / '+escapeText(p.presets)+'</span><div class="dialog-flags">'+newFlag+version+updated+'</div><h2 id="plugin-title">'+pluginName(p)+'</h2><p>'+escapeText(p.description)+'</p>'+whatsNew+'<div class="tags">'+p.tags.map(t=>'<span>'+escapeText(t)+'</span>').join('')+'</div><div class="dialog-actions">'+(p.preview?'<button class="button media-action" id="detail-play" aria-pressed="false"><svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><span>Play concept preview</span></button>':'')+'<a class="text-link" id="detail-download" href="https://github.com/slazoasher/skazi-bundle/releases/latest" target="_blank" rel="noopener noreferrer">Included in the free bundle \u2193</a><a class="text-link" id="detail-page" href="plugins/'+p.folder.toLowerCase()+'/">Full plugin page \u2192</a></div><p class="note">Concept audio demonstrates the website experience; it is not recorded plugin output.</p><div class="dialog-nav"><button type="button" id="detail-prev" data-goto="'+prev.folder+'">\u2190 '+escapeText(prev.name)+'</button><button type="button" id="detail-next" data-goto="'+next.folder+'">'+escapeText(next.name)+' \u2192</button></div>';
  if(p.preview)$('#detail-play').onclick=()=>playPreview(p.preview,$('#detail-play'));
  $('#detail-download').onclick=()=>{stopPreview();dialog.close();};
  $('#detail-prev').onclick=()=>openPlugin(prev.folder,$('#detail-prev'));
@@ -110,7 +110,7 @@ async function startLoop(){
   if(!resume){playStart=ctx.currentTime+.05;step=0;nextTime=playStart;}
   document.dispatchEvent(new Event('studio-audio-started'));
   schedule();timer=setInterval(schedule,25);$('#session-state').textContent='PLAYING';$('#lab').classList.add('is-playing');$('#lab').classList.remove('is-paused');
-  setTransport('pause');$('#drop-status').textContent=resume?'Resumed. Keep shaping your sound.':'Native KICKASS · SUBICH · SKACID voices ready.';return true;
+  setTransport('pause');$('#drop-status').textContent=resume?'Resumed.':'Original voices ready.';return true;
  }catch{if(generation===runGeneration){setTransport('retry');$('#drop-status').textContent='Audio could not start. Press Retry audio to try again.';}return false;}
  finally{if(generation===runGeneration){starting=false;$('#transport').removeAttribute('aria-busy');}}
 }
@@ -139,22 +139,22 @@ function stopLoop(){
 $('#transport').onclick=()=>running?pauseLoop():starting?stopLoop():startLoop();$$('[data-layer]').forEach(b=>b.onclick=()=>{const key=b.dataset.layer;layers[key]=!layers[key];b.setAttribute('aria-pressed',String(layers[key]));b.title=(layers[key]?'Mute ':'Enable ')+key;updateLayers();});
 // A/B effect demonstration using the same source and a browser delay.
 function stopCompare(){}
-const dawHelp={'Ableton Live':'Open Settings → Plug-ins, enable VST3, and rescan. Find SKAZI in the browser under Plug-ins.','FL Studio':'Open Options → Manage plugins and run Find installed plugins. Add a SKAZI instrument or effect from the plugin list.','Logic Pro':'Find instruments under AU Instruments and effects under Audio FX. Use Plug-in Manager to check their status.','Cubase':'Open Studio → VST Plug-in Manager. Rescan if needed, then search for SKAZI in your instruments or effects.','Reaper':'Open Preferences → Plug-ins → VST and rescan. Search for SKAZI in the FX browser.','Bitwig Studio':'Check Settings → Locations → Plug-in Locations, then search for SKAZI in the browser.','Studio One':'Open the browser’s Instruments or Effects tab and search for SKAZI. Restart or rescan if newly installed plugins are missing.'};function selectDaw(name){$('#daw-help').textContent=dawHelp[name];$('#selected-daw').textContent='in '+name;$$('[data-daw]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.daw===name)));}$$('[data-daw]').forEach(b=>b.onclick=()=>selectDaw(b.dataset.daw));selectDaw('Ableton Live');
+
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();stopLoop();stopCompare();}});
 
 // Audio-driven visual stage and one-bar-at-a-time arrangement.
 let buildTimers=[],buildBusy=false;
 function updateLayers(){if(ctx){for(const key of Object.keys(layers)){channelGains[key]?.gain.setTargetAtTime(layers[key]?channelLevels[key]**2:0,Math.max(ctx.currentTime,scheduledLayerTime),.015);}} $('#session-layers').textContent=Object.keys(layers).filter(k=>layers[k]).join(' + ').toUpperCase()||'ALL CHANNELS MUTED';$$('[data-track]').forEach(row=>row.classList.toggle('track-muted',!layers[row.dataset.track])); }
-function setBuildLabel(label){const button=$('#build-drop');button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/></svg>';button.setAttribute('aria-label',label);button.title=label;if(label==='Building…')button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');}
-function cancelBuild(){buildTimers.forEach(clearTimeout);buildTimers=[];buildBusy=false;$('#build-drop').disabled=false;setBuildLabel('Build the drop');$('#drop-status').textContent='Add layers yourself, or let the energy build.';}
+function setBuildLabel(label){const button=$('#build-drop');if(!button)return;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/></svg>';button.setAttribute('aria-label',label);button.title=label;if(label==='Building…')button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');}
+function cancelBuild(){buildTimers.forEach(clearTimeout);buildTimers=[];buildBusy=false;const buildCancel=$('#build-drop');if(buildCancel)buildCancel.disabled=false;setBuildLabel('Build the drop');$('#drop-status').textContent='Ready.';}
 function setLayer(key,on){layers[key]=on;const b=document.querySelector('[data-layer="'+key+'"]');b.setAttribute('aria-pressed',String(on));b.title=(on?'Mute ':'Enable ')+key;updateLayers();}
 let buildStage=-1;
 function advanceBuild(time){
  scheduledLayerTime=time;buildStage++;const keys=['kick','bass','acid','space','fx'];keys.forEach((key,i)=>setLayer(key,i<=buildStage));
- $('#drop-status').textContent=['Kick first. Feel the pulse.','Bring in the rolling low end.','Let the acid through.','Open up the space.','Full groove. Make it yours.'][buildStage];
- scheduledLayerTime=0;if(buildStage===4){buildBusy=false;$('#build-drop').disabled=false;setBuildLabel('Build again');$('#session-state').textContent='FULL MIX';}
+ $('#drop-status').textContent=['Kick enabled.','Bass enabled.','Acid enabled.','Space enabled.','Full mix.'][buildStage];
+ scheduledLayerTime=0;if(buildStage===4){buildBusy=false;const buildDone=$('#build-drop');if(buildDone)buildDone.disabled=false;setBuildLabel('Build again');$('#session-state').textContent='FULL MIX';}
 }
-$('#build-drop').onclick=async()=>{if(buildBusy)return;cancelBuild();if(!running)await startLoop();if(!running)return;buildBusy=true;buildStage=-1;$('#build-drop').disabled=true;setBuildLabel('Building…');$('#drop-status').textContent='Build queued for the next bar.';};
+const buildDropButton=$('#build-drop');if(buildDropButton)buildDropButton.onclick=async()=>{if(buildBusy)return;cancelBuild();if(!running)await startLoop();if(!running)return;buildBusy=true;buildStage=-1;buildDropButton.disabled=true;setBuildLabel('Building…');$('#drop-status').textContent='Build queued for the next bar.';};
 const canvas=$('#sound-canvas'),paint=canvas.getContext('2d');let visualFrame=0,scopeVisible=false,lastVisualTime=0;
 const scopeBins=new Uint8Array(1024),masterSamples=new Float32Array(2048);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -226,9 +226,9 @@ function applySession(name,atTime){
  applyTempo(draft?.tempo??profile.tempo,when);
  const barCount=SkaziStudio.barsFor(name);
  $('#arrangement-length').textContent=barCount+' BARS / LOOP';
- $('#export-loop').title='Save '+barCount+' bars as stereo WAV';$('#export-midi').title='Save '+barCount+' bars as MIDI';
+ 
  $('#session-key').textContent=profile.key;
- $('#drop-status').textContent=profile.title+' loaded. Make it yours.';document.dispatchEvent(new Event('studio-session-changed'));scheduledLayerTime=0;
+ $('#drop-status').textContent=profile.title+' loaded.';document.dispatchEvent(new Event('studio-session-changed'));scheduledLayerTime=0;
  updateHistoryUI();
 }
 function applyTempo(value,atTime=ctx?.currentTime||0){const elapsed=ctx?(atTime-playStart)/beat:0;beat=60/value;if(ctx&&(running||paused))playStart=atTime-elapsed*beat;studioEngine?.setBeat(beat,atTime);$('#studio-tempo').value=String(value);}
@@ -236,20 +236,6 @@ function queueStudioTempo(value){if(running||paused){pendingTempo=value;$('#drop
 function selectSession(name){if(name===currentSession){pendingSession=null;$$('[data-session]').forEach(b=>b.classList.remove('is-queued'));return;}if(running||paused){pendingSession=name;$$('[data-session]').forEach(b=>b.classList.toggle('is-queued',b.dataset.session===name));$('#drop-status').textContent=SkaziStudio.profiles[name].title+' queued for the next bar.';}else{pendingSession=null;applySession(name);}}
 $$('[data-session]').forEach(b=>b.onclick=()=>selectSession(b.dataset.session));
 $$('[data-shape]').forEach(input=>input.oninput=()=>{const key=input.dataset.shape,value=Number(input.value);studioControls[key]=value;input.nextElementSibling.value=value+'%';if(key==='master'&&master)master.gain.setTargetAtTime(value/100,ctx.currentTime,.025);else studioEngine?.set(key,value);});
-$('#export-loop').onclick=async()=>{
- const button=$('#export-loop'),solo=$$('[data-solo][aria-pressed="true"]').map(b=>b.dataset.solo);button.disabled=true;button.setAttribute('aria-busy','true');$('#drop-status').textContent='Rendering '+SkaziStudio.barsFor(currentSession)+' bars…';
- try{const snapshot={session:currentSession,tempo:Math.round(60/beat),noteEdits:structuredClone(noteEdits),layers:Object.fromEntries(Object.entries(layers).map(([key,on])=>[key,on&&(!solo.length||solo.includes(key))])),patterns:structuredClone(patterns),levels:{...channelLevels},controls:{...studioControls},trackSettings:structuredClone(trackSettings)};
- const buffer=await SkaziStudio.renderLoop(snapshot),url=URL.createObjectURL(new Blob([SkaziStudio.wav(buffer)],{type:'audio/wav'})),link=document.createElement('a');link.href=url;link.download='skazi-studio-'+snapshot.session+'-'+snapshot.tempo+'bpm.wav';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('#drop-status').textContent='Loop saved · stereo WAV · 44.1 kHz · effects tail included.';
- }catch{ $('#drop-status').textContent='Loop could not be saved in this browser. Try again in a current browser.';}finally{button.disabled=false;button.removeAttribute('aria-busy');}
-};
-$('#export-midi').onclick=()=>{
- const solo=$$('[data-solo][aria-pressed="true"]').map(b=>b.dataset.solo);
- try{
-  const snapshot={session:currentSession,tempo:Math.round(60/beat),noteEdits:structuredClone(noteEdits),layers:Object.fromEntries(Object.entries(layers).map(([key,on])=>[key,on&&(!solo.length||solo.includes(key))])),patterns:structuredClone(patterns)};
-  const bytes=SkaziMidi.encode(snapshot),url=URL.createObjectURL(new Blob([bytes],{type:'audio/midi'})),link=document.createElement('a');link.href=url;link.download='skazi-studio-'+snapshot.session+'-'+snapshot.tempo+'bpm.mid';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  $('#drop-status').textContent='MIDI saved \u00b7 '+SkaziStudio.barsFor(snapshot.session)+' bars \u00b7 '+snapshot.tempo+' BPM.';
- }catch{ $('#drop-status').textContent='MIDI could not be saved. Try again.'; }
-};
 for(const [track,level] of Object.entries({kick:91,bass:85,acid:72,space:65,fx:78})){
  const control=document.querySelector('[data-level="'+track+'"]');
  control.value=String(level);control.dispatchEvent(new Event('input'));
@@ -302,7 +288,7 @@ function applyHistoryState(state){
  for(const input of $$('[data-shape]')){const key=input.dataset.shape;if(studioControls[key]===undefined)continue;input.value=String(Math.round(studioControls[key]));if(input.nextElementSibling)input.nextElementSibling.value=Math.round(studioControls[key])+'%';if(key!=='master')studioEngine?.set(key,studioControls[key]);}
  beat=60/next.tempo;const tempoInput=$('#studio-tempo');if(tempoInput)tempoInput.value=String(next.tempo);studioEngine?.setBeat(beat,ctx?.currentTime||0);
  $$('[data-session]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.session===currentSession)));
- const profile=SkaziStudio.profiles[currentSession];if(profile){const keyField=$('#session-key');if(keyField)keyField.textContent=profile.key;const lengthField=$('#arrangement-length');if(lengthField)lengthField.textContent=SkaziStudio.barsFor(currentSession)+' BARS / LOOP';const exportButton=$('#export-loop');if(exportButton)exportButton.title='Save '+SkaziStudio.barsFor(currentSession)+' bars as stereo WAV';const midiButton=$('#export-midi');if(midiButton)midiButton.title='Save '+SkaziStudio.barsFor(currentSession)+' bars as MIDI';}
+ const profile=SkaziStudio.profiles[currentSession];if(profile){const keyField=$('#session-key');if(keyField)keyField.textContent=profile.key;const lengthField=$('#arrangement-length');if(lengthField)lengthField.textContent=SkaziStudio.barsFor(currentSession)+' BARS / LOOP';}
  if(window.SkazStudioSolo){window.SkazStudioSolo.clear();for(const track of next.solo)window.SkazStudioSolo.add(track);window.SkazStudioApplySolo?.();}
  updateLayers();
  document.dispatchEvent(new CustomEvent('studio-state-applied',{detail:{state:next}}));
@@ -326,58 +312,8 @@ function redoHistory(){
  setHistoryStatus('Redid '+entry.label+'.');
  updateHistoryUI();saveDraftSoon();
 }
-function saveDraft(){
- if(!edited)return;
- try{const state=snapshotState();if(!state)return;state.savedAt=new Date().toISOString();localStorage.setItem(DRAFT_KEY,JSON.stringify(state));}catch{setHistoryStatus('Draft could not be saved in this browser.');const status=$('#project-status');if(status)status.textContent='Draft could not be saved in this browser.';}
-}
-function saveDraftSoon(){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,500);}
-function formatDraftTime(iso){try{return new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}catch{return 'earlier';}}
-function readDraft(){
- try{const raw=localStorage.getItem(DRAFT_KEY);if(!raw)return null;const result=SkaziStudioState.normalize(JSON.parse(raw));return result.ok?result.state:null;}catch{return null;}
-}
-function hideRestoreBanner(){const banner=$('#restore-banner');if(banner)banner.hidden=true;}
-function showRestoreBanner(draft){
- savedDraft=draft;const banner=$('#restore-banner');if(!banner)return;
- const time=$('#restore-time');if(time)time.textContent=formatDraftTime(draft.savedAt);
- const detail=$('#restore-detail');if(detail){const names={roll:'Forest signal',acid:'Acid',minimal:'After hours'};const bits=[];if(Number.isFinite(Number(draft.tempo)))bits.push(Math.round(Number(draft.tempo))+' BPM');if(names[draft.session])bits.push(names[draft.session]);if(draft.session&&window.SkaziStudio?.barsFor)bits.push(window.SkaziStudio.barsFor(draft.session)+' bars');detail.textContent=bits.length?' · '+bits.join(' · '):'';}
- banner.hidden=false;
-}
-function restoreDraft(){
- if(!savedDraft)return;
- applyHistoryState(savedDraft);
- hideRestoreBanner();
- markEdited();
- setHistoryStatus('Restored session from '+formatDraftTime(savedDraft.savedAt)+'.');
- saveDraft();
-}
-function discardDraft(){
- try{localStorage.removeItem(DRAFT_KEY);}catch{}
- savedDraft=null;hideRestoreBanner();setHistoryStatus('Saved draft discarded.');
-}
-function saveProject(){
- const state=snapshotState();if(!state)return;
- const date=new Date();const stamp=date.getFullYear()+String(date.getMonth()+1).padStart(2,'0')+String(date.getDate()).padStart(2,'0');
- const blob=new Blob([SkaziStudioState.serialize(state)],{type:'application/json'});
- const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='skazi-studio-'+state.session+'-'+stamp+'.json';link.click();
- setTimeout(()=>URL.revokeObjectURL(link.href),10000);
- const status=$('#project-status');if(status)status.textContent='Project saved: '+link.download;
-}
-let pendingProject=null;
-async function openProject(file){
- const status=$('#project-status');
- try{
-  if(file.size>5_000_000)throw new Error('This project file is too large.');
-  const text=await file.text();
-  const result=SkaziStudioState.parseProject(text);
-  if(!result.ok){if(status)status.textContent=result.error;return;}
-  const hasEdits=edited||$('#studio-edited')?.hidden===false;
-  if(hasEdits&&!confirm('Replace the current session with this project?')){if(status)status.textContent='Import cancelled.';return;}
-  beginHistory('Import project');
-  applyHistoryState(result.state);
-  commitHistory('Import project');
-  if(status)status.textContent='Project opened: '+file.name;
- }catch(error){if(status)status.textContent=error.message||'This project could not be opened.';}
-}
+function saveDraft(){/* demo only: no persistence */}
+function saveDraftSoon(){/* demo only: no persistence */}
 function selectBar(index){
  selectedBar=Math.max(0,Math.min(3,Number(index)||0));
  studioSelection.bar=selectedBar;
@@ -506,7 +442,7 @@ for(const button of $$('[data-rack-filter]'))button.onclick=()=>{rackFilter=butt
 window.SkazOpenPlugin=openPlugin;
 $('#audition-assign')?.addEventListener('click',()=>{const key=window.SkazStudioSelectedTrack?.()||'bass';assignTrackPlugin(key,auditionFolder);const status=$('#audition-status');if(status)status.textContent=pluginLabel(auditionFolder)+' assigned to '+key+' track';});
 window.SkazAudition={select:setAudition,play:playAudition,assign:assignTrackPlugin,current:()=>auditionFolder};
-window.SkazStudioUI={beginHistory,commitHistory,snapshotState,applyState:applyHistoryState,undo:undoHistory,redo:redoHistory,selectBar,getBar:()=>selectedBar,canUndo:()=>studioHistory.canUndo(currentSession),canRedo:()=>studioHistory.canRedo(currentSession),saveDraft,saveDraftSoon,markEdited,markEditedFlag:markEdited,saveProject,openProject,discardDraft,updateHistoryUI};
+window.SkazStudioUI={beginHistory,commitHistory,snapshotState,applyState:applyHistoryState,undo:undoHistory,redo:redoHistory,selectBar,getBar:()=>selectedBar,canUndo:()=>studioHistory.canUndo(currentSession),canRedo:()=>studioHistory.canRedo(currentSession),markEdited,markEditedFlag:markEdited,updateHistoryUI};
 document.addEventListener('studio-track-selected',()=>{const button=document.querySelector('[data-select-track][aria-pressed="true"]');if(button)studioSelection.track=button.dataset.selectTrack;});
 document.addEventListener('studio-panel-activated',event=>{if(event.detail?.name)studioSelection.panel=event.detail.name;});
 document.addEventListener('pointerdown',event=>{const input=event.target.closest('#lab input[type="range"]');if(input)beginHistory(historyLabel(input));},true);
@@ -515,12 +451,6 @@ document.addEventListener('change',event=>{const input=event.target.closest('#la
 document.addEventListener('click',event=>{const button=event.target.closest('#lab [data-layer],#lab [data-solo]');if(!button)return;const label=button.dataset.layer?'Layer '+button.dataset.layer:'Solo '+button.dataset.solo;beginHistory(label);queueMicrotask(()=>commitHistory(label));},true);
 $('#studio-undo')?.addEventListener('click',undoHistory);
 $('#studio-redo')?.addEventListener('click',redoHistory);
-$('#restore-apply')?.addEventListener('click',restoreDraft);
-$('#restore-dismiss')?.addEventListener('click',hideRestoreBanner);
-$('#restore-discard')?.addEventListener('click',discardDraft);
-$('#discard-draft')?.addEventListener('click',discardDraft);
-$('#save-project')?.addEventListener('click',saveProject);
-$('#open-project')?.addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)openProject(file);});
 document.addEventListener('keydown',event=>{
  if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
  if(event.target.closest('input,textarea,select,[contenteditable]'))return;
@@ -529,12 +459,9 @@ document.addEventListener('keydown',event=>{
  event.preventDefault();
  if(key==='y'||event.shiftKey)redoHistory();else undoHistory();
 });
-addEventListener('pagehide',saveDraft);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft();});
 updateHistoryUI();
-savedDraft=readDraft();
-if(savedDraft)showRestoreBanner(savedDraft);
 
+try{localStorage.removeItem('skazi-studio-draft-v1');}catch{}
 applyingState=true;applySession('roll');applyingState=false;edited=false;const initialEditedFlag=$('#studio-edited');if(initialEditedFlag)initialEditedFlag.hidden=true;updateHistoryUI();
 
 // Keep header identity and download action synchronized, including deep-link jumps.
@@ -553,7 +480,6 @@ addEventListener('scroll',queueHeaderActions,{passive:true});addEventListener('p
 const headerLayoutObserver=new ResizeObserver(queueHeaderActions);headerLayoutObserver.observe($('header'));headerLayoutObserver.observe($('.hero-copy'));syncHeaderActions();
 
 
-const winDownload=$('#windows-download'),winNote=$('#windows-note');if(winDownload&&winNote){winDownload.addEventListener('click',()=>{winNote.hidden=false;});winNote.querySelector('button').addEventListener('click',()=>{winNote.hidden=true;winDownload.focus();});}
 
 
 (() => {

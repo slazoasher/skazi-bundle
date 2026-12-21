@@ -131,7 +131,7 @@
     a11yDialog.className = 'a11y-dialog';
     a11yDialog.setAttribute('aria-labelledby', 'a11y-title');
     a11yDialog.innerHTML =
-      '<div class="a11y-head"><div><p class="micro">DISPLAY &amp; ACCESSIBILITY</p><h2 id="a11y-title">Make it yours.</h2></div>' +
+      '<div class="a11y-head"><div><p class="micro">SETTINGS</p><h2 id="a11y-title">Display &amp; accessibility</h2></div>' +
       '<button type="button" class="a11y-close" id="a11y-close" aria-label="Close accessibility options">×</button></div>' +
       '<div class="a11y-section"><p class="a11y-label" id="a11y-theme-label">Theme</p><div class="a11y-seg" role="group" aria-labelledby="a11y-theme-label">' +
       '<button type="button" class="a11y-opt" data-theme-pref="auto" aria-pressed="false">Auto</button>' +

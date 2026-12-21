@@ -127,7 +127,7 @@ try {
   ok(/^[0-9a-f]{64}$/.test((await page.locator('#checksum-windows').textContent()).trim()), 'download popup shows Windows SHA-256');
   ok(/^[0-9a-f]{64}$/.test((await page.locator('#checksum-mac').textContent()).trim()), 'download popup shows Mac SHA-256');
   eq(await page.locator('#popup-download-count').isVisible(), false, 'download count waits for live data');
-  eq(await page.locator('.download-dialog-links a').first().getAttribute('href'), '#install-guide', 'download popup links to the installation guide');
+  ok((await page.locator('.download-dialog-links a').first().getAttribute('href')).includes('github.com/slazoasher/skazi-bundle/releases'), 'download popup links to all releases');
   await page.locator('#download-dialog-close').click();
   await page.waitForTimeout(120);
   eq(await page.locator('#download-dialog[open]').count(), 0, 'download popup closes');
@@ -135,6 +135,11 @@ try {
   await page.locator('#header-download').click();
   await page.waitForTimeout(150);
   ok(await page.locator('#download-dialog[open]').count() === 1, 'header CTA opens the same download popup');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#download-dialog').open, { timeout: 3000 });
+  await page.goto(`${origin}/?intro=0&download=1`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.querySelector('#download-dialog')?.open, { timeout: 3000 }).catch(() => {});
+  ok(await page.locator('#download-dialog[open]').count() === 1, '?download=1 opens the download popup');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#download-dialog').open, { timeout: 3000 });
   await page.evaluate(() => scrollTo(0, 1200));
@@ -239,6 +244,11 @@ try {
   eq(await page.locator('script[type="application/ld+json"]').count(), 2, 'plugin page has SoftwareApplication and breadcrumb JSON-LD');
   ok((await page.locator('[data-preview-src]').getAttribute('data-preview-src')).endsWith('audio/sub.wav'), 'plugin page has a working concept preview source');
   ok((await page.request.get(`${origin}/audio/sub.wav`)).status() < 400, 'plugin page preview audio exists');
+  await page.locator('.plugin-page-actions a.button.outline').click();
+  await page.waitForURL(url => url.searchParams.has('download'), { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('#download-dialog')?.open, { timeout: 3000 }).catch(() => {});
+  ok(await page.locator('#download-dialog[open]').count() === 1, 'plugin page Download opens the download popup');
+  await page.keyboard.press('Escape');
 
   // Links, assets and external link hygiene.
   for (const path of ['/?intro=0', '/whats-new/', '/plugins/', '/plugins/subich/']) {
@@ -288,22 +298,10 @@ try {
   }
 
   ok(await page.locator('#update-bar').isVisible(), 'update bar is visible');
-  ok((await page.locator('#download-meta').textContent()).includes('v1.37'), 'download metadata has release tag');
-  ok((await page.locator('#download-meta').textContent()).includes('167'), 'download metadata has Windows size');
+  eq(await page.locator('#download, #specs, #getting-started').count(), 0, 'bottom download section is removed');
   eq(await page.locator('.news-teaser-item').count(), 3, 'home news teaser cards render');
   eq(await page.locator('.news-teaser-item .micro').first().evaluate(el => getComputedStyle(el).color), 'rgb(255, 70, 80)', 'news dates use the bright UI red');
   ok((await page.locator('.news-teaser-item').first().evaluate(el => getComputedStyle(el).backdropFilter)).includes('blur'), 'news teaser cards use liquid glass blur');
-  const winHref = await page.locator('#windows-download').getAttribute('href');
-  const macHref = await page.locator('#mac-download').getAttribute('href');
-  ok(winHref.includes('SKAZI.Bundle.Setup.exe'), 'Windows download points at exe');
-  ok(macHref.includes('SKAZI.Bundle.pkg'), 'Mac download points at pkg');
-  await page.locator('#specs > summary').click();
-  ok((await page.locator('#specs').getAttribute('open')) !== null, 'specs opens');
-  ok((await page.locator('#specs').innerText()).replace(/\s+/g, ' ').includes('macOS 12+'), 'specs show macOS 12+');
-  eq(await page.locator('#specs .faq details').count(), 5, 'five FAQ entries');
-  for (const faq of await page.locator('#specs .faq details').all()) await faq.locator('summary').click();
-  eq(await page.locator('#specs .faq details[open]').count(), 5, 'all FAQ entries open');
-
   await page.goto(`${origin}/whats-new/`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   eq(await page.locator('.timeline-item').count(), changelog.length, 'whats-new timeline count');
@@ -326,10 +324,9 @@ try {
     ] })
   }));
   await livePage.goto(`${origin}/?intro=0&live=1`, { waitUntil: 'networkidle' });
-  await livePage.waitForFunction(() => !document.getElementById('download-count').hidden, { timeout: 5000 }).catch(() => {});
-  ok((await livePage.locator('#download-count').textContent()).includes('1,545 downloads on GitHub'), 'download count comes from live GitHub data');
+  await livePage.waitForTimeout(400);
   await livePage.locator('#hero-download').click();
-  await livePage.waitForTimeout(200);
+  await livePage.waitForFunction(() => !document.getElementById('popup-download-count').hidden, { timeout: 5000 }).catch(() => {});
   ok((await livePage.locator('#popup-download-count').textContent()).includes('1,545 downloads on GitHub'), 'download popup shows the live count');
   eq(await livePage.locator('#checksum-windows').textContent(), 'a'.repeat(64), 'live digest updates the Windows checksum');
   eq(await livePage.locator('#checksum-mac').textContent(), 'b'.repeat(64), 'live digest updates the Mac checksum');
@@ -467,29 +464,9 @@ try {
   await page.waitForTimeout(100);
   eq(await page.locator('#studio-tempo').inputValue(), '146', 'undo restores tempo');
 
-  // Save and open a project.
-  const projectDownload = page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
-  await page.locator('#save-project').click();
-  const project = await projectDownload;
-  ok(Boolean(project), 'save project downloads a file');
-  if (project) {
-    const projectPath = await project.path();
-    const projectText = await readFile(projectPath, 'utf8');
-    const document = JSON.parse(projectText);
-    eq(document.app, 'skazi-studio', 'project app marker');
-    eq(document.schema, 'skazi-studio/v1', 'project schema');
-    ok(document.state.patterns.bass.length === 4, 'project stores four phrase bars');
-    await page.locator('#open-project').setInputFiles(projectPath);
-    await page.waitForTimeout(300);
-    ok((await page.locator('#project-status').textContent()).includes('Project opened'), 'open project reports success');
-  }
-
-  // Invalid project shows a visible error.
-  const invalidPath = join(review, 'invalid-project.json');
-  await writeFile(invalidPath, '{not valid json');
-  await page.locator('#open-project').setInputFiles(invalidPath);
-  await page.waitForTimeout(300);
-  ok((await page.locator('#project-status').textContent()).length > 0, 'invalid project shows an error');
+  // Demo-only studio: no project files, drafts or export controls.
+  eq(await page.locator('#save-project, #open-project, #discard-draft, #restore-banner, #export-loop, #export-midi, #build-drop').count(), 0, 'demo studio has no project, restore or export controls');
+  ok(await page.evaluate(() => !Object.keys(localStorage).some(key => key.startsWith('skazi-studio-draft'))), 'demo studio does not save drafts');
   await screenshot(page, { path: join(review, 'full-studio-1440.png'), fullPage: true });
 
   // Keyboard undo/redo.
@@ -511,42 +488,6 @@ try {
     await page.waitForTimeout(150);
     eq(await offStep.getAttribute('aria-pressed'), 'true', 'Ctrl+Y redoes a pattern edit');
   }
-
-  // WAV export (or the visible fallback in engines without OfflineAudioContext).
-  const offlineAvailable = await page.evaluate(() => Boolean(window.OfflineAudioContext || window.webkitOfflineAudioContext));
-  if (!offlineAvailable) {
-    await page.locator('#export-loop').click();
-    await page.waitForTimeout(500);
-    ok((await page.locator('#drop-status').textContent()).includes('could not be saved'), 'WAV export shows a clear fallback when OfflineAudioContext is unavailable');
-    passes.push(engineName + ': OfflineAudioContext unavailable, WAV download skipped');
-  } else {
-    const wavDownload = page.waitForEvent('download', { timeout: 45000 }).catch(() => null);
-    await page.locator('#export-loop').click();
-    const wav = await wavDownload;
-    ok(Boolean(wav), 'WAV export downloads a file');
-    if (wav) {
-      const wavPath = await wav.path();
-      const bytes = await readFile(wavPath);
-      eq(bytes.subarray(0, 4).toString(), 'RIFF', 'WAV has RIFF header');
-      eq(bytes.subarray(8, 12).toString(), 'WAVE', 'WAV has WAVE header');
-      ok(bytes.length > 500000, 'WAV is a full loop');
-    }
-  }
-
-  // MIDI export.
-  ok((await page.locator('#export-midi').getAttribute('title')).includes('16 bars'), 'MIDI export title follows the session length');
-  const midiDownload = page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
-  await page.locator('#export-midi').click();
-  const midiFile = await midiDownload;
-  ok(Boolean(midiFile), 'MIDI export downloads a file');
-  if (midiFile) {
-    const midiPath = await midiFile.path();
-    const midiBytes = await readFile(midiPath);
-    eq(midiBytes.subarray(0, 4).toString(), 'MThd', 'MIDI file has MThd header');
-    ok(midiFile.suggestedFilename().endsWith('.mid'), 'MIDI filename ends with .mid');
-    ok(midiBytes.length > 100, 'MIDI file contains note data');
-  }
-  ok((await page.locator('#drop-status').textContent()).includes('MIDI saved'), 'MIDI export reports success');
 
   // Plugin rack: all 27 plugins inside the DAW, each with a browser audition voice.
   await page.locator('#studio-plugins-toggle').click();
@@ -633,29 +574,18 @@ try {
     eq(await studio.locator('#pattern-bars [data-bar]').count(), 4, `studio ${name} shows four bar tabs`);
     const studioOverflow = await studio.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(studioOverflow <= 1, `studio ${name} advanced has no page overflow (${studioOverflow})`);
-    ok(await studio.locator('#save-project').isVisible(), `studio ${name} shows Save project`);
+    ok(await studio.locator('#studio-advanced-close').isVisible(), `studio ${name} shows Close advanced`);
     await screenshot(studio, { path: join(review, `full-studio-${name}.png`), fullPage: true });
   }
 
-  // Draft restore, no autoplay, then explicit restore.
+  // Demo-only studio ignores and clears any legacy saved draft.
   const draftPage = await newPage(1280, 900);
+  await draftPage.addInitScript(() => { try { localStorage.setItem('skazi-studio-draft-v1', JSON.stringify({ tempo: 155 })); } catch {} });
   await draftPage.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
-  await draftPage.waitForTimeout(300);
-  const draft = await draftPage.evaluate(() => window.SkazStudioUI.snapshotState());
-  draft.tempo = 155;
-  draft.savedAt = new Date().toISOString();
-  await draftPage.addInitScript(state => { try { localStorage.setItem('skazi-studio-draft-v1', JSON.stringify(state)); } catch {} }, draft);
-  await draftPage.reload({ waitUntil: 'networkidle' });
   await draftPage.waitForTimeout(400);
-  ok(await draftPage.locator('#restore-banner').isVisible(), 'draft banner appears');
-  eq((await draftPage.locator('.restore-title').innerText()).trim(), 'Restore your last session?', 'restore banner has the redesigned title');
-  ok((await draftPage.locator('#restore-time').textContent()).trim().length > 0, 'restore banner shows the saved time');
-  ok((await draftPage.locator('#restore-detail').textContent()).includes('155 BPM'), 'restore banner shows saved session details');
-  eq(await draftPage.locator('#transport').getAttribute('aria-label'), 'Play', 'draft restore does not autoplay');
-  await draftPage.locator('#restore-apply').click();
-  await draftPage.waitForTimeout(200);
-  eq(await draftPage.locator('#studio-tempo').inputValue(), '155', 'restore applies saved tempo');
-  ok(!(await draftPage.locator('#restore-banner').isVisible()), 'restore banner hides after restore');
+  eq(await draftPage.locator('#restore-banner').count(), 0, 'legacy restore banner is removed');
+  eq(await draftPage.locator('#studio-tempo').inputValue(), '146', 'legacy draft is ignored in demo mode');
+  ok(await draftPage.evaluate(() => localStorage.getItem('skazi-studio-draft-v1') === null), 'legacy draft key is cleared on load');
 
   // No-JS progressive enhancement.
   const nojsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
@@ -741,17 +671,20 @@ try {
   eq((await themePage.locator('#a11y-toggle').innerText()).trim(), '', 'accessibility control is icon-only');
   eq(await themePage.locator('.hero-wordmark').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'hero logo has no background');
   eq(await themePage.locator('.hero-wordmark').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero logo has no frame');
+  const darkLogoWidth = await themePage.locator('.hero-wordmark .logo-for-dark').evaluate(el => Math.round(el.getBoundingClientRect().width));
   await themePage.locator('#theme-toggle').click();
   await themePage.waitForTimeout(150);
   eq(await themePage.evaluate(() => document.documentElement.dataset.theme), 'light', 'theme button switches to light');
   eq(await themePage.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(243, 245, 249)', 'light theme applies the light canvas');
-  ok(await themePage.locator('.hero-wordmark .logo-for-light').isVisible(), 'light theme shows the gold hero logo');
+  ok(await themePage.locator('.hero-wordmark .logo-for-light').isVisible(), 'light theme shows the light-theme hero logo');
+  const lightLogoWidth = await themePage.locator('.hero-wordmark .logo-for-light').evaluate(el => Math.round(el.getBoundingClientRect().width));
+  eq(lightLogoWidth, darkLogoWidth, 'light and dark hero logos render at the same size');
   eq(await themePage.locator('.hero-wordmark .logo-for-dark').isVisible(), false, 'light theme hides the dark hero logo');
   eq(await themePage.locator('.hero-art > .hero-color-reveal').evaluate(el => getComputedStyle(el).opacity), '1', 'light theme shows the colorful hero portrait');
   eq(await themePage.locator('.studio-brand-mark').evaluate(el => getComputedStyle(el).display), 'grid', 'studio brand mark renders in light theme');
   eq(await themePage.locator('.studio-product-name').evaluate(el => getComputedStyle(el).color), 'rgb(16, 18, 24)', 'studio title uses dark ink in light theme');
   ok(await themePage.evaluate(() => { const head = document.querySelector('.arranger-track-head'); const row = head.closest('.arranger-track'); return head.getBoundingClientRect().height <= row.getBoundingClientRect().height + 1; }), 'studio track head fits its row');
-  eq(await themePage.locator('#restore-banner').count(), 1, 'restore banner region exists');
+  eq(await themePage.locator('#restore-banner, #save-project, #open-project, #discard-draft, #export-loop, #export-midi').count(), 0, 'demo studio has no restore, project or export controls');
   ok((await themePage.locator('.hero-wordmark .logo-for-light').getAttribute('src')).includes('skazi-hero-logo-light.webp'), 'light theme uses the high-resolution red logo asset');
   await themePage.locator('#theme-toggle').click();
   await themePage.waitForTimeout(150);
@@ -823,7 +756,7 @@ try {
     await shot.goto(`${origin}/?intro=0`, { waitUntil: 'networkidle' });
     await shot.waitForTimeout(400);
     await screenshot(shot, { path: join(review, `visual-${width}-hero.png`) });
-    for (const [name, selector] of [['collection', '#collection'], ['watch', '#watch'], ['download', '#download']]) {
+    for (const [name, selector] of [['collection', '#collection'], ['watch', '#watch']]) {
       await shot.locator(selector).scrollIntoViewIfNeeded();
       await shot.waitForTimeout(200);
       await screenshot(shot.locator(selector), { path: join(review, `visual-${width}-${name}.png`) }).catch(() => {});

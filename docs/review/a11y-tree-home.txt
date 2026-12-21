@@ -18,7 +18,7 @@
   - 'button "Theme: Auto. Switch theme"'
   - button "Accessibility options"
   - link "Get the bundle":
-    - /url: "#download"
+    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest
 - main:
   - region "FROM THE STAGE. INTO YOUR HANDS.":
     - img "SKAZI"
@@ -29,25 +29,25 @@
       - text: FROM THE STAGE. INTO
       - emphasis: YOUR HANDS.
     - text: v1.37 · 16 Dec 2026
-    - paragraph: 27 synths, effects and MIDI tools from SKAZI. Take them into your studio. Make something yours.
+    - paragraph: 27 synths, effects and MIDI tools from SKAZI. VST3, AU and standalone for Windows and macOS.
     - link "Free Download for Windows and Mac":
-      - /url: "#download"
+      - /url: https://github.com/slazoasher/skazi-bundle/releases/latest
     - text: Windows · Mac VST3 AU Standalone
     - link "GITHUB":
       - /url: https://github.com/slazoasher/skazi-bundle
-    - text: 01 / THE INVITATION BUILT TO BE PLAYED. SHARED TO BE USED.
-    - link "SCROLL TO EXPLORE ↓":
+    - text: 27 plugins · VST3 / AU / Standalone Free for Windows & macOS
+    - link "Scroll ↓":
       - /url: "#sound"
   - paragraph: BROWSER STUDIO
   - heading "TRY IT IN YOUR BROWSER." [level=2]:
     - text: TRY IT IN
     - emphasis: YOUR BROWSER.
   - paragraph: Five playable layers, right in the browser. No install needed.
-  - text: SKAZI SKAZI STUDIO
+  - text: SKAZI Studio
   - group "Session history":
     - button "Undo last edit" [disabled]: Undo
     - button "Redo last edit" [disabled]: Redo
-  - button "Open all 27 plugins in the studio rack": 27 plugins
+  - button "Open all 27 plugins in the studio rack": Plugins
   - button "How to use the studio"
   - group "Playback":
     - button "Play"
@@ -58,16 +58,12 @@
     - button "Forest signal" [pressed]
     - button "Acid"
     - button "After hours"
-  - group "Session actions":
-    - button "Build the drop"
-    - button "Save loop as WAV"
-    - button "Save loop as MIDI"
   - text: ARRANGEMENT 16 BARS / LOOP
   - button "Edit pattern"
   - region "Four-bar phrase editor. Scroll horizontally to explore the clips.":
     - text: TRACKS 05 1 2 3 4
     - button "01 Kick"
-    - button "Enable Kick" [pressed]
+    - button "Enable Kick" [pressed]: M
     - button "Solo Kick": S
     - text: Kick level
     - slider "Kick track level": "91"
@@ -106,7 +102,7 @@
       - button "Edit Kick track, KICKASS, bar 3": KICKASS ↗
       - button "Edit Kick track, KICKASS, bar 4": KICKASS ↗
     - button "02 Bass" [pressed]
-    - button "Enable Bass" [pressed]
+    - button "Enable Bass" [pressed]: M
     - button "Solo Bass": S
     - text: Bass level
     - slider "Bass track level": "85"
@@ -145,7 +141,7 @@
       - button "Edit Bass track, SUBICH, bar 3": SUBICH ↗
       - button "Edit Bass track, SUBICH, bar 4": SUBICH ↗
     - button "03 Acid"
-    - button "Enable Acid" [pressed]
+    - button "Enable Acid" [pressed]: M
     - button "Solo Acid": S
     - text: Acid level
     - slider "Acid track level": "72"
@@ -184,7 +180,7 @@
       - button "Edit Acid track, SKACID, bar 3": SKACID ↗
       - button "Edit Acid track, SKACID, bar 4": SKACID ↗
     - button "04 Space"
-    - button "Enable Space" [pressed]
+    - button "Enable Space" [pressed]: M
     - button "Solo Space": S
     - text: Space level
     - slider "Space track level": "65"
@@ -223,7 +219,7 @@
       - button "Edit Space track, TAHINI, bar 3": TAHINI ↗
       - button "Edit Space track, TAHINI, bar 4": TAHINI ↗
     - button "05 Movement"
-    - button "Enable Movement" [pressed]
+    - button "Enable Movement" [pressed]: M
     - button "Solo Movement": S
     - text: Movement level
     - slider "Movement track level": "78"
@@ -271,7 +267,7 @@
   - region "Keys SUBICH":
     - button "Keys SUBICH"
   - button "Advanced"
-  - text: Forest signal loaded. Make it yours.
+  - text: Forest signal loaded.
   - paragraph: THE COLLECTION
   - heading "ALL 27 PLUGINS." [level=2]:
     - text: ALL 27
@@ -558,39 +554,6 @@
       - paragraph: New skins for QUAZI, ZHUG, BAMBA, SALAT, MIDI GOD, SHAKSUKA, PITA PUMP, SKILTER, S-QUALIZER and SKAZILAYZER. Same knobs, presets and layout. ZHUG gets WARMER, an opto leveling amp with peak reduction, warmth, mix and a gain-reduction meter, and SKAZILAYZER gets a fifth WALNUT finish. BAMBA's SPLICE LAYER becomes the SAMPLE LAYER with 20 renamed presets.
     - link "See everything that changed":
       - /url: whats-new/
-  - paragraph: DOWNLOAD
-  - heading "GET THE BUNDLE." [level=2]:
-    - text: GET THE
-    - emphasis: BUNDLE.
-  - paragraph: 27 synths, effects and MIDI tools. One installer. Free.
-  - paragraph: v1.37 · 16 Dec 2026 · Windows ~167 MB · Mac ~327 MB
-  - link "Download for Windows":
-    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.Setup.exe
-  - link "Download for Mac":
-    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest/download/SKAZI.Bundle.pkg
-  - group "Available formats": VST3 AU Mac Standalone
-  - text: SETUP / 03 STEPS
-  - heading "From download to first sound." [level=3]
-  - paragraph: Pick your studio. We’ll show you exactly where to find the bundle.
-  - paragraph: YOUR SOFTWARE SELECT ONE
-  - group "Choose your music software":
-    - button "Studio One"
-    - button "Bitwig Studio"
-    - button "Reaper"
-    - button "Cubase"
-    - button "Logic Pro"
-    - button "Ableton Live" [pressed]
-    - button "FL Studio"
-  - text: "01"
-  - heading "Install the bundle" [level=4]
-  - paragraph: Download the installer for your system and choose the plugins you want.
-  - text: "02"
-  - heading "Find your plugins in Ableton Live" [level=4]
-  - paragraph: Open Settings → Plug-ins, enable VST3, and rescan. Find SKAZI in the browser under Plug-ins.
-  - text: "03"
-  - heading "Make your first sound" [level=4]
-  - paragraph: Add an instrument to a MIDI track, or an effect to an audio track. Choose a preset and start creating.
-  - group: Specs, installation help & FAQ +
 - contentinfo:
   - navigation "Footer":
     - link "Studio":

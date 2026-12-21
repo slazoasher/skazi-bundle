@@ -1,8 +1,8 @@
-- text: SKAZI SKAZI STUDIO
+- text: SKAZI Studio
 - group "Session history":
   - button "Undo last edit" [disabled]: Undo
   - button "Redo last edit" [disabled]: Redo
-- button "Open all 27 plugins in the studio rack": 27 plugins
+- button "Open all 27 plugins in the studio rack": Plugins
 - button "How to use the studio"
 - group "Playback":
   - button "Play"
@@ -13,16 +13,12 @@
   - button "Forest signal" [pressed]
   - button "Acid"
   - button "After hours"
-- group "Session actions":
-  - button "Build the drop"
-  - button "Save loop as WAV"
-  - button "Save loop as MIDI"
 - text: ARRANGEMENT 16 BARS / LOOP
 - button "Edit pattern"
 - region "Four-bar phrase editor. Scroll horizontally to explore the clips.":
   - text: TRACKS 05 1 2 3 4
   - button "01 Kick"
-  - button "Enable Kick" [pressed]
+  - button "Enable Kick" [pressed]: M
   - button "Solo Kick": S
   - text: Kick level
   - slider "Kick track level": "91"
@@ -61,7 +57,7 @@
     - button "Edit Kick track, KICKASS, bar 3": KICKASS ↗
     - button "Edit Kick track, KICKASS, bar 4": KICKASS ↗
   - button "02 Bass" [pressed]
-  - button "Enable Bass" [pressed]
+  - button "Enable Bass" [pressed]: M
   - button "Solo Bass": S
   - text: Bass level
   - slider "Bass track level": "85"
@@ -100,7 +96,7 @@
     - button "Edit Bass track, SUBICH, bar 3": SUBICH ↗
     - button "Edit Bass track, SUBICH, bar 4": SUBICH ↗
   - button "03 Acid"
-  - button "Enable Acid" [pressed]
+  - button "Enable Acid" [pressed]: M
   - button "Solo Acid": S
   - text: Acid level
   - slider "Acid track level": "72"
@@ -139,7 +135,7 @@
     - button "Edit Acid track, SKACID, bar 3": SKACID ↗
     - button "Edit Acid track, SKACID, bar 4": SKACID ↗
   - button "04 Space"
-  - button "Enable Space" [pressed]
+  - button "Enable Space" [pressed]: M
   - button "Solo Space": S
   - text: Space level
   - slider "Space track level": "65"
@@ -178,7 +174,7 @@
     - button "Edit Space track, TAHINI, bar 3": TAHINI ↗
     - button "Edit Space track, TAHINI, bar 4": TAHINI ↗
   - button "05 Movement"
-  - button "Enable Movement" [pressed]
+  - button "Enable Movement" [pressed]: M
   - button "Solo Movement": S
   - text: Movement level
   - slider "Movement track level": "78"
@@ -276,9 +272,5 @@
   - status "Length": 100%
   - slider "Selected note length": "100"
   - paragraph: 16 steps per bar · 4 phrase bars · the 16-bar loop adds breakdown and peak variations
-- button "Save project"
-- text: Open project
-- button "Discard saved draft"
-- status
 - button "Close advanced"
-- text: Add layers yourself, or let the energy build.
+- text: Ready.

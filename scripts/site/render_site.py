@@ -268,7 +268,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 <link rel="icon" href="../../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../img/apple-touch-icon.png">
 <link rel="preload" href="../../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../demo/site.css?v=7">
+<link rel="stylesheet" href="../../demo/site.css?v=9">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
@@ -276,7 +276,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <button class="mobile-menu" id="mobile-menu" aria-expanded="false" aria-controls="main-navigation">Menu</button><nav id="main-navigation" aria-label="Main navigation"><a href="../../#sound">The sound</a><a href="../../#collection">Plugins</a><a href="../../#watch">Watch</a><a href="../../whats-new/">What's New</a></nav>
-<a class="button small" href="../../#download">Get the bundle <span aria-hidden="true">↗</span></a></header>
+<a class="button small" href="../../?download=1&amp;intro=0">Get the bundle <span aria-hidden="true">↗</span></a></header>
 <main id="main" tabindex="-1">
 <section class="shell section plugin-page" aria-labelledby="plugin-page-title">
 <a class="whats-new-back" href="../">← All 27 plugins</a>
@@ -294,7 +294,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 <div class="tags plugin-page-tags">{tags}</div>
 <div class="plugin-page-actions">
 {plugin_preview_button(plugin)}
-<a class="button outline" href="../../#download">Download free <span aria-hidden="true">↓</span></a>
+<a class="button outline" href="../../?download=1&amp;intro=0">Download free <span aria-hidden="true">↓</span></a>
 <a class="text-link" href="../../?plugin={esc(plugin["folder"])}#collection">Open in the plugin browser ↗</a>
 </div>
 <p class="note">Concept audio demonstrates the website experience; it is not recorded plugin output. Included free in SKAZI Bundle for Windows and macOS (VST3, AU, Standalone).</p>
@@ -312,7 +312,7 @@ def plugin_page(plugin: dict, all_plugins: list[dict]) -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
-<script src="../../demo/ui-chrome.js?v=3" defer></script>
+<script src="../../demo/ui-chrome.js?v=5" defer></script>
 <script src="../../demo/plugin-page.js?v=1" defer></script>
 </body></html>
 """
@@ -372,21 +372,21 @@ def plugins_index_page() -> str:
 <link rel="icon" href="../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../demo/site.css?v=7">
+<link rel="stylesheet" href="../demo/site.css?v=9">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <button class="mobile-menu" id="mobile-menu" aria-expanded="false" aria-controls="main-navigation">Menu</button><nav id="main-navigation" aria-label="Main navigation"><a href="../#sound">The sound</a><a href="../#collection">Plugins</a><a href="../#watch">Watch</a><a href="../whats-new/">What's New</a></nav>
-<a class="button small" href="../#download">Get the bundle <span aria-hidden="true">↗</span></a></header>
+<a class="button small" href="../?download=1&amp;intro=0">Get the bundle <span aria-hidden="true">↗</span></a></header>
 <main id="main" tabindex="-1">
 <section class="shell section plugin-hub" aria-labelledby="plugins-title">
 <a class="whats-new-back" href="../">← Back to the bundle</a>
 <p class="eyebrow">PLUGIN LIBRARY</p>
 <h1 id="plugins-title">ALL 27<br><em>PLUGINS.</em></h1>
 <p class="intro">Free synths, effects and MIDI tools by Asher Swissa. Open any plugin for details, a concept preview and the full download.</p>
-<div class="plugin-hub-actions"><a class="button" href="../#collection">Try them in the browser</a><a class="button outline" href="../#download">Download free</a></div>
+<div class="plugin-hub-actions"><a class="button" href="../#collection">Try them in the browser</a><a class="button outline" href="../?download=1&amp;intro=0">Download free</a></div>
 </section>
 <section class="shell section" aria-labelledby="plugin-list-title">
 <h2 class="plugin-hub-heading" id="plugin-list-title">EVERY PLUGIN,<br><em>ONE PAGE.</em></h2>
@@ -395,7 +395,7 @@ def plugins_index_page() -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
-<script src="../demo/ui-chrome.js?v=3" defer></script>
+<script src="../demo/ui-chrome.js?v=5" defer></script>
 <script src="../demo/plugin-page.js?v=1" defer></script>
 </body></html>
 """
@@ -457,13 +457,13 @@ def whats_new_page() -> str:
 <link rel="icon" href="../img/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../demo/site.css?v=7">
+<link rel="stylesheet" href="../demo/site.css?v=9">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <button class="mobile-menu" id="mobile-menu" aria-expanded="false" aria-controls="main-navigation">Menu</button><nav id="main-navigation" aria-label="Main navigation"><a href="../#sound">The sound</a><a href="../#collection">Plugins</a><a href="../#watch">Watch</a><a href="./" aria-current="page">What's New</a></nav>
-<a class="button small" href="../#download">Get the bundle <span>↗</span></a></header>
+<a class="button small" href="../?download=1&amp;intro=0">Get the bundle <span>↗</span></a></header>
 <main id="main" tabindex="-1">
 <section class="shell section whats-new-hero">
 <a class="whats-new-back" href="../">← Back to the bundle</a>
@@ -473,7 +473,7 @@ def whats_new_page() -> str:
 <div class="whats-new-release">
 <p class="download-meta" id="download-meta">SKAZI Bundle {esc(latest['tag_name'])} · {esc(date_label)} · Windows ~{win_mb} MB / Mac ~{mac_mb} MB</p>
 <span class="release-chip">VST3 · AU · Standalone</span>
-<a class="button" href="../#download">Download free</a>
+<a class="button" href="../?download=1&amp;intro=0">Download free</a>
 </div>
 </section>
 <section class="shell section" id="timeline" aria-labelledby="timeline-title">
@@ -484,8 +484,8 @@ def whats_new_page() -> str:
 </main>
 <footer class="shell"><div class="footer-meta"><p class="footer-credit">© 2026 SKAZI · Official plugin collection · Free plugins by Asher Swissa</p></div>
 <nav class="footer-socials" aria-label="Follow SKAZI"><a href="https://www.youtube.com/user/DJSkaziOfficial" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://open.spotify.com/artist/4ZLrfqX4cxTrthF8AILMAM" target="_blank" rel="noopener noreferrer">Spotify</a><a href="https://www.instagram.com/skazi_asher/" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer>
-<script src="../demo/ui-chrome.js?v=3" defer></script>
-<script src="../demo/site.js?v=2" defer></script>
+<script src="../demo/ui-chrome.js?v=5" defer></script>
+<script src="../demo/site.js?v=4" defer></script>
 </body></html>
 """
 

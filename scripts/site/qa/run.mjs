@@ -60,15 +60,10 @@ try {
     if (broken.length) failures.push(`${width}px: broken images ${broken.join(', ')}`);
     const cards = await page.locator('#catalog .tool:not([hidden])').count();
     if (cards < 6) failures.push(`${width}px: only ${cards} visible catalog cards`);
-    const faq = page.locator('#specs');
-    if (await faq.count() !== 1) failures.push(`${width}px: missing Specs/FAQ`);
     if (!(await page.locator('#update-bar').isVisible())) failures.push(`${width}px: update bar is hidden on first load`);
-    const downloadMeta = (await page.locator('#download-meta').textContent()) || '';
-    if (!downloadMeta.includes('v1.37') || !downloadMeta.includes('Windows')) failures.push(`${width}px: download metadata missing`);
+    if (await page.locator('#download, #specs, #getting-started').count()) failures.push(`${width}px: bottom download section is still present`);
     const playing = await page.evaluate(() => [...document.querySelectorAll('video')].filter(video => !video.paused).length);
     if (playing) failures.push(`${width}px: a video autoplayed`);
-    await page.locator('#specs > summary').click();
-    if ((await page.locator('#specs').getAttribute('open')) === null) failures.push(`${width}px: Specs details did not open`);
     if (width === 390) {
       await page.locator('#update-dismiss').click();
       const dismissed = await page.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37'));
@@ -154,34 +149,9 @@ try {
   if ((await page.locator('#pattern-bars [data-bar="2"]').getAttribute('aria-pressed')) !== 'true') failures.push('Duplicate bar did not select the copied bar');
   await page.locator('#reset-track').click();
 
-  // Project download
-  const downloadPromise = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
-  await page.locator('#save-project').click();
-  const download = await downloadPromise;
-  if (!download) failures.push('Save project did not download a file');
-  const projectPath = download ? await download.path() : null;
-
-  // Project open round-trip
-  if (projectPath) {
-    await page.locator('#open-project').setInputFiles(projectPath);
-    await page.waitForTimeout(300);
-    const status = (await page.locator('#project-status').textContent()) || '';
-    if (!status.includes('Project opened')) failures.push('Open project did not report success');
-  }
-
-  // Explicit draft restore; never autoplays
-  const draft = await page.evaluate(() => window.SkazStudioUI.snapshotState());
-  draft.tempo = 155;
-  draft.savedAt = new Date().toISOString();
-  await page.addInitScript(state => { try { localStorage.setItem('skazi-studio-draft-v1', JSON.stringify(state)); } catch {} }, draft);
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-  if (!(await page.locator('#restore-banner').isVisible())) failures.push('Saved draft banner did not appear');
-  if ((await page.locator('#transport').getAttribute('aria-label')) !== 'Play') failures.push('Studio started playback before an explicit Restore');
-  await page.locator('#restore-apply').click();
-  const tempo = await page.locator('#studio-tempo').inputValue();
-  if (tempo !== '155') failures.push('Restore did not apply the saved tempo');
-  if (await page.locator('#restore-banner').isVisible()) failures.push('Restore banner did not close');
+  // Demo-only studio: no project files, drafts or export controls.
+  if (await page.locator('#save-project, #open-project, #discard-draft, #restore-banner, #export-loop, #export-midi').count()) failures.push('Demo studio still exposes removed project, draft or export controls');
+  if (await page.evaluate(() => Object.keys(localStorage).some(key => key.startsWith('skazi-studio-draft')))) failures.push('Demo studio saved a draft');
 
   for (const error of errors) failures.push('studio: console error ' + error);
   await screenshot(page, { path: join(review, 'pr8-studio.png') });

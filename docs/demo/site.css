@@ -649,3 +649,38 @@ html[data-theme="light"] #close-dialog:hover,html[data-theme="light"] #close-dia
 html[data-theme="light"] #download>.download-formats{color:#4f5668}
 html[data-theme="light"] #download>.download-formats span,html[data-theme="light"] #download>.download-formats svg{color:#4f5668}
 @media(max-width:640px){html[data-a11y-text] body{overflow-x:clip}}
+
+/* PR #21: pure black dark backdrop and clipped hero portrait */
+html[data-theme="dark"] body{background-color:#000!important;background-image:none!important}
+html[data-theme="dark"] .hero,html[data-theme="dark"] .hero-foot,html[data-theme="dark"] .story-section{background:#000!important}
+html[data-theme="dark"] .hero-foot{border-top-color:rgba(255,255,255,.12)}
+@media(min-width:701px){
+  html .hero .hero-art{top:10px!important;bottom:67px!important;height:auto!important;overflow:hidden!important}
+}
+@media(max-width:700px){
+  .hero-art{overflow:hidden!important}
+  .hero-art>img{object-position:center 16%!important}
+}
+
+/* PR #22: consistent logo size, specs bar, anchored section offsets */
+.hero-wordmark img,html[data-theme="light"] .hero-wordmark .logo-for-light{width:clamp(240px,23vw,365px)!important}
+@media(max-width:900px){.hero-wordmark img,html[data-theme="light"] .hero-wordmark .logo-for-light{width:min(66vw,300px)!important}}
+@media(max-width:700px){.hero-wordmark img,html[data-theme="light"] .hero-wordmark .logo-for-light{width:min(68vw,270px)!important}}
+section[id],aside[id],details[id]{scroll-margin-top:86px}
+details.specs-faq{max-width:880px;margin-left:auto;margin-right:auto;padding:0 22px!important}
+details.specs-faq>summary{display:flex!important;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:14px 0;font:700 clamp(17px,2vw,21px)/1.25 Manrope,sans-serif;letter-spacing:0;text-align:left;cursor:pointer;list-style:none}
+details.specs-faq>summary::-webkit-details-marker{display:none}
+details.specs-faq>summary::marker{content:""}
+html[data-theme="dark"] details.specs-faq>summary{color:#f2efe8!important}
+html[data-theme="light"] details.specs-faq>summary{color:#101218!important}
+details.specs-faq>summary span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass-bg-soft);color:inherit;font:600 18px/1 Manrope,sans-serif;transition:transform .2s ease}
+details.specs-faq[open]>summary span{transform:rotate(45deg)}
+details.specs-faq>summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:10px}
+html[data-theme="light"] details.specs-faq>summary:focus-visible{outline-color:#101218!important}
+details.specs-faq .specs-grid{padding:4px 0 18px}
+
+/* PR #22: compact circular back-to-top sits in the page margin */
+.back-to-top{width:44px!important;height:44px!important;padding:0!important;justify-content:center;gap:0;border-radius:50%!important;right:10px!important;bottom:22px!important}
+.back-to-top span{display:none!important}
+.back-to-top svg{width:17px;height:17px}
+@media(max-width:700px){.back-to-top{right:12px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important}}

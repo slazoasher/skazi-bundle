@@ -121,14 +121,14 @@
   const message = document.querySelector('#drop-status');
   const routineMessages = new Set([
     'Press Play to start. Select a clip to edit its track.',
-    'Add layers yourself, or let the energy build.',
-    'Native KICKASS · SUBICH · SKACID voices ready.',
+    'Ready.',
+    'Original voices ready.',
     'Paused. Resume continues here; Stop returns to the beginning.',
-    'Resumed. Keep shaping your sound.'
+    'Resumed.'
   ]);
   function hideRoutineMessage() {
     const text = message.textContent;
-    message.classList.toggle('sr', routineMessages.has(text) || text.endsWith(' loaded. Make it yours.'));
+    message.classList.toggle('sr', routineMessages.has(text) || text.endsWith(' loaded.'));
   }
   new MutationObserver(hideRoutineMessage).observe(message, { childList: true, characterData: true, subtree: true });
   hideRoutineMessage();

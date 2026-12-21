@@ -13,7 +13,7 @@
   - text: One knob Pitch up to 144 st Stutter 1/8 to 1/64 GRAB New
   - button "Play concept preview"
   - link "Included in the free bundle ↓":
-    - /url: "#download"
+    - /url: https://github.com/slazoasher/skazi-bundle/releases/latest
   - link "Full plugin page →":
     - /url: plugins/skrazy/
   - paragraph: Concept audio demonstrates the website experience; it is not recorded plugin output.
