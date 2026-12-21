@@ -1,10 +1,9 @@
 - link "Skip to content":
   - /url: "#main"
-- paragraph:
-  - text: NEW v1.37 · TAHINI 1.3 — SWING, DUB SWELL, HOLD + TAIL DRAW
-  - link "What’s New":
-    - /url: whats-new/
-- button "Dismiss update notice ×"
+- text: WHAT'S NEW v1.37 · TAHINI 1.3 — SWING, DUB SWELL, HOLD + TAIL DRAW NEW HARDWARE SKINS + ZHUG WARMER SKRAZY 1.0 — NEW PLUGIN STB33 + SUBICH 2.0 + BULLY 2.0 MIDI GOD 1.2 + SKAZI REVERB 1.2
+- link "What's New":
+  - /url: whats-new/
+- button "Dismiss update notice"
 - banner:
   - navigation "Main navigation":
     - link "The sound":

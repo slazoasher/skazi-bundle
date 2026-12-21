@@ -8,11 +8,15 @@
   const UPDATE_KEY = 'skazi-update-dismissed-v1.37';
   const updateBar = document.getElementById('update-bar');
   if (updateBar) {
-    if (read('localStorage', UPDATE_KEY) === '1') updateBar.hidden = true;
-    document.getElementById('update-dismiss')?.addEventListener('click', () => {
-      updateBar.hidden = true;
-      write('localStorage', UPDATE_KEY, '1');
-    });
+    remove('localStorage', UPDATE_KEY);
+    const autoHide = Number(updateBar.dataset.autohide || 30000);
+    const hideBar = () => {
+      if (updateBar.hidden || updateBar.classList.contains('is-leaving')) return;
+      updateBar.classList.add('is-leaving');
+      setTimeout(() => { updateBar.hidden = true; }, 350);
+    };
+    document.getElementById('update-dismiss')?.addEventListener('click', () => { updateBar.hidden = true; });
+    if (Number.isFinite(autoHide) && autoHide > 0) setTimeout(hideBar, Math.max(0, autoHide - 350));
   }
 
   const mac = /mac/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);

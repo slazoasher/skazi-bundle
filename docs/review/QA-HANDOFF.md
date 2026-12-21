@@ -291,3 +291,10 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - Rebuilt the YouTube and Spotify footer icons as adaptive outline SVGs using `currentColor`, so they render clearly on both dark and light glass pills instead of solid blobs.
 - Fixed light-theme Play/Pause/Stop: removed the dark backing box on `.transport-actions`, gave Play a compact red pill with a red-tinted shadow, turned Pause into a soft red-glass state, and made Stop a compact glass icon button that appears only while playing. No black shadows or grey state overrides remain.
 - Added QA assertions for the red accent color, adaptive footer icon fills/strokes and the transparent transport group in light theme. Chromium **662** checks, Firefox **662**, WebKit **656**, touch **28**, accessibility tree **18**, axe 0 in both themes; validators and render check pass.
+
+
+## Revision 62 - animated What's New ribbon with 30s auto-hide (21 December 2026)
+
+- Rebuilt the top update ribbon as an animated news ticker above the header: a pulsing "WHAT'S NEW" pill, continuously scrolling latest updates from the changelog with a seamless duplicated track, a "What's New →" link and a dismiss button. The ticker pauses on hover/focus-within and stops under `prefers-reduced-motion` and the accessibility reduce-motion setting.
+- Removed the persistent localStorage dismissal (and clears the legacy key on load) so the ribbon always returns on new visits. It dismisses manually, and auto-hides within 30 seconds without showing any countdown number (exit transition starts at 29.65s and completes by 30s).
+- QA updated: ticker animation name/duration, visible "WHAT'S NEW" pill, no countdown text, manual dismiss without persistence, return after reload and virtual-clock auto-hide within 30 seconds. Chromium **669** checks, Firefox **669**, WebKit **663**, touch **28**, accessibility tree **18**, axe 0 in both themes; validators and render check pass.

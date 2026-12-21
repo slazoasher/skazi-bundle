@@ -66,8 +66,8 @@ try {
     if (playing) failures.push(`${width}px: a video autoplayed`);
     if (width === 390) {
       await page.locator('#update-dismiss').click();
-      const dismissed = await page.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37'));
-      if (dismissed !== '1') failures.push('update bar dismissal was not stored');
+      if (await page.locator('#update-bar').isVisible()) failures.push('update bar did not hide after dismiss');
+      if ((await page.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37'))) !== null) failures.push('update bar dismissal should not persist');
       await page.evaluate(() => scrollTo(0, 1100));
       await page.waitForTimeout(250);
       if (!(await page.locator('#mobile-download').isVisible())) failures.push('mobile download bar did not appear after the hero');

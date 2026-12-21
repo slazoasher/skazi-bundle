@@ -314,6 +314,11 @@ try {
   }
 
   ok(await page.locator('#update-bar').isVisible(), 'update bar is visible');
+  ok(await page.locator('#update-bar .update-pill').isVisible(), "what's new ribbon pill is visible");
+  const tickerStyle = await page.locator('.update-track').evaluate(el => ({ name: getComputedStyle(el).animationName, duration: getComputedStyle(el).animationDuration }));
+  eq(tickerStyle.name, 'updateTicker', "what's new ribbon uses the ticker animation");
+  eq(tickerStyle.duration, '30s', "what's new ribbon ticks continuously");
+  ok(!/\b\d+\s*s(econds)?\b/i.test(await page.locator('#update-bar').innerText()), 'update ribbon shows no countdown number');
   eq(await page.locator('#download, #specs, #getting-started').count(), 0, 'bottom download section is removed');
   eq(await page.locator('.news-teaser-item').count(), 3, 'home news teaser cards render');
   eq(await page.locator('.news-teaser-item .micro').first().evaluate(el => getComputedStyle(el).color), 'rgb(255, 70, 80)', 'news dates use the bright UI red');
@@ -556,11 +561,11 @@ try {
     ok(state, `mobile filter labels stay on one line after ${activation}`);
   }
   await mobile.locator('#update-dismiss').click();
-  const dismissed = await mobile.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37'));
-  eq(dismissed, '1', 'update dismissal persists');
+  eq(await mobile.locator('#update-bar').isVisible(), false, 'update bar hides after dismiss');
+  eq(await mobile.evaluate(() => localStorage.getItem('skazi-update-dismissed-v1.37')), null, 'update bar dismissal is not persisted');
   await mobile.reload({ waitUntil: 'networkidle' });
   await mobile.waitForTimeout(300);
-  ok(!(await mobile.locator('#update-bar').isVisible()), 'dismissed update bar stays hidden after reload');
+  ok(await mobile.locator('#update-bar').isVisible(), 'update bar returns on reload');
   await mobile.locator('#mobile-menu').click();
   eq(await mobile.locator('#mobile-menu').getAttribute('aria-expanded'), 'true', 'mobile menu opens');
   ok(await mobile.locator('#main-navigation').isVisible(), 'mobile navigation visible');
@@ -674,6 +679,18 @@ try {
   else await page.keyboard.press('Tab');
   const skipOutline = await page.evaluate(() => { const el = document.querySelector('.skip'); const cs = getComputedStyle(el); return el === document.activeElement ? `${cs.outlineStyle}|${cs.outlineWidth}|${cs.boxShadow}` : 'not-focused'; });
   ok(skipOutline !== 'not-focused' && skipOutline !== 'none|0px|none', 'skip link shows visible focus');
+
+
+  // Auto-hide the What's New ribbon within 30 seconds.
+  const clockPage = await newPage(1280, 900);
+  await clockPage.clock.install();
+  await clockPage.goto(`${origin}/?intro=0`, { waitUntil: 'load' });
+  await clockPage.waitForTimeout(200);
+  ok(await clockPage.locator('#update-bar').isVisible(), 'whats-new ribbon starts visible');
+  await clockPage.clock.fastForward(30000);
+  await clockPage.clock.fastForward(1000);
+  ok(!(await clockPage.locator('#update-bar').isVisible()), "whats new ribbon hides within 30 seconds");
+  await clockPage.close();
 
   // ---------- Theme selector (Auto / Light / Dark) and accessibility controls ----------
   const themePage = await newPage(1280, 900);

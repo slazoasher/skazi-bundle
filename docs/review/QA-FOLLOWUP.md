@@ -181,3 +181,8 @@ Decontaminated the hero cutout edges, removed the redundant bottom download sect
 ## Red plugin accents, footer icons and transport buttons - 21 December 2026
 
 Restored red plugin-name suffixes, rebuilt YouTube and Spotify footer icons with adaptive outline colors, and fixed light-theme Play/Pause/Stop styling with no dark backing or black shadows. Chromium 662, Firefox 662, WebKit 656, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 61.
+
+
+## Animated What's New ribbon with 30s auto-hide - 21 December 2026
+
+Added the scrolling What's New news ticker above the header with pause-on-hover, manual dismiss and automatic 30-second hide (no countdown number or persisted dismissal). Chromium 669, Firefox 669, WebKit 663, touch 28, accessibility tree 18, axe 0 in both themes. See Revision 62.
