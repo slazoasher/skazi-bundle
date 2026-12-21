@@ -31,6 +31,15 @@ const failures = [];
 const engineName = process.env.BROWSER || 'chromium';
 const engine = { chromium, firefox, webkit }[engineName] || chromium;
 const browser = await engine.launch(engineName === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : engineName === 'firefox' ? { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } } : {});
+async function screenshot(target, options) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try { await target.screenshot(options); return; }
+    catch (error) {
+      if (attempt === 3) throw error;
+      await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+    }
+  }
+}
 const widths = [320, 390, 768, 1024, 1440];
 try {
   for (const width of widths) {
@@ -81,7 +90,7 @@ try {
     for (const violation of serious) failures.push(`${width}px: axe ${violation.impact} ${violation.id} (${violation.nodes.length} nodes) - ${violation.help}`);
     for (const error of errors) failures.push(`${width}px: console error ${error}`);
     for (const bad of failed) failures.push(`${width}px: ${bad}`);
-    await page.screenshot({ path: join(review, `pr8-site-${width}.png`), fullPage: false });
+    await screenshot(page, { path: join(review, `pr8-site-${width}.png`), fullPage: false });
     await writeFile(join(review, `pr8-axe-${width}.json`), JSON.stringify(result.violations, null, 2));
     await context.close();
   }
@@ -102,7 +111,7 @@ try {
     const result = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
     for (const violation of result.violations.filter(v => ['serious', 'critical'].includes(v.impact))) failures.push(`whats-new ${width}px: axe ${violation.impact} ${violation.id} - ${violation.help}`);
     for (const error of errors) failures.push(`whats-new ${width}px: console error ${error}`);
-    await page.screenshot({ path: join(review, `pr8-whats-new-${width}.png`) });
+    await screenshot(page, { path: join(review, `pr8-whats-new-${width}.png`) });
     await context.close();
   }
 
@@ -175,7 +184,7 @@ try {
   if (await page.locator('#restore-banner').isVisible()) failures.push('Restore banner did not close');
 
   for (const error of errors) failures.push('studio: console error ' + error);
-  await page.screenshot({ path: join(review, 'pr8-studio.png') });
+  await screenshot(page, { path: join(review, 'pr8-studio.png') });
   await context.close();
 } finally {
   await browser.close();

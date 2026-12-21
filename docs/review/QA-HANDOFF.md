@@ -246,3 +246,12 @@ This pass re-ran the site after the PR #8 content refresh and fixed the UI defec
 - Added an iOS-style liquid glass treatment to `.news-teaser-item` cards: translucent gradient, `backdrop-filter: blur(24px) saturate(165%)`, rounded 22px corners, specular top highlight and inner rim, with soft ambient light blobs behind the grid (kept inside the grid to avoid overflow).
 - QA updated: the hero check now asserts no glow/orbit/spotlight and neutral grid only, the reduced-motion check targets the grid, plus new checks for `.news-teaser-item` glass blur and date color.
 - Verification (local): Chromium **633** checks, Firefox **633**, WebKit **625**, touch **28**, accessibility tree **18**, axe 0; validators and render check pass.
+
+
+## Revision 57 - Liquid Glass across the site UI (20 December 2026)
+
+- Extended the iOS-style liquid glass treatment from the news cards to the whole UI using shared tokens (`--glass-bg`, `--glass-border`, `--glass-blur`, `--glass-shadow`) in `site.css` and `studio.css`.
+- Site: glass header and nav pill (plus mobile menu panel), glass outline buttons and red CTA sheen, catalog cards, featured cards, watch/how-to frames, TWISTER strip, setup panel, DAW choice buttons, installer notes, Specs/FAQ, download cards, plugin dialog and download popup with blurred backdrop, update bar, mobile download bar, back-to-top, footer pills, chips/tags, plugin hub cards, plugin page image/what's-new/related/pager and What's New timeline cards.
+- Studio: glass workstation shell, title/transport strips, keys panel, mixer channels, plugin rack cards, restore banner and history/help/plugins toggles.
+- Kept `backdrop-filter` on large surfaces and overlays (header, nav, dialogs, panels, news cards) and used gradient/border/sheen on the 27 catalog cards and repeated small controls to limit compositing cost.
+- QA: Chromium **633** checks, Firefox **633**, WebKit **625**, touch **28**, accessibility tree **18**, axe 0; Lighthouse mobile **87** (LCP 3.8 s simulated, TBT 170 ms, CLS 0.001) and desktop **99** (LCP 1.0 s, TBT 0 ms), Accessibility/Best Practices/SEO **100** on both. Added screenshot retry to `run.mjs` for the transient Windows file-open error.

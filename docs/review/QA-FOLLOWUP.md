@@ -156,3 +156,8 @@ Added `docs/review/MANUAL-QA.md` with the remaining real-device, real-Safari/iOS
 ## Liquid glass news cards, red date fix and clean hero background - 20 December 2026
 
 Removed the red hero glows and orbit ring, switched the homepage news dates from pink to bright UI red and gave the What's New teaser cards an iOS-style liquid glass treatment. Chromium 633, Firefox 633, WebKit 625, touch 28, accessibility tree 18, axe 0. See Revision 56.
+
+
+## Liquid Glass across the site UI - 20 December 2026
+
+Extended liquid glass from the news cards to the whole site and Studio: header/nav, buttons, catalog and featured cards, watch frames, TWISTER, setup/download/specs panels, dialogs, mobile bars, footer pills, plugin pages, timeline cards and studio surfaces. Lighthouse mobile 87 / desktop 99, A11y/Best/SEO 100. Chromium 633, Firefox 633, WebKit 625, touch 28, accessibility tree 18, axe 0. See Revision 57.
