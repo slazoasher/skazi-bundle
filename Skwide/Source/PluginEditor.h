@@ -42,30 +42,30 @@ private:
     SpreadMeter spreadMeter;
     HaasView haasView;
 
-    NeonKnob width      { "Width", Theme::cyan };
-    NeonKnob spread     { "Mono Spread", Theme::magenta };
-    NeonKnob depth      { "Depth", Theme::lime, true };
-    NeonKnob phase      { "Phase", Theme::cyan };
-    NeonKnob driftRate  { "Drift Rate", Theme::magenta };
-    NeonKnob driftDepth { "Drift Depth", Theme::magenta };
-    NeonKnob lowFreq    { "Low Freq", Theme::amber };
-    NeonKnob mix        { "Mix", Theme::cyan };
-    NeonKnob output     { "Output", Theme::cyan, true };
+    NeonKnob width      { "Width", Theme::mid };
+    NeonKnob spread     { "Mono Spread", Theme::side };
+    NeonKnob depth      { "Depth", Theme::safe, true };
+    NeonKnob phase      { "Phase", Theme::mid };
+    NeonKnob driftRate  { "Drift Rate", Theme::side };
+    NeonKnob driftDepth { "Drift Depth", Theme::side };
+    NeonKnob lowFreq    { "Low Freq", Theme::bass };
+    NeonKnob mix        { "Mix", Theme::mid };
+    NeonKnob output     { "Output", Theme::mid, true };
 
-    NeonToggle lowOn     { "LOW BYPASS", Theme::amber };
-    NeonToggle monoBass  { "MONO BASS", Theme::amber };
-    NeonToggle swap      { "SWAP L/R", Theme::cyan };
+    NeonToggle lowOn     { "LOW BYPASS", Theme::bass };
+    NeonToggle monoBass  { "MONO BASS", Theme::bass };
+    NeonToggle swap      { "SWAP L/R", Theme::mid };
     NeonToggle monoCheck { "MONO CHECK", Theme::red };
-    NeonToggle haasOn    { "SUPER WIDE", Theme::magenta };
-    NeonToggle haasSafe  { "MONO SAFE", Theme::lime };
+    NeonToggle haasOn    { "SUPER WIDE", Theme::side };
+    NeonToggle haasSafe  { "MONO SAFE", Theme::safe };
 
-    NeonKnob haasLeft   { "Delay L", Theme::cyan };
-    NeonKnob haasRight  { "Delay R", Theme::magenta };
-    NeonKnob haasAmount { "Amount", Theme::magenta };
+    NeonKnob haasLeft   { "Delay L", Theme::mid };
+    NeonKnob haasRight  { "Delay R", Theme::side };
+    NeonKnob haasAmount { "Amount", Theme::side };
 
     juce::ComboBox presetBox;
-    NeonButton prevPreset { "<", Theme::cyan }, nextPreset { ">", Theme::cyan };
-    NeonButton randomButton { "RANDOM", Theme::magenta, true };
+    NeonButton prevPreset { "<", Theme::mid }, nextPreset { ">", Theme::mid };
+    NeonButton randomButton { "RANDOM", Theme::side, true };
 
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> buttonAttachments;

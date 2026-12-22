@@ -16,10 +16,7 @@ namespace
 
     juce::Colour widthColour (float percent)
     {
-        const float t = juce::jlimit (0.0f, 1.0f, percent / 200.0f);
-        if (t < 0.5f)
-            return Theme::cyan.interpolatedWith (Theme::magenta, t * 2.0f);
-        return Theme::magenta.interpolatedWith (Theme::red, (t - 0.5f) * 2.0f);
+        return percent > 170.0f ? Theme::red : Theme::ladder (percent / 200.0f);
     }
 
     juce::Point<float> polar (juce::Point<float> centre, float radius, float angle)
@@ -61,61 +58,63 @@ void HeaderView::tick()
 
 void HeaderView::paint (juce::Graphics& g)
 {
-    const auto bounds = getLocalBounds().toFloat();
-    g.setGradientFill (juce::ColourGradient (Theme::panelHi, 0.0f, 0.0f, Theme::background, 0.0f, bounds.getBottom(), false));
-    g.fillRect (bounds);
+    // The face itself is part of the editor's background; only the badge and the printing are drawn here.
+    const auto badge = juce::Rectangle<float> (14.0f, 6.0f, 104.0f, 52.0f);
+    Theme::drawScreen (g, badge);
 
-    const auto line = bounds.withTop (bounds.getBottom() - 2.0f);
-    g.setGradientFill (juce::ColourGradient (Theme::cyan, line.getX(), 0.0f, Theme::magenta, line.getRight(), 0.0f, false));
-    g.fillRect (line);
-    g.setGradientFill (juce::ColourGradient (Theme::cyan.withAlpha (0.25f), line.getX(), 0.0f, Theme::magenta.withAlpha (0.25f), line.getRight(), 0.0f, false));
-    g.fillRect (line.expanded (0.0f, 3.0f).translated (0.0f, -3.0f));
-
-    const auto logoBox = juce::Rectangle<float> (14.0f, 5.0f, 100.0f, 54.0f);
-    if (glitchFrames > 0)
+    const auto logoBox = badge.reduced (4.0f, 1.0f);
     {
-        g.setOpacity (0.55f);
-        g.drawImage (logo, logoBox.translated (glitchOffset, 0.0f), juce::RectanglePlacement::centred);
-        g.drawImage (logo, logoBox.translated (-glitchOffset, 1.0f), juce::RectanglePlacement::centred);
-    }
-    g.setOpacity (1.0f);
-    g.drawImage (logo, logoBox, juce::RectanglePlacement::centred);
-
-    // The title is drawn twice, split left and right, as if it were itself being widened.
-    const juce::String title ("SKWIDE");
-    const auto titleArea = juce::Rectangle<float> (124.0f, 4.0f, 230.0f, 40.0f);
-    g.setFont (Theme::sans (34.0f, true).withExtraKerningFactor (0.16f));
-    const float split = glitchFrames > 0 ? std::abs (glitchOffset) + 2.0f : 1.6f;
-    g.setColour (Theme::cyan.withAlpha (0.55f));
-    g.drawText (title, titleArea.translated (-split, 0.0f), juce::Justification::centredLeft);
-    g.setColour (Theme::magenta.withAlpha (0.55f));
-    g.drawText (title, titleArea.translated (split, 0.0f), juce::Justification::centredLeft);
-    g.setGradientFill (juce::ColourGradient (Theme::text, titleArea.getX(), 0.0f, Theme::cyan, titleArea.getX() + 200.0f, 0.0f, false));
-    g.drawText (title, titleArea, juce::Justification::centredLeft);
-
-    if (glitchFrames > 0)
-        for (int i = 0; i < 3; ++i)
+        juce::Graphics::ScopedSaveState clip (g);
+        g.reduceClipRegion (badge.toNearestInt());
+        if (glitchFrames > 0)
         {
-            g.setColour ((random.nextBool() ? Theme::magenta : Theme::background).withAlpha (0.9f));
-            g.fillRect (logoBox.getX() + random.nextFloat() * 300.0f, titleArea.getY() + random.nextFloat() * 36.0f, 30.0f + random.nextFloat() * 90.0f, 2.0f);
+            g.setOpacity (0.4f);
+            g.drawImage (logo, logoBox.translated (glitchOffset, 0.0f), juce::RectanglePlacement::centred);
+            g.drawImage (logo, logoBox.translated (-glitchOffset, 1.0f), juce::RectanglePlacement::centred);
         }
+        g.setOpacity (1.0f);
+        g.drawImage (logo, logoBox, juce::RectanglePlacement::centred);
+    }
 
-    g.setFont (Theme::mono (10.0f, true));
-    g.setColour (Theme::dim.brighter (0.4f));
-    g.drawText ("PHASE-SAFE STEREO IMAGER", juce::Rectangle<float> (126.0f, 44.0f, 230.0f, 14.0f), juce::Justification::centredLeft);
+    // Sticker title: every letter of WIDE is wider than the one before. It stretches when the picture twitches.
+    {
+        const auto font = Theme::title (39.0f);
+        const float stretch = glitchFrames > 0 ? std::abs (glitchOffset) * 0.04f : 0.0f;
+        juce::Path sk, wide;
+        float x = 131.0f;
+        const juce::String word ("SKWIDE");
+        for (int i = 0; i < word.length(); ++i)
+        {
+            juce::GlyphArrangement glyph;
+            glyph.addLineOfText (font, word.substring (i, i + 1), 0.0f, 0.0f);
+            juce::Path p;
+            glyph.createPath (p);
+            const auto ink = p.getBounds();
+            const float s = i < 2 ? 1.0f : 1.1f + (0.32f + stretch) * (float) (i - 1);
+            p.applyTransform (juce::AffineTransform::translation (-ink.getX(), -ink.getBottom()).scaled (s, 31.0f / ink.getHeight()).translated (x, 40.0f));
+            x += ink.getWidth() * s + 6.5f;
+            (i < 2 ? sk : wide).addPath (p);
+        }
+        auto both = sk;
+        both.addPath (wide);
+        g.setColour (Theme::ink);
+        g.fillPath (both, juce::AffineTransform::translation (2.0f, 2.5f));
+        g.strokePath (both, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved), juce::AffineTransform::translation (1.0f, 1.2f));
+        g.setColour (Theme::cream);
+        g.fillPath (sk);
+        g.setColour (Theme::mid);
+        g.fillPath (wide);
+    }
 
-    const auto credit = bounds.withTrimmedLeft (bounds.getWidth() - 278.0f).reduced (14.0f, 6.0f);
-    const auto nameArea = credit.withHeight (32.0f);
-    g.setFont (Theme::sans (25.0f, true).withExtraKerningFactor (0.08f));
-    g.setColour (Theme::magenta.withAlpha (0.22f));
-    for (auto offset : { juce::Point<float> (-1.5f, 0.0f), juce::Point<float> (1.5f, 0.0f), juce::Point<float> (0.0f, 1.5f) })
-        g.drawText ("ASHER SWISSA", nameArea.translated (offset.x, offset.y), juce::Justification::centredRight);
-    g.setGradientFill (juce::ColourGradient (Theme::magenta, nameArea.getRight() - 210.0f, 0.0f, Theme::cyan, nameArea.getRight(), 0.0f, false));
-    g.drawText ("ASHER SWISSA", nameArea, juce::Justification::centredRight);
+    g.setFont (Theme::face (10.0f));
+    Theme::engrave (g, "PHASE-SAFE STEREO IMAGER", juce::Rectangle<float> (131.0f, 46.0f, 230.0f, 14.0f), juce::Justification::centredLeft);
 
-    g.setFont (Theme::mono (10.0f, true));
-    g.setColour (Theme::lime);
-    g.drawText ("MONO-SAFE ALLPASS ENGINE // ONLINE", credit.withTop (credit.getY() + 34.0f).withHeight (14.0f), juce::Justification::centredRight);
+    const auto credit = juce::Rectangle<float> (900.0f, 8.0f, 268.0f, 48.0f);
+    g.setFont (Theme::title (24.0f).withExtraKerningFactor (0.05f));
+    Theme::engrave (g, "ASHER SWISSA", credit.withHeight (32.0f), juce::Justification::centredRight);
+    g.setFont (Theme::face (10.0f));
+    Theme::engrave (g, "MONO-SAFE ALLPASS ENGINE", credit.withTop (credit.getY() + 34.0f).withHeight (14.0f), juce::Justification::centredRight);
+    Theme::screw (g, { 1184.0f, 32.0f }, 6.0f, 0.7f);
 }
 
 //==============================================================================
@@ -222,9 +221,6 @@ void ImagerView::paint (juce::Graphics& g)
     const float binHz = (float) proc.liveSampleRate.load() / (float) fftSize;
     const float norm = 20.0f * std::log10 ((float) fftSize / 4.0f);
 
-    g.setColour (Theme::background.withAlpha (0.75f));
-    g.fillRect (plot);
-
     // Grid.
     g.setFont (Theme::mono (9.0f));
     for (float f : { 50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f })
@@ -250,9 +246,9 @@ void ImagerView::paint (juce::Graphics& g)
     if (lowOn)
     {
         const auto zone = plot.withRight (lineX);
-        g.setGradientFill (juce::ColourGradient (Theme::amber.withAlpha (0.16f), zone.getX(), 0.0f, Theme::amber.withAlpha (0.03f), zone.getRight(), 0.0f, false));
+        g.setGradientFill (juce::ColourGradient (Theme::bass.withAlpha (0.16f), zone.getX(), 0.0f, Theme::bass.withAlpha (0.03f), zone.getRight(), 0.0f, false));
         g.fillRect (zone);
-        g.setColour (Theme::amber.withAlpha (0.08f));
+        g.setColour (Theme::bass.withAlpha (0.08f));
         for (float y = zone.getY() - zone.getWidth(); y < zone.getBottom(); y += 9.0f)
             g.drawLine (zone.getX(), y + zone.getWidth(), zone.getRight(), y, 1.0f);
     }
@@ -299,9 +295,9 @@ void ImagerView::paint (juce::Graphics& g)
         g.reduceClipRegion (plot.toNearestInt());
 
         const auto midFill = spectrumPath (outMid, true);
-        g.setGradientFill (juce::ColourGradient (Theme::cyan.withAlpha (0.32f), 0.0f, plot.getY(), Theme::cyan.withAlpha (0.02f), 0.0f, plot.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (Theme::mid.withAlpha (0.32f), 0.0f, plot.getY(), Theme::mid.withAlpha (0.02f), 0.0f, plot.getBottom(), false));
         g.fillPath (midFill);
-        Theme::glowStroke (g, spectrumPath (outMid, false), Theme::cyan, 1.3f, 0.7f);
+        Theme::glowStroke (g, spectrumPath (outMid, false), Theme::mid, 1.3f, 0.7f);
 
         const auto inSidePath = spectrumPath (inSide, false);
         juce::Path dashed;
@@ -311,9 +307,9 @@ void ImagerView::paint (juce::Graphics& g)
         g.fillPath (dashed);
 
         const auto sideFill = spectrumPath (outSide, true);
-        g.setGradientFill (juce::ColourGradient (Theme::magenta.withAlpha (0.26f), 0.0f, plot.getY(), Theme::magenta.withAlpha (0.0f), 0.0f, plot.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (Theme::side.withAlpha (0.14f), 0.0f, plot.getY(), Theme::side.withAlpha (0.0f), 0.0f, plot.getBottom(), false));
         g.fillPath (sideFill);
-        Theme::glowStroke (g, spectrumPath (outSide, false), Theme::magenta, 1.5f, 0.9f);
+        Theme::glowStroke (g, spectrumPath (outSide, false), Theme::side, 1.5f, 0.9f);
     }
 
     // Crossover line with a handle.
@@ -321,11 +317,11 @@ void ImagerView::paint (juce::Graphics& g)
         juce::Path l;
         l.startNewSubPath (lineX, plot.getY());
         l.lineTo (lineX, plot.getBottom());
-        Theme::glowStroke (g, l, lowOn ? Theme::amber : Theme::dim, hoverLine || dragging ? 2.0f : 1.3f, lowOn ? 1.0f : 0.5f);
+        Theme::glowStroke (g, l, lowOn ? Theme::bass : Theme::dim, hoverLine || dragging ? 2.0f : 1.3f, lowOn ? 1.0f : 0.5f);
         const auto handle = juce::Rectangle<float> (70.0f, 30.0f).withCentre ({ juce::jlimit (plot.getX() + 36.0f, plot.getRight() - 36.0f, lineX), plot.getY() + 20.0f });
         g.setColour (Theme::background.withAlpha (0.9f));
         g.fillRect (handle);
-        g.setColour (lowOn ? Theme::amber : Theme::dim);
+        g.setColour (lowOn ? Theme::bass : Theme::dim);
         g.drawRect (handle, 1.0f);
         g.setFont (Theme::mono (9.0f, true));
         g.drawText (! lowOn ? "LOW OFF" : (monoBass ? "MONO BASS" : "LOW BYPASS"), handle.withHeight (15.0f), juce::Justification::centred);
@@ -337,7 +333,7 @@ void ImagerView::paint (juce::Graphics& g)
     {
         auto legend = juce::Rectangle<float> (plot.getRight() - 236.0f, plot.getY() + 6.0f, 230.0f, 14.0f);
         g.setFont (Theme::mono (9.5f, true));
-        const std::pair<const char*, juce::Colour> items[] { { "MID", Theme::cyan }, { "SIDE", Theme::magenta }, { "SIDE IN", Theme::text.withAlpha (0.5f) } };
+        const std::pair<const char*, juce::Colour> items[] { { "MID", Theme::mid }, { "SIDE", Theme::side }, { "SIDE IN", Theme::text.withAlpha (0.5f) } };
         for (const auto& [name, colour] : items)
         {
             auto cell = legend.removeFromLeft (76.0f);
@@ -349,8 +345,6 @@ void ImagerView::paint (juce::Graphics& g)
 
     // Per-band width strip.
     const auto strip = stripArea();
-    g.setColour (Theme::background.withAlpha (0.8f));
-    g.fillRect (strip);
     g.setColour (Theme::edge);
     g.drawRect (strip, 1.0f);
     g.setFont (Theme::mono (8.5f, true));
@@ -378,7 +372,7 @@ void ImagerView::paint (juce::Graphics& g)
     }
     g.setColour (Theme::dim.brighter (0.3f));
     g.setFont (Theme::mono (8.5f, true));
-    g.drawText ("WIDTH PER BAND  //  BAR = OUT, LINE = IN", strip.reduced (6.0f, 3.0f), juce::Justification::topLeft);
+    g.drawText ("WIDTH PER BAND  /  BAR = OUT, LINE = IN", strip.reduced (6.0f, 3.0f), juce::Justification::topLeft);
     g.setColour (Theme::dim);
     g.setFont (Theme::mono (8.0f));
     g.drawText ("200", strip.withHeight (10.0f).translated (-26.0f, 0.0f).withWidth (24.0f), juce::Justification::centredRight);
@@ -514,7 +508,7 @@ void ScopeView::tick()
             outOfPhase = std::abs (s) > std::abs (m);
             pt = { w * 0.5f + s * w * 0.5f, h * 0.5f - m * h * 0.5f };
         }
-        g.setColour ((outOfPhase ? Theme::amber : (i % 2 ? Theme::cyan : Theme::magenta)).withAlpha (0.55f));
+        g.setColour ((outOfPhase ? Theme::side : Theme::mid.brighter (0.25f)).withAlpha (0.55f));
         g.fillRect (pt.x - 1.0f, pt.y - 1.0f, 2.2f, 2.2f);
     }
     repaint();
@@ -524,12 +518,6 @@ void ScopeView::paint (juce::Graphics& g)
 {
     const auto area = scopeArea();
     const auto c = area.getCentre();
-
-    g.setColour (Theme::background.withAlpha (0.85f));
-    if (polarMode)
-        g.fillRect (area);
-    else
-        g.fillEllipse (area);
 
     // Guides: L and R diagonals, the mono axis, and the out-of-phase sides.
     g.setFont (Theme::mono (10.0f, true));
@@ -548,7 +536,7 @@ void ScopeView::paint (juce::Graphics& g)
         {
             const float a = juce::degreesToRadians (deg);
             const juce::Point<float> end { base.x + std::sin (a) * rx, base.y - std::cos (a) * ry };
-            g.setColour ((std::abs (deg) > 50.0f ? Theme::amber : Theme::edge.brighter (0.4f)).withAlpha (0.7f));
+            g.setColour ((std::abs (deg) > 50.0f ? Theme::side : Theme::edge.brighter (0.4f)).withAlpha (0.7f));
             g.drawLine ({ base, end }, 1.0f);
         }
         g.setColour (Theme::dim.brighter (0.4f));
@@ -567,7 +555,7 @@ void ScopeView::paint (juce::Graphics& g)
         for (float deg : { 0.0f, 45.0f, 90.0f, 135.0f })
         {
             const float a = juce::degreesToRadians (deg);
-            g.setColour ((deg == 90.0f ? Theme::amber : Theme::edge.brighter (0.4f)).withAlpha (0.55f));
+            g.setColour ((deg == 90.0f ? Theme::side : Theme::edge.brighter (0.4f)).withAlpha (0.55f));
             g.drawLine ({ polar (c, rad, a), polar (c, rad, a + juce::MathConstants<float>::pi) }, 1.0f);
         }
         g.setColour (Theme::dim.brighter (0.4f));
@@ -581,19 +569,19 @@ void ScopeView::paint (juce::Graphics& g)
     g.drawImage (trail, area, juce::RectanglePlacement::stretchToFit);
 
     g.setFont (Theme::mono (9.0f, true));
-    g.setColour (Theme::cyan.withAlpha (0.8f));
-    g.drawText (polarMode ? "POLAR SAMPLE" : "LISSAJOUS", getLocalBounds().toFloat().withHeight (14.0f), juce::Justification::topLeft);
+    g.setColour (Theme::mid.withAlpha (0.8f));
+    g.drawText (polarMode ? "POLAR SAMPLE" : "LISSAJOUS", getLocalBounds().toFloat().withHeight (20.0f).reduced (8.0f, 6.0f), juce::Justification::centredLeft);
     g.setColour (Theme::dim);
-    g.drawText ("CLICK TO SWITCH", getLocalBounds().toFloat().withHeight (14.0f), juce::Justification::topRight);
+    g.drawText ("CLICK TO SWITCH", getLocalBounds().toFloat().withHeight (20.0f).reduced (8.0f, 6.0f), juce::Justification::centredRight);
 
     // Correlation meter.
     const auto bottom = getLocalBounds().toFloat().withTop (area.getBottom() + 8.0f);
     auto meter = bottom.withHeight (18.0f).reduced (22.0f, 0.0f);
     g.setColour (Theme::background);
     g.fillRect (meter);
-    g.setGradientFill (juce::ColourGradient (Theme::red.withAlpha (0.35f), meter.getX(), 0.0f, Theme::red.withAlpha (0.0f), meter.getCentreX(), 0.0f, false));
+    g.setGradientFill (juce::ColourGradient (Theme::red.withAlpha (0.85f), meter.getX(), 0.0f, Theme::red.withAlpha (0.0f), meter.getCentreX(), 0.0f, false));
     g.fillRect (meter.withRight (meter.getCentreX()));
-    g.setGradientFill (juce::ColourGradient (Theme::lime.withAlpha (0.0f), meter.getCentreX(), 0.0f, Theme::lime.withAlpha (0.3f), meter.getRight(), 0.0f, false));
+    g.setGradientFill (juce::ColourGradient (Theme::safe.withAlpha (0.0f), meter.getCentreX(), 0.0f, Theme::safe.withAlpha (0.6f), meter.getRight(), 0.0f, false));
     g.fillRect (meter.withLeft (meter.getCentreX()));
     g.setColour (Theme::edge);
     g.drawRect (meter, 1.0f);
@@ -601,14 +589,14 @@ void ScopeView::paint (juce::Graphics& g)
         g.drawVerticalLine ((int) (meter.getX() + meter.getWidth() * (float) i / 8.0f), meter.getBottom() - (i % 4 == 0 ? 18.0f : 5.0f), meter.getBottom());
 
     const float cx = meter.getX() + meter.getWidth() * (correlation + 1.0f) * 0.5f;
-    const auto corrColour = correlation < 0.0f ? Theme::red : (correlation < 0.3f ? Theme::amber : Theme::lime);
+    const auto corrColour = correlation < 0.0f ? Theme::red : (correlation < 0.3f ? Theme::side : Theme::safe);
     juce::Path needle;
     needle.startNewSubPath (cx, meter.getY() - 2.0f);
     needle.lineTo (cx, meter.getBottom() + 2.0f);
     Theme::glowStroke (g, needle, corrColour, 2.0f, hasSignal ? 1.0f : 0.3f);
 
     g.setFont (Theme::mono (9.0f, true));
-    g.setColour (Theme::dim);
+    g.setColour (Theme::ink);
     g.drawText ("-1", meter.withX (meter.getX() - 22.0f).withWidth (20.0f), juce::Justification::centredRight);
     g.drawText ("+1", meter.withX (meter.getRight() + 2.0f).withWidth (20.0f), juce::Justification::centredLeft);
 
@@ -618,10 +606,7 @@ void ScopeView::paint (juce::Graphics& g)
     auto readout = [&] (const juce::String& label, const juce::String& value, juce::Colour colour)
     {
         auto cell = row.removeFromLeft (cellW).reduced (3.0f, 0.0f);
-        g.setColour (Theme::panelHi.withAlpha (0.8f));
-        g.fillRect (cell);
-        g.setColour (colour.withAlpha (0.5f));
-        g.drawRect (cell, 1.0f);
+        Theme::drawScreen (g, cell.reduced (1.0f), 3.0f);
         g.setColour (Theme::dim.brighter (0.3f));
         g.setFont (Theme::mono (8.5f, true));
         g.drawText (label, cell.withHeight (16.0f), juce::Justification::centred);
@@ -633,9 +618,9 @@ void ScopeView::paint (juce::Graphics& g)
     readout ("CORRELATION", hasSignal ? juce::String (correlation, 2) : "--", corrColour);
     const float delta = std::abs (monoDelta) < 0.05f ? 0.0f : monoDelta;
     readout ("MONO SUM", hasSignal ? (delta >= 0.0f ? "+" : "") + juce::String (delta, 1) + " dB" : "--",
-             std::abs (monoDelta) < 0.5f ? Theme::lime : Theme::amber);
+             std::abs (monoDelta) < 0.5f ? Theme::safe : Theme::side);
     readout ("BALANCE", ! hasSignal ? "--" : std::abs (balance) < 0.01f ? "C" : (balance < 0 ? "L " : "R ") + juce::String (juce::roundToInt (std::abs (balance) * 100.0f)),
-             Theme::cyan);
+             Theme::mid);
 }
 
 //==============================================================================
@@ -681,16 +666,29 @@ void PhaseWheel::paint (juce::Graphics& g)
     const float radius = size * 0.5f - 4.0f;
     const float drift = proc.apvts.getRawParameterValue (ParamIDs::driftDepth)->load();
 
-    g.setGradientFill (juce::ColourGradient (Theme::panelHi.brighter (0.1f), c, Theme::background, c.translated (radius, 0.0f), true));
-    g.fillEllipse (juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (c));
-
-    for (int i = 0; i < 72; ++i)
+    // Same dial as the knobs: a cream ring that fills up to the PHASE setting, around the live glass.
+    const auto ring = juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (c);
+    g.setColour (Theme::ink);
+    g.fillEllipse (ring.expanded (2.5f));
+    g.setColour (Theme::cream);
+    g.fillEllipse (ring);
+    if (value > 0.5f)
     {
-        const float a = juce::MathConstants<float>::twoPi * (float) i / 72.0f;
-        const bool major = i % 9 == 0;
-        g.setColour ((major ? Theme::cyan : Theme::dim).withAlpha (major ? 0.8f : 0.35f));
-        g.drawLine ({ polar (c, radius * (major ? 0.84f : 0.9f), a), polar (c, radius, a) }, major ? 1.6f : 1.0f);
+        juce::Path wedge;
+        wedge.addPieSegment (ring, 0.0f, juce::degreesToRadians (juce::jmin (value, 359.9f)), 0.0f);
+        g.setColour (Theme::mid);
+        g.fillPath (wedge);
     }
+    for (int i = 0; i < 24; ++i)
+    {
+        const float a = juce::MathConstants<float>::twoPi * (float) i / 24.0f;
+        const bool major = i % 3 == 0;
+        g.setColour (Theme::ink);
+        g.drawLine ({ polar (c, radius * (major ? 0.84f : 0.9f), a), polar (c, radius, a) }, major ? 2.0f : 1.2f);
+    }
+    const auto glass = ring.withSizeKeepingCentre (radius * 1.68f, radius * 1.68f);
+    g.setGradientFill (juce::ColourGradient (Theme::panelHi, c, Theme::background, c.translated (radius * 0.84f, 0.0f), true));
+    g.fillEllipse (glass);
 
     // Drift sweep.
     if (drift > 0.5f)
@@ -698,8 +696,8 @@ void PhaseWheel::paint (juce::Graphics& g)
         juce::Path sweep;
         const float a = juce::degreesToRadians (value);
         const float d = juce::degreesToRadians (drift);
-        sweep.addCentredArc (c.x, c.y, radius * 0.74f, radius * 0.74f, 0.0f, a - d, a + d, true);
-        Theme::glowStroke (g, sweep, Theme::magenta, 3.0f, 0.6f);
+        sweep.addCentredArc (c.x, c.y, radius * 0.7f, radius * 0.7f, 0.0f, a - d, a + d, true);
+        Theme::glowStroke (g, sweep, Theme::side, 3.0f, 0.6f);
     }
 
     // Ghost trail of the needle.
@@ -708,23 +706,29 @@ void PhaseWheel::paint (juce::Graphics& g)
         const int idx = (historyPos + (int) k) % (int) history.size();
         const float age = (float) k / (float) history.size();
         const float a = juce::degreesToRadians (history[(size_t) idx]);
-        g.setColour (Theme::magenta.withAlpha (0.12f * age));
-        g.drawLine ({ polar (c, radius * 0.2f, a), polar (c, radius * 0.7f, a) }, 2.0f);
+        g.setColour (Theme::side.withAlpha (0.12f * age));
+        g.drawLine ({ polar (c, radius * 0.2f, a), polar (c, radius * 0.62f, a) }, 2.0f);
     }
 
     juce::Path needle;
     const float la = juce::degreesToRadians (live);
     needle.startNewSubPath (polar (c, radius * 0.18f, la));
-    needle.lineTo (polar (c, radius * 0.8f, la));
-    Theme::glowStroke (g, needle, Theme::cyan, 2.2f);
-    Theme::glowDot (g, polar (c, radius * 0.8f, la), 2.5f, Theme::cyan);
+    needle.lineTo (polar (c, radius * 0.72f, la));
+    Theme::glowStroke (g, needle, Theme::mid, 2.2f);
+    Theme::glowDot (g, polar (c, radius * 0.72f, la), 2.5f, Theme::mid);
 
     // Set-point marker.
-    Theme::glowDot (g, polar (c, radius * 0.94f, juce::degreesToRadians (value)), 2.2f, Theme::lime);
+    {
+        const auto dot = juce::Rectangle<float> (9.0f, 9.0f).withCentre (polar (c, radius * 0.92f, juce::degreesToRadians (value)));
+        g.setColour (Theme::ink);
+        g.fillEllipse (dot.expanded (1.5f));
+        g.setColour (Theme::side);
+        g.fillEllipse (dot);
+    }
 
     g.setColour (Theme::background);
     g.fillEllipse (juce::Rectangle<float> (radius * 0.6f, radius * 0.6f).withCentre (c));
-    g.setColour (Theme::cyan.withAlpha (0.4f));
+    g.setColour (Theme::mid.withAlpha (0.4f));
     g.drawEllipse (juce::Rectangle<float> (radius * 0.6f, radius * 0.6f).withCentre (c), 1.0f);
     g.setColour (Theme::text);
     g.setFont (Theme::mono (12.0f, true));
@@ -749,12 +753,9 @@ void DepthView::tick()
 void DepthView::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat().reduced (2.0f);
-    g.setColour (Theme::background.withAlpha (0.85f));
-    g.fillRect (b);
-
     // Room in one-point perspective.
     const auto back = b.withSizeKeepingCentre (b.getWidth() * 0.34f, b.getHeight() * 0.34f).translated (0.0f, -b.getHeight() * 0.08f);
-    g.setColour (Theme::lime.withAlpha (0.25f));
+    g.setColour (Theme::safe.withAlpha (0.25f));
     g.drawRect (back, 1.0f);
     for (auto [outer, inner] : { std::pair (b.getTopLeft(), back.getTopLeft()), std::pair (b.getTopRight(), back.getTopRight()),
                                  std::pair (b.getBottomLeft(), back.getBottomLeft()), std::pair (b.getBottomRight(), back.getBottomRight()) })
@@ -764,7 +765,7 @@ void DepthView::paint (juce::Graphics& g)
         const float t = (float) i / 5.0f;
         const float y = juce::jmap (t * t, back.getBottom(), b.getBottom());
         const float xl = juce::jmap (t * t, back.getX(), b.getX()), xr = juce::jmap (t * t, back.getRight(), b.getRight());
-        g.setColour (Theme::lime.withAlpha (0.08f + 0.1f * t));
+        g.setColour (Theme::safe.withAlpha (0.08f + 0.1f * t));
         g.drawHorizontalLine ((int) y, xl, xr);
     }
 
@@ -777,15 +778,15 @@ void DepthView::paint (juce::Graphics& g)
     for (int k = 0; k < 3; ++k)
     {
         const float phaseT = std::fmod (time * 0.6f + (float) k / 3.0f, 1.0f);
-        g.setColour (Theme::lime.withAlpha (0.35f * (1.0f - phaseT)));
+        g.setColour (Theme::safe.withAlpha (0.35f * (1.0f - phaseT)));
         g.drawEllipse (juce::Rectangle<float> ((spread + 10.0f) * 2.0f * (0.4f + phaseT), 14.0f * persp * (0.4f + phaseT) * 2.0f).withCentre (centre), 1.0f);
     }
 
     juce::Path bar;
     bar.startNewSubPath (centre.x - spread, centre.y);
     bar.lineTo (centre.x + spread, centre.y);
-    Theme::glowStroke (g, bar, Theme::cyan, 2.0f * persp + 0.5f, 0.8f);
-    Theme::glowDot (g, centre, 3.0f + 4.0f * persp, Theme::lime);
+    Theme::glowStroke (g, bar, Theme::mid, 2.0f * persp + 0.5f, 0.8f);
+    Theme::glowDot (g, centre, 3.0f + 4.0f * persp, Theme::safe);
 
     g.setFont (Theme::mono (9.0f, true));
     g.setColour (Theme::dim.brighter (0.4f));
@@ -808,9 +809,9 @@ void SpreadMeter::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
     g.setFont (Theme::mono (9.0f, true));
-    g.setColour (Theme::dim.brighter (0.4f));
+    g.setColour (Theme::ink);
     g.drawText ("ALLPASS SPREAD ENGINE", b.withHeight (14.0f), juce::Justification::centredLeft);
-    g.setColour (Theme::magenta);
+    g.setColour (Theme::ink);
     g.drawText (juce::String (juce::roundToInt (shown * 100.0f)) + "%", b.withHeight (14.0f), juce::Justification::centredRight);
 
     const auto track = b.withTrimmedTop (18.0f).withHeight (12.0f);
@@ -820,8 +821,8 @@ void SpreadMeter::paint (juce::Graphics& g)
     {
         const float t = (float) i / (float) segments;
         const bool lit = t < shown;
-        const auto c = Theme::cyan.interpolatedWith (Theme::magenta, t);
-        g.setColour (lit ? c : Theme::edge.withAlpha (0.7f));
+        const auto c = Theme::ladder (t);
+        g.setColour (lit ? c : Theme::ink.withAlpha (0.14f));
         g.fillRect (juce::Rectangle<float> (track.getX() + segW * (float) i + 1.0f, track.getY(), segW - 2.0f, track.getHeight()));
     }
 }
@@ -853,18 +854,13 @@ float HaasView::xForMs (juce::Rectangle<float> lane, float ms) const
 void HaasView::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
-    g.setColour (Theme::background.withAlpha (0.85f));
-    g.fillRect (b);
-    g.setColour (Theme::edge);
-    g.drawRect (b, 1.0f);
-
     const auto inner = b.reduced (10.0f, 6.0f);
     const auto header = inner.withHeight (14.0f);
     auto lanes = inner.withTrimmedTop (18.0f).withTrimmedBottom (14.0f).withTrimmedLeft (20.0f);
     const float laneH = lanes.getHeight() / 2.0f;
     const juce::Rectangle<float> laneRects[2] { lanes.removeFromTop (laneH), lanes };
     const float delays[2] { left, right };
-    const juce::Colour colours[2] { Theme::cyan, Theme::magenta };
+    const juce::Colour colours[2] { Theme::mid, Theme::side };
     const float alpha = 0.25f + 0.75f * juce::jlimit (0.0f, 1.0f, amount);
 
     // Mode readout.
@@ -876,13 +872,13 @@ void HaasView::paint (juce::Graphics& g)
     }
     else if (safe)
     {
-        g.setColour (Theme::lime);
-        g.drawText ("MONO-SAFE HAAS // DELAYS IN THE SIDE ONLY", header, juce::Justification::centredLeft);
+        g.setColour (Theme::safe);
+        g.drawText ("MONO-SAFE HAAS  /  DELAYS IN THE SIDE ONLY", header, juce::Justification::centredLeft);
     }
     else
     {
-        g.setColour (Theme::amber.withAlpha (0.6f + 0.4f * std::abs (std::sin (time * 3.0f))));
-        g.drawText ("CLASSIC HAAS // MAXIMUM WIDTH // MONO SUM WILL COMB", header, juce::Justification::centredLeft);
+        g.setColour (Theme::side.withAlpha (0.6f + 0.4f * std::abs (std::sin (time * 3.0f))));
+        g.drawText ("CLASSIC HAAS  /  MAXIMUM WIDTH  /  MONO SUM WILL COMB", header, juce::Justification::centredLeft);
     }
 
     const float diff = right - left;

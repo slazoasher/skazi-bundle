@@ -144,14 +144,14 @@ void SkwideAudioProcessorEditor::layout()
     randomButton.setBounds (770, 16, 130, 32);
 
     panels = {
-        { { 16, 76, 768, 364 },   "01", "IMAGER", Theme::cyan },
-        { { 796, 76, 388, 364 },  "02", "SCOPE", Theme::magenta },
-        { { 16, 452, 280, 312 },  "03", "WIDTH", Theme::cyan },
-        { { 308, 452, 190, 312 }, "04", "DEPTH", Theme::lime },
-        { { 510, 452, 300, 312 }, "05", "PHASE", Theme::magenta },
-        { { 822, 452, 160, 312 }, "06", "BASS", Theme::amber },
-        { { 994, 452, 190, 312 }, "07", "OUTPUT", Theme::cyan },
-        { { 16, 776, 1168, 156 }, "08", "SUPER WIDE // HAAS DELAY", Theme::magenta },
+        { { 16, 76, 768, 364 },   "01", "IMAGER", Theme::mid },
+        { { 796, 76, 388, 364 },  "02", "SCOPE", Theme::side },
+        { { 16, 452, 280, 312 },  "03", "WIDTH", Theme::mid },
+        { { 308, 452, 190, 312 }, "04", "DEPTH", Theme::safe },
+        { { 510, 452, 300, 312 }, "05", "PHASE", Theme::side },
+        { { 822, 452, 160, 312 }, "06", "BASS", Theme::bass },
+        { { 994, 452, 190, 312 }, "07", "OUTPUT", Theme::mid },
+        { { 16, 776, 1168, 156 }, "08", "SUPER WIDE  /  HAAS DELAY", Theme::side },
     };
 
     auto content = [this] (size_t i) { return panels[i].bounds.reduced (10).withTrimmedTop (32); };
@@ -221,42 +221,26 @@ void SkwideAudioProcessorEditor::renderBackground()
     g.addTransform (juce::AffineTransform::scale (scale));
 
     const auto bounds = juce::Rectangle<float> (0.0f, 0.0f, (float) designWidth, (float) designHeight);
-    g.fillAll (Theme::background);
-
-    // Concentric "sound field" arcs radiating from the centre, split cyan left / magenta right.
-    const juce::Point<float> centre { bounds.getCentreX(), 470.0f };
-    for (int i = 1; i < 26; ++i)
-    {
-        const float rad = (float) i * 34.0f;
-        juce::Path leftArc, rightArc;
-        leftArc.addCentredArc (centre.x, centre.y, rad, rad * 0.62f, 0.0f, -juce::MathConstants<float>::pi, 0.0f, true);
-        rightArc.addCentredArc (centre.x, centre.y, rad, rad * 0.62f, 0.0f, 0.0f, juce::MathConstants<float>::pi, true);
-        const float a = 0.05f * (1.0f - (float) i / 26.0f) + 0.012f;
-        g.setColour (Theme::cyan.withAlpha (a));
-        g.strokePath (leftArc, juce::PathStrokeType (0.8f));
-        g.setColour (Theme::magenta.withAlpha (a));
-        g.strokePath (rightArc, juce::PathStrokeType (0.8f));
-    }
-
-    g.setGradientFill (juce::ColourGradient (Theme::cyan.withAlpha (0.06f), 400.0f, 250.0f, Theme::cyan.withAlpha (0.0f), 400.0f, 700.0f, true));
-    g.fillRect (bounds);
-    g.setGradientFill (juce::ColourGradient (Theme::magenta.withAlpha (0.05f), 990.0f, 250.0f, Theme::magenta.withAlpha (0.0f), 990.0f, 600.0f, true));
-    g.fillRect (bounds);
+    Theme::drawFace (g, bounds);
 
     for (const auto& panel : panels)
         Theme::drawPanel (g, panel.bounds.toFloat(), panel.index, panel.title, panel.accent);
 
+    // Glass behind the live displays.
+    for (auto* view : std::initializer_list<juce::Component*> { &imager, &depthView, &haasView })
+        Theme::drawScreen (g, view->getBounds().toFloat());
+    Theme::drawScreen (g, scope.getBounds().toFloat().withTrimmedBottom (78.0f));
+
     // Little captions inside the panels.
-    g.setFont (Theme::mono (9.0f));
-    g.setColour (Theme::dim.brighter (0.2f));
+    g.setFont (Theme::face (9.0f, 0.04f));
+    g.setColour (Theme::inkSoft);
     g.drawFittedText ("WIDTH > 100% ALSO FEEDS THE SPREAD ENGINE.\nSUMS TO MONO WITH ZERO CANCELLATION.",
                       juce::Rectangle<int> (26, 712, 260, 40), juce::Justification::centredLeft, 3);
 
-    g.setFont (Theme::mono (10.0f));
-    g.setColour (Theme::dim);
+    g.setFont (Theme::face (10.0f));
     const auto footer = bounds.withTop (bounds.getBottom() - 20.0f).reduced (18.0f, 0.0f);
-    g.drawText ("SKAZI // SKWIDE v1.0 // BY ASHER SWISSA", footer, juce::Justification::centredLeft);
-    g.drawText ("ALLPASS DECORRELATION  //  HILBERT PHASE ROTATION  //  HAAS SUPER WIDE  //  LR4 LOW BYPASS", footer, juce::Justification::centredRight);
+    Theme::engrave (g, "SKWIDE v1.0  /  BY ASHER SWISSA", footer, juce::Justification::centredLeft);
+    Theme::engrave (g, "ALLPASS DECORRELATION  /  HILBERT PHASE ROTATION  /  HAAS SUPER WIDE  /  LR4 LOW BYPASS", footer.withTrimmedRight (14.0f), juce::Justification::centredRight);
 }
 
 void SkwideAudioProcessorEditor::resized()

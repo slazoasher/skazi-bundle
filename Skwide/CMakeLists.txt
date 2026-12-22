@@ -61,6 +61,12 @@ if(SKWIDE_TESTS)
     target_sources(SkwideTest PRIVATE Tests/SkwideTest.cpp)
     target_compile_definitions(SkwideTest PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(SkwideTest PRIVATE juce::juce_audio_processors juce::juce_audio_formats juce::juce_recommended_config_flags)
+
+    # Editor snapshot for checking the skin
+    juce_add_console_app(SkwideShot PRODUCT_NAME "SkwideShot")
+    target_sources(SkwideShot PRIVATE Tests/SkinShot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Displays.cpp Source/Widgets.cpp)
+    target_compile_definitions(SkwideShot PRIVATE JucePlugin_Name="SKWIDE" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+    target_link_libraries(SkwideShot PRIVATE SkwideAssets juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
 
 target_link_libraries(Skwide

@@ -4,17 +4,39 @@
 
 namespace Theme
 {
-    const juce::Colour background { 0xff03050b };
-    const juce::Colour panel      { 0xff070c17 };
-    const juce::Colour panelHi    { 0xff0d1628 };
-    const juce::Colour edge       { 0xff1a2a46 };
-    const juce::Colour cyan       { 0xff00f0ff };
-    const juce::Colour magenta    { 0xffff2bd6 };
-    const juce::Colour lime       { 0xffb4ff39 };
-    const juce::Colour amber      { 0xffffae1a };
-    const juce::Colour red        { 0xffff3b4e };
-    const juce::Colour text       { 0xffd6ecff };
-    const juce::Colour dim        { 0xff4f6585 };
+    // Pop-art print: a sunburst face, one paint per module, thick navy outlines.
+    const juce::Colour faceTop     { 0xffffb224 };
+    const juce::Colour faceBottom  { 0xffff7d1c };
+    const juce::Colour cream       { 0xfffff7e2 };   // knob dials, caps
+    const juce::Colour ink         { 0xff101a38 };   // outlines and printing
+    const juce::Colour inkSoft     { 0xff38415c };
+    const juce::Colour background  { 0xff0a1230 };   // screen glass
+    const juce::Colour panel       { 0xff0c1a3a };
+    const juce::Colour panelHi     { 0xff1c3263 };
+    const juce::Colour edge        { 0xff2b4684 };
+    const juce::Colour mid         { 0xff2391ff };   // blue: mid, left
+    const juce::Colour side        { 0xffff6a1a };   // tangerine: side, right
+    const juce::Colour safe        { 0xff1fc48a };   // in-phase, mono safe
+    const juce::Colour bass        { 0xffffc21f };   // yellow: everything below the crossover
+    const juce::Colour red         { 0xffee2f2a };
+    const juce::Colour text        { 0xfffff7e2 };
+    const juce::Colour dim         { 0xff8ea2d0 };
+    const juce::Colour facePrint   { 0xff101a38 };
+    const juce::Colour faceAccent  { 0xff0f55d8 };
+    const juce::Colour capTop      { 0xff1f2d57 };
+    const juce::Colour capLow      { 0xff0b1330 };
+    const juce::Colour capText     { 0xfffff7e2 };
+    const juce::Colour skirtTop    { 0xff1f2d57 };
+    const juce::Colour skirtLow    { 0xff0b1330 };
+    const juce::Colour pointer     { 0xfffff7e2 };
+    const juce::Colour keyTop      { 0xfffff7e2 };
+    const juce::Colour keyLow      { 0xffefdcae };
+    const juce::Colour keyText     { 0xff101a38 };
+
+    inline juce::Colour printOn (juce::Colour c) { return c.getPerceivedBrightness() > 0.62f ? juce::Colour (0xff101f40) : juce::Colours::white; }
+
+    // Width meters step blue, yellow, orange like an LED ladder (a blend would pass through mauve).
+    inline juce::Colour ladder (float t) { return t < 0.45f ? mid : t < 0.75f ? bass : side; }
 
     inline juce::Font mono (float size, bool bold = false)
     {
@@ -26,93 +48,175 @@ namespace Theme
         return juce::Font (juce::FontOptions (juce::Font::getDefaultSansSerifFontName(), size, bold ? juce::Font::bold : juce::Font::plain));
     }
 
-    // Neon look: a few wide translucent passes under a bright core.
+    // Printed legends: DIN where the system has it, like real test gear.
+    inline juce::Font face (float size, float tracking = 0.08f)
+    {
+        static const juce::String family = []
+        {
+            const auto names = juce::Font::findAllTypefaceNames();
+            for (auto* f : { "Bahnschrift", "DIN Alternate", "DIN Condensed" })
+                if (names.contains (f)) return juce::String (f);
+            return juce::Font::getDefaultSansSerifFontName();
+        }();
+        return juce::Font (juce::FontOptions (family, size, juce::Font::bold)).withExtraKerningFactor (tracking);
+    }
+
+    // The bundle's title face: Impact on Mac and Windows, a condensed stand-in where it is missing.
+    inline juce::Font title (float size)
+    {
+        static const juce::String family = []
+        {
+            const auto names = juce::Font::findAllTypefaceNames();
+            for (auto* f : { "Impact", "Anton", "Oswald", "Bebas Neue" })
+                if (names.contains (f)) return juce::String (f);
+            return juce::String();
+        }();
+        return family.isEmpty() ? sans (size, true) : juce::Font (juce::FontOptions (family, size, juce::Font::plain));
+    }
+
+    // Phosphor trace: a tight bloom under a clean core.
     inline void glowStroke (juce::Graphics& g, const juce::Path& p, juce::Colour c, float width, float intensity = 1.0f)
     {
-        const float extra[] { 10.0f, 5.0f, 2.0f };
-        const float alpha[] { 0.07f, 0.13f, 0.28f };
-        for (int i = 0; i < 3; ++i)
+        const float extra[] { 5.0f, 2.2f };
+        const float alpha[] { 0.06f, 0.16f };
+        for (int i = 0; i < 2; ++i)
         {
             g.setColour (c.withAlpha (alpha[i] * intensity));
             g.strokePath (p, juce::PathStrokeType (width + extra[i], juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
-        g.setColour (c.brighter (0.35f).withAlpha (juce::jmin (1.0f, intensity)));
+        g.setColour (c.withAlpha (juce::jmin (1.0f, intensity)));
         g.strokePath (p, juce::PathStrokeType (width, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
     inline void glowDot (juce::Graphics& g, juce::Point<float> centre, float radius, juce::Colour c, float intensity = 1.0f)
     {
-        juce::ColourGradient halo (c.withAlpha (0.5f * intensity), centre, c.withAlpha (0.0f), centre.translated (radius * 4.0f, 0.0f), true);
+        juce::ColourGradient halo (c.withAlpha (0.3f * intensity), centre, c.withAlpha (0.0f), centre.translated (radius * 3.0f, 0.0f), true);
         g.setGradientFill (halo);
-        g.fillEllipse (juce::Rectangle<float> (radius * 8.0f, radius * 8.0f).withCentre (centre));
-        g.setColour (c.brighter (0.7f).withAlpha (intensity));
+        g.fillEllipse (juce::Rectangle<float> (radius * 6.0f, radius * 6.0f).withCentre (centre));
+        g.setColour (c.brighter (0.3f).withAlpha (intensity));
         g.fillEllipse (juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (centre));
     }
 
-    // Rectangle with the top-right and bottom-left corners cut off.
-    inline juce::Path chamfered (juce::Rectangle<float> r, float cut)
+    // Text printed on the cobalt enamel, with a thin shadow.
+    inline void engrave (juce::Graphics& g, const juce::String& s, juce::Rectangle<float> r, juce::Justification just, juce::Colour c = facePrint)
     {
-        juce::Path p;
-        p.startNewSubPath (r.getX(), r.getY());
-        p.lineTo (r.getRight() - cut, r.getY());
-        p.lineTo (r.getRight(), r.getY() + cut);
-        p.lineTo (r.getRight(), r.getBottom());
-        p.lineTo (r.getX() + cut, r.getBottom());
-        p.lineTo (r.getX(), r.getBottom() - cut);
-        p.closeSubPath();
-        return p;
-    }
-
-    inline void cornerBrackets (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c, float len = 10.0f)
-    {
-        juce::Path p;
-        p.startNewSubPath (r.getX(), r.getY() + len);           p.lineTo (r.getX(), r.getY());           p.lineTo (r.getX() + len, r.getY());
-        p.startNewSubPath (r.getRight() - len, r.getY());       p.lineTo (r.getRight(), r.getY());       p.lineTo (r.getRight(), r.getY() + len);
-        p.startNewSubPath (r.getRight(), r.getBottom() - len);  p.lineTo (r.getRight(), r.getBottom());  p.lineTo (r.getRight() - len, r.getBottom());
-        p.startNewSubPath (r.getX() + len, r.getBottom());      p.lineTo (r.getX(), r.getBottom());      p.lineTo (r.getX(), r.getBottom() - len);
+        const bool darkInk = facePrint.getPerceivedBrightness() < 0.5f;
+        g.setColour (darkInk ? juce::Colours::white.withAlpha (0.4f) : juce::Colours::black.withAlpha (0.35f));
+        g.drawText (s, r.translated (0.0f, 1.3f), just);
         g.setColour (c);
-        g.strokePath (p, juce::PathStrokeType (1.5f));
+        g.drawText (s, r, just);
     }
 
-    // Module frame with an indexed title strip, e.g. "01 // FILTER CORE".
-    inline void drawPanel (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& index, const juce::String& title, juce::Colour accent)
+    inline void screw (juce::Graphics& g, juce::Point<float> c, float r, float angle)
     {
-        const auto shape = chamfered (r, 14.0f);
-        g.setGradientFill (juce::ColourGradient (panelHi, r.getTopLeft(), panel, r.getBottomLeft(), false));
-        g.fillPath (shape);
+        const auto head = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillEllipse (head.expanded (1.5f).translated (0.0f, 0.5f));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe4e6e2), c.translated (-r * 0.4f, -r * 0.6f), juce::Colour (0xff6d716c), c.translated (r, r), true));
+        g.fillEllipse (head);
+        const auto d = juce::Point<float> (std::cos (angle), std::sin (angle)) * (r * 0.75f);
+        g.setColour (juce::Colour (0xff262925));
+        g.drawLine ({ c - d, c + d }, r * 0.32f);
+    }
 
-        // Fine scanlines give the panels a CRT texture.
-        g.setColour (juce::Colours::white.withAlpha (0.012f));
-        for (float y = r.getY() + 2.0f; y < r.getBottom(); y += 3.0f)
-            g.drawHorizontalLine ((int) y, r.getX() + 1.0f, r.getRight() - 1.0f);
-
-        g.setColour (edge);
-        g.strokePath (shape, juce::PathStrokeType (1.0f));
-
-        const auto head = r.withHeight (30.0f);
-        g.setGradientFill (juce::ColourGradient (accent.withAlpha (0.16f), head.getTopLeft(), accent.withAlpha (0.0f), head.getTopRight(), false));
-        g.fillRect (head.reduced (1.0f).withTrimmedRight (16.0f));
-
-        juce::Path underline;
-        underline.startNewSubPath (r.getX() + 1.0f, head.getBottom());
-        underline.lineTo (r.getX() + 90.0f, head.getBottom());
-        glowStroke (g, underline, accent, 1.2f, 0.8f);
-        g.setColour (edge.brighter (0.2f));
-        g.drawHorizontalLine ((int) head.getBottom(), r.getX() + 90.0f, r.getRight() - 1.0f);
-
-        g.setFont (mono (12.0f, true));
-        g.setColour (accent);
-        g.drawText (index + " //", head.withTrimmedLeft (12.0f), juce::Justification::centredLeft);
-        g.setColour (text);
-        g.drawText (title, head.withTrimmedLeft (52.0f), juce::Justification::centredLeft);
-
-        for (int i = 0; i < 4; ++i)
+    // The cobalt enamel faceplate: soft light from above, fine speckle, a machined edge.
+    inline void drawFace (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        g.setGradientFill (juce::ColourGradient (faceTop, 0.0f, r.getY(), faceBottom, 0.0f, r.getBottom(), false));
+        g.fillRect (r);
         {
-            g.setColour (accent.withAlpha (0.2f + 0.2f * (float) i));
-            g.fillRect (juce::Rectangle<float> (r.getRight() - 64.0f + (float) i * 9.0f, head.getCentreY() - 3.0f, 5.0f, 6.0f));
+            // Sunburst: the whole face opens out from the middle.
+            const auto c = r.getCentre();
+            for (int i = 0; i < 36; ++i)
+            {
+                const float a0 = juce::MathConstants<float>::twoPi * (float) i / 36.0f, a1 = a0 + juce::MathConstants<float>::pi / 36.0f;
+                juce::Path ray;
+                ray.addTriangle (c, c.translated (std::cos (a0) * 1200.0f, std::sin (a0) * 1200.0f), c.translated (std::cos (a1) * 1200.0f, std::sin (a1) * 1200.0f));
+                g.setColour (juce::Colour (0xffffd75e).withAlpha (0.6f));
+                g.fillPath (ray);
+            }
+        }
+        juce::Random rnd (20261222);
+        const int specks = (int) (r.getWidth() * r.getHeight() * 0.09f);
+        for (int i = 0; i < specks; ++i)
+        {
+            g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (0.03f + rnd.nextFloat() * 0.06f));
+            g.fillRect (r.getX() + rnd.nextFloat() * r.getWidth(), r.getY() + rnd.nextFloat() * r.getHeight(), 1.2f, 1.2f);
+        }
+        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.fillRect (r.withHeight (1.0f));
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillRect (r.withTop (r.getBottom() - 1.5f));
+    }
+
+    // Glass sunk into a module; the live displays paint on top of it.
+    inline void drawScreen (juce::Graphics& g, juce::Rectangle<float> r, float corner = 5.0f)
+    {
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black, 0.0f, r.getY() - 3.0f, ink, 0.0f, r.getBottom() + 3.0f, false));
+        g.fillRoundedRectangle (r.expanded (2.5f), corner + 2.5f);
+        g.setGradientFill (juce::ColourGradient (background.brighter (0.05f), r.getCentre(), background.darker (0.5f), r.getTopLeft(), true));
+        g.fillRoundedRectangle (r, corner);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.7f), 0.0f, r.getY(), juce::Colours::transparentBlack, 0.0f, r.getY() + 10.0f, false));
+        g.fillRoundedRectangle (r.withHeight (12.0f), corner);
+    }
+
+    // One hardware key: a cream cap that turns into its colour when it is on.
+    inline void drawKey (juce::Graphics& g, juce::Rectangle<float> r, bool on, float hover, juce::Colour lit = mid)
+    {
+        g.setColour (juce::Colour (0xff0a1430).withAlpha (1.0f));
+        g.fillRoundedRectangle (r.expanded (1.6f).translated (0.0f, 1.0f), 4.0f);
+        const auto top = on ? lit : keyTop.brighter (0.3f * hover);
+        g.setGradientFill (juce::ColourGradient (top, 0.0f, r.getY(), on ? lit.darker (0.18f) : keyLow.brighter (0.3f * hover), 0.0f, r.getBottom(), false));
+        g.fillRoundedRectangle (r, 3.0f);
+        g.setColour (juce::Colours::white.withAlpha (on ? 0.45f : 0.3f));
+        g.fillRect (r.reduced (3.0f, 0.0f).withHeight (1.0f));
+    }
+
+    // Cream module bolted onto the face, with a printed title and a rule.
+    inline void drawPanel (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& index, const juce::String& name, juce::Colour accent)
+    {
+        // Offset print shadow, outline, then the paint.
+        g.setColour (ink);
+        g.fillRoundedRectangle (r.expanded (2.5f).withTrimmedBottom (-2.5f), 9.0f);
+        static const juce::uint32 paint[] { 0xff5cb6ff, 0xffffd23c, 0xffff8f5e, 0xff56d6b0, 0xffffefc9, 0xff5cb6ff, 0xffffd23c, 0xffff8f5e };
+        const auto top = juce::Colour (paint[(size_t) juce::jlimit (0, 7, index.getIntValue() - 1)]);
+        g.setColour (top);
+        g.fillRoundedRectangle (r, 6.0f);
+
+        // Halftone dots fading in towards the bottom corner, like a cheap poster.
+        {
+            juce::Graphics::ScopedSaveState clip (g);
+            juce::Path shape;
+            shape.addRoundedRectangle (r, 6.0f);
+            g.reduceClipRegion (shape);
+            g.setColour (top.darker (0.22f).withAlpha (0.75f));
+            const float step = 7.0f, reach = juce::jmin (r.getWidth(), 300.0f) * 0.9f;
+            int row = 0;
+            for (float y = r.getBottom(); y > r.getY() + 32.0f; y -= step, ++row)
+                for (float x = r.getRight() - (row % 2 ? step * 0.5f : 0.0f); x > r.getX(); x -= step)
+                {
+                    const float d = ((r.getRight() - x) + (r.getBottom() - y) * 1.1f) / reach;
+                    const float dot = 3.1f * (1.0f - d);
+                    if (dot > 0.35f)
+                        g.fillEllipse (juce::Rectangle<float> (dot * 2.0f, dot * 2.0f).withCentre ({ x, y }));
+                }
         }
 
-        g.setColour (accent.withAlpha (0.7f));
-        g.fillRect (juce::Rectangle<float> (r.getX(), r.getY(), 3.0f, 30.0f));
+        g.setColour (juce::Colours::white.withAlpha (0.65f));
+        g.fillRect (r.reduced (6.0f, 0.0f).withHeight (1.5f));
+
+        const auto head = r.withHeight (30.0f);
+        g.setFont (title (17.0f).withExtraKerningFactor (0.05f));
+        const auto tag = juce::Rectangle<float> (24.0f, 18.0f).withCentre ({ r.getX() + 22.0f, head.getCentreY() });
+        g.setColour (ink);
+        g.fillRoundedRectangle (tag, 3.0f);
+        g.setColour (accent == ink ? cream : accent.brighter (0.25f));
+        g.drawText (index, tag, juce::Justification::centred);
+        g.setColour (ink);
+        g.drawText (name, head.withTrimmedLeft (42.0f), juce::Justification::centredLeft);
+
+        g.setColour (ink);
+        g.fillRect (r.getX() + 10.0f, head.getBottom(), r.getWidth() - 20.0f, 1.5f);
+        screw (g, { r.getRight() - 14.0f, head.getCentreY() }, 4.0f, 0.4f + r.getX() * 0.01f);
     }
 }
