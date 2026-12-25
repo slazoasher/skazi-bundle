@@ -92,6 +92,7 @@ build Skazilayzer Skazilayzer "SKAZILAYZER"  FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skabotic    Skabotic   "SKABOTIC"       FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build STB33       Stb33      "STB33"          FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 build Skrazy      Skrazy     "SKRAZY"         FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
+build Megaphone   Megaphone  "MEGAPHONE"      FETCHCONTENT_SOURCE_DIR_JUCE "$J4"
 
 if [ "$MODE" = build ]; then
     out="$DIST/mac-stage-${SHARD%/*}.tar"

@@ -58,6 +58,7 @@ namespace
         if (name == "SKABOTIC")       return "Robot voice: vocoder, talk box, MIDI, sci-fi FX";
         if (name == "STB33")          return "Acid bass line synth: 64-step grid sequencer, PANIC";
         if (name == "SKRAZY")         return "One-knob pitch + stutter FX, GRAB button";
+        if (name == "MEGAPHONE")      return "Phone, radio + megaphone voices, 10 machines";
         return "Plugin";
     }
 
