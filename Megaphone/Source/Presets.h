@@ -8,10 +8,11 @@ struct Preset
     float loCut, hiCut, body, drive, damage, squash, noise, special, wobble, breakup, space, size, mix;
 };
 
-inline constexpr int presetsPerDevice = 12;
+inline constexpr int presetsPerDevice = 13;
 inline constexpr int numPresets = dev::numDevices * presetsPerDevice;
 
-// Twelve per device: ten, then a steady one that never moves, then a period one for speech. Program order goes across the devices, so NEXT always lands on a different machine.
+// Thirteen per device: ten, then a steady one that never moves, a period one for speech, and the sound Asher approved by ear (matched to his reference renders).
+// New rows go at the end, so the program numbers saved in projects stay right. Program order goes across the devices, so NEXT always lands on a different machine.
 inline const Preset presetTable[dev::numDevices][presetsPerDevice]
 {
     {   //                     lo    hi     body drv dmg sqz noi spc wob brk spa siz mix
@@ -27,6 +28,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "TUBE GLUE",         60,   10000, 35,  40, 0,  30, 0,  0,  0,  0,  0,  10, 50 },
         { "STEADY RADIO", 200, 3800, 80, 30, 0, 50, 6, 0, 0, 0, 0, 10, 100 },
         { "60S RADIO SPEECH", 260, 3400, 85, 42, 0, 80, 20, 6, 0, 0, 30, 40, 100 },
+        { "ASHER'S RADIO", 137, 4749, 42, 7, 4, 36, 31, 18, 0, 0, 13, 100, 100 },
     },
     {
         { "BULLHORN",          450,  4500,  80,  70, 5,  70, 8,  15, 0,  0,  6,  20, 100 },
@@ -41,6 +43,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "HORN LAYER",        600,  5000,  90,  70, 0,  80, 0,  0,  0,  0,  10, 20, 45 },
         { "CLEAN BULLHORN", 450, 4500, 85, 14, 0, 70, 0, 0, 0, 0, 0, 10, 100 },
         { "RALLY 1965", 420, 3600, 85, 72, 5, 80, 8, 8, 0, 0, 55, 62, 100 },
+        { "ASHER'S BULLHORN", 552, 3258, 11, 18, 14, 70, 6, 14, 0, 0, 24, 20, 100 },
     },
     {
         { "PHONE CALL",        320,  3300,  70,  25, 0,  60, 8,  0,  0,  0,  0,  10, 100 },
@@ -55,6 +58,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "PHONE BLEND",       400,  3200,  70,  40, 0,  70, 0,  0,  0,  0,  0,  10, 50 },
         { "JUST A PHONE", 500, 2600, 100, 40, 0, 70, 2, 0, 0, 0, 0, 10, 100 },
         { "CALL FROM 1960", 400, 2800, 85, 40, 0, 65, 22, 0, 0, 0, 12, 20, 100 },
+        { "ASHER'S PHONE", 410, 2988, 23, 16, 4, 44, 16, 4, 0, 0, 2, 5, 100 },
     },
     {
         { "COPY THAT",         400,  3200,  75,  60, 0,  85, 22, 60, 0,  6,  0,  10, 100 },
@@ -69,6 +73,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "STATIC EDGE",       500,  4000,  70,  80, 0,  90, 20, 0,  0,  0,  0,  10, 40 },
         { "CLEAR CHANNEL", 400, 3200, 75, 50, 0, 85, 5, 0, 0, 0, 0, 10, 100 },
         { "BASE TO PATROL", 420, 2900, 80, 55, 0, 90, 28, 50, 0, 5, 20, 30, 100 },
+        { "ASHER'S WALKIE", 599, 3072, 17, 2, 0, 61, 18, 34, 0, 0, 29, 5, 100 },
     },
     {
         { "78 RPM",            220,  2000,  85,  30, 0,  40, 45, 40, 25, 0,  5,  15, 100 },
@@ -83,6 +88,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "CRACKLE LAYER",     200,  8000,  30,  10, 0,  20, 60, 50, 0,  0,  0,  10, 35 },
         { "STEADY HORN", 200, 2200, 85, 28, 0, 40, 8, 0, 0, 0, 0, 10, 100 },
         { "SPEECH ON SHELLAC", 230, 2000, 90, 38, 0, 55, 40, 30, 10, 0, 18, 40, 100 },
+        { "ASHER'S GRAMOPHONE", 279, 5100, 4, 14, 0, 7, 45, 27, 9, 0, 8, 100, 100 },
     },
     {
         { "BRICK PHONE",       350,  3400,  70,  40, 0,  75, 10, 15, 0,  8,  0,  10, 100 },
@@ -97,6 +103,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "CALL OVERLAY",      450,  3400,  70,  60, 0,  80, 0,  0,  0,  0,  0,  10, 45 },
         { "CLEAR LINE", 350, 3400, 70, 35, 0, 75, 2, 0, 0, 0, 0, 10, 100 },
         { "FAR AWAY CALL", 400, 2900, 75, 45, 0, 80, 14, 0, 0, 6, 45, 45, 100 },
+        { "ASHER'S MOBILE", 366, 3131, 9, 5, 2, 70, 5, 0, 0, 0, 0, 18, 100 },
     },
     {
         { "WHO IS IT?",        380,  3600,  80,  40, 5,  65, 15, 25, 0,  0,  10, 15, 100 },
@@ -111,6 +118,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "METAL BOX MIX",     500,  3500,  100, 50, 0,  70, 0,  0,  0,  0,  15, 10, 50 },
         { "FRONT DOOR", 400, 3600, 85, 38, 0, 65, 4, 0, 0, 0, 0, 10, 100 },
         { "PRINCIPAL SPEAKS", 380, 3400, 90, 50, 0, 80, 10, 25, 0, 0, 42, 55, 100 },
+        { "ASHER'S INTERCOM", 447, 2558, 3, 8, 1, 87, 13, 77, 0, 6, 25, 100, 100 },
     },
     {
         { "MATCH DAY", 280, 5500, 85, 55, 0, 70, 8, 25, 0, 0, 45, 55, 100 },
@@ -125,6 +133,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "STADIUM LAYER", 400, 6000, 70, 40, 0, 60, 0, 0, 0, 0, 80, 70, 40 },
         { "STEADY HORNS", 300, 5000, 85, 40, 0, 65, 4, 0, 0, 0, 20, 30, 100 },
         { "ELECTION SPEECH", 280, 3800, 90, 50, 0, 80, 10, 35, 0, 0, 50, 65, 100 },
+        { "ASHER'S STADIUM", 130, 3261, 25, 6, 2, 22, 15, 1, 0, 0, 71, 22, 100 },
     },
     {
         { "BLOCK PARTY",       80,   9000,  85,  45, 0,  60, 10, 10, 6,  0,  6,  15, 100 },
@@ -139,6 +148,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "TAPE THICKENER",    40,   11000, 45,  50, 0,  50, 4,  0,  5,  0,  0,  10, 50 },
         { "FRESH TAPE", 70, 8500, 70, 35, 0, 55, 5, 0, 0, 0, 0, 10, 100 },
         { "TAPED INTERVIEW", 130, 5000, 65, 40, 0, 70, 28, 12, 6, 0, 14, 15, 100 },
+        { "ASHER'S CASSETTE", 94, 6407, 0, 26, 25, 27, 22, 0, 7, 0, 0, 66, 100 },
     },
     {
         { "BLOWN SPEAKER", 90, 6000, 80, 65, 35, 60, 8, 60, 0, 0, 0, 10, 100 },
@@ -153,5 +163,6 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "GRIT LAYER", 150, 8000, 60, 80, 45, 70, 0, 55, 0, 0, 0, 10, 40 },
         { "SLIGHT RATTLE", 80, 8000, 55, 35, 15, 45, 3, 30, 0, 0, 0, 10, 100 },
         { "BROKEN SPEECH", 220, 3600, 85, 60, 40, 80, 22, 55, 0, 8, 25, 35, 100 },
+        { "ASHER'S SPEAKER", 138, 2490, 0, 61, 78, 12, 7, 35, 0, 0, 0, 20, 100 },
     },
 };
