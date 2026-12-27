@@ -118,7 +118,7 @@ inline const Preset presetTable[dev::numDevices][presetsPerDevice]
         { "METAL BOX MIX",     500,  3500,  100, 50, 0,  70, 0,  0,  0,  0,  15, 10, 50 },
         { "FRONT DOOR", 400, 3600, 85, 38, 0, 65, 4, 0, 0, 0, 0, 10, 100 },
         { "PRINCIPAL SPEAKS", 380, 3400, 90, 50, 0, 80, 10, 25, 0, 0, 42, 55, 100 },
-        { "ASHER'S INTERCOM", 447, 2558, 3, 8, 1, 87, 13, 77, 0, 6, 25, 100, 100 },
+        { "ASHER'S INTERCOM", 480, 2700, 85, 55, 25, 90, 20, 60, 0, 6, 0, 10, 100 },
     },
     {
         { "MATCH DAY", 280, 5500, 85, 55, 0, 70, 8, 25, 0, 0, 45, 55, 100 },
